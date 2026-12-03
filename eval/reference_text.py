@@ -4,7 +4,7 @@ import re
 import zipfile
 from xml.etree import ElementTree
 
-import pymupdf
+import pypdfium2
 
 DOCX_PARTS = re.compile(r"word/(document|header\d*|footer\d*|footnotes)\.xml")
 PPTX_TEXT_PARTS = re.compile(r"ppt/(slides/slide\d+|notesSlides/notesSlide\d+)\.xml")
@@ -100,8 +100,12 @@ def xlsx_text(path):
 
 
 def pdf_text(path):
-    with pymupdf.open(path) as document:
-        return "\n".join(page.get_text() for page in document)
+    document = pypdfium2.PdfDocument(path)
+    try:
+        page_texts = [page.get_textpage().get_text_range() for page in document]
+    finally:
+        document.close()
+    return "\n".join(page_texts)
 
 
 EXTRACTORS = {".pdf": pdf_text, ".docx": docx_text, ".pptx": pptx_text, ".xlsx": xlsx_text}

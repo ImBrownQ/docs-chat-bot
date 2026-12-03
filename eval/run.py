@@ -1,4 +1,4 @@
-"""python -m eval.run          validate the question files and compare PDF parsers by unit coverage
+"""python -m eval.run          validate the question files and measure the project parser by unit coverage
 python -m eval.run build    regenerate golden_questions.json from the dataset manifest first"""
 import json
 import os

@@ -1,11 +1,12 @@
 import os
-import sys
 import tempfile
 import unittest
 
-import pymupdf
+from docling_core.types.doc import DoclingDocument
 
-from eval.parsers import OWN, PYMUPDF4LLM, library_parser
+from eval.parsers import ALL_SUFFIXES, INGESTION, LOCAL_PARSERS, library_parser, parse_ingestion_file
+from tests.test_document_parser import FakeConverter
+from tests.tiny_pdf import write_tiny_pdf
 
 
 class TestParsers(unittest.TestCase):
@@ -13,31 +14,25 @@ class TestParsers(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = os.path.join(folder.name, "a.pdf")
-        document = pymupdf.open()
-        document.new_page().insert_text((50, 100), "Hoa don dich vu")
-        document.save(self.path)
-        document.close()
+        write_tiny_pdf(self.path, ["Hoa don dich vu"])
 
-    def test_own_parser_reports_units_and_time(self):
-        output = OWN.parse_files([self.path])[self.path]
-        self.assertEqual(output.units, ["Hoa don dich vu"])
-        self.assertGreaterEqual(output.seconds, 0)
-        self.assertEqual(output.error, "")
+    def test_project_parser_is_the_default_for_every_format(self):
+        self.assertEqual(INGESTION.suffixes, ALL_SUFFIXES)
+        self.assertEqual(LOCAL_PARSERS, (INGESTION,))
 
-    def test_pymupdf4llm_is_not_loaded_into_this_process(self):
-        # importing it changes how pymupdf measures lines, which would distort the comparison
-        output = PYMUPDF4LLM.parse_files([self.path])[self.path]
-        self.assertIn("Hoa don dich vu", " ".join(output.units))
-        self.assertNotIn("pymupdf4llm", sys.modules)
+    def test_project_parser_reports_units(self):
+        document = DoclingDocument(name="x")
+        document.add_title("Hoa don")
+        output = parse_ingestion_file(self.path, FakeConverter(document))
+        self.assertEqual((output.units, output.error), (["Hoa don"], ""))
 
-    def test_a_failing_file_is_recorded_not_raised(self):
-        missing = self.path + ".missing.pdf"
-        output = PYMUPDF4LLM.parse_files([missing])[missing]
+    def test_project_parser_records_failures(self):
+        output = parse_ingestion_file(self.path, FakeConverter(failure=RuntimeError("broken")))
         self.assertEqual(output.units, [])
-        self.assertTrue(output.error)
+        self.assertIn("broken", output.error)
 
     def test_missing_interpreter_is_not_silently_empty(self):
-        parser = library_parser("x", "/no/such/python", "pymupdf4llm", (".pdf",))
+        parser = library_parser("x", "/no/such/python", "docling", (".pdf",))
         with self.assertRaises(FileNotFoundError):
             parser.parse_files([self.path])
 

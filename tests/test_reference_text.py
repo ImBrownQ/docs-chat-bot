@@ -3,9 +3,8 @@ import tempfile
 import unittest
 import zipfile
 
-import pymupdf
-
 from eval.reference_text import UnsupportedFormatError, reference_text
+from tests.tiny_pdf import write_tiny_pdf
 
 WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 SHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -51,10 +50,7 @@ class TestReferenceText(unittest.TestCase):
 
     def test_pdf(self):
         path = os.path.join(self.folder.name, "a.pdf")
-        document = pymupdf.open()
-        document.new_page().insert_text((50, 100), "Hoa don")
-        document.save(path)
-        document.close()
+        write_tiny_pdf(path, ["Hoa don"])
         self.assertIn("Hoa don", reference_text(path))
 
     def test_unknown_format(self):

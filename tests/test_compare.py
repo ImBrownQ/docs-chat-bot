@@ -11,7 +11,7 @@ class TestSelectParsers(unittest.TestCase):
         self.assertEqual(select_parsers([]), list(ALL_PARSERS))
 
     def test_names_pick_parsers(self):
-        self.assertEqual([parser.name for parser in select_parsers(["own"])], ["own"])
+        self.assertEqual([parser.name for parser in select_parsers(["ingestion"])], ["ingestion"])
 
     def test_unknown_name_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -24,7 +24,7 @@ class TestSavedRuns(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         path = os.path.join(folder.name, "raw.json")
         self.assertEqual(load_runs(path), {})
-        runs = {"set": {"own": {"a.pdf": ParseOutput(["x"], 1.0)}}}
+        runs = {"set": {"ingestion": {"a.pdf": ParseOutput(["x"], 1.0)}}}
         save_runs(runs, path)
         self.assertEqual(load_runs(path), runs)
 

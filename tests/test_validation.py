@@ -2,10 +2,9 @@ import os
 import tempfile
 import unittest
 
-import pymupdf
-
 from eval.question import Question, load_questions, save_questions
 from eval.validation import find_unsupported
+from tests.tiny_pdf import write_tiny_pdf
 
 
 def question(identifier, evidence, requires="text"):
@@ -16,10 +15,7 @@ class TestValidation(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        document = pymupdf.open()
-        document.new_page().insert_text((50, 100), "GH-NV 24 180.000")
-        document.save(os.path.join(self.folder.name, "a.pdf"))
-        document.close()
+        write_tiny_pdf(os.path.join(self.folder.name, "a.pdf"), ["GH-NV 24 180.000"])
 
     def test_reports_only_missing_evidence_of_text_questions(self):
         questions = [question("ok", ["GH-NV", "180000"]), question("bad", ["GH-NV", "999"]),

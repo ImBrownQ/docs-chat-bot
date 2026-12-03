@@ -1,7 +1,7 @@
 """Runs one third-party parser in its own process (and interpreter):
 python -m eval.library_worker <library> <paths.json> <result.json>
-Isolation matters: importing pymupdf4llm changes global pymupdf settings, and the other libraries
-live in a separate virtual environment."""
+Isolation matters: the libraries live in their own virtual environments, and some change global
+settings when imported."""
 import functools
 import json
 import os
@@ -9,12 +9,6 @@ import sys
 import time
 
 from eval.engine_loaders import MarkerConverter, MinerUConverter, PaddleConverter, UnstructuredConverter
-
-
-def load_pymupdf4llm():
-    import pymupdf4llm
-
-    return pymupdf4llm.to_markdown
 
 
 class MarkItDownConverter:
@@ -34,7 +28,7 @@ class DoclingConverter:
         self.converter = build_converter(ocr_engine)
 
     def __call__(self, path):
-        return self.converter.convert(path).document.export_to_markdown()
+        return self.converter.convert(path).document.export_to_markdown(traverse_pictures=True)
 
 
 def load_markitdown():
@@ -42,7 +36,6 @@ def load_markitdown():
 
 
 LOADERS = {
-    "pymupdf4llm": load_pymupdf4llm,
     "markitdown": load_markitdown,
     "docling": functools.partial(DoclingConverter, None),
     "docling-ocrmac": functools.partial(DoclingConverter, "ocrmac"),

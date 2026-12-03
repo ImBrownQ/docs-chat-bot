@@ -3,14 +3,14 @@ import functools
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from eval.markdown_units import split_markdown_blocks, strip_markdown
-from ingestion.pdf.parser import parse_pdf
+from ingestion.documents.converter import build_converter
+from ingestion.documents.parser import parse_document
 
 BENCH_PYTHON = ".venvs/bench/bin/python"        # see eval/bench_requirements.txt
 PDF_ONLY = (".pdf",)
@@ -42,18 +42,19 @@ def cleaned_units(blocks):
     return units
 
 
-def parse_own_file(path):
+def parse_ingestion_file(path, converter):
     started = time.perf_counter()
     try:
-        elements = parse_pdf(path).elements
+        elements = parse_document(path, converter).elements
     except Exception as failure:        # recorded like a library failure
         return ParseOutput([], time.perf_counter() - started, str(failure))
     seconds = time.perf_counter() - started
     return ParseOutput(cleaned_units(element.text for element in elements), seconds)
 
 
-def parse_own(paths):
-    return {path: parse_own_file(path) for path in paths}
+def parse_ingestion(paths):
+    converter = build_converter()       # needs Tesseract; TESSDATA_PREFIX points at its language data
+    return {path: parse_ingestion_file(path, converter) for path in paths}
 
 
 def to_output(record):
@@ -80,8 +81,7 @@ def library_parser(name, interpreter, library, suffixes):
     return Parser(name, suffixes, functools.partial(run_library, interpreter, library))
 
 
-OWN = Parser("own", PDF_ONLY, parse_own)
-PYMUPDF4LLM = library_parser("pymupdf4llm", sys.executable, "pymupdf4llm", PDF_ONLY)
+INGESTION = Parser("ingestion", ALL_SUFFIXES, parse_ingestion)
 MARKITDOWN = library_parser("markitdown", BENCH_PYTHON, "markitdown", ALL_SUFFIXES)
 DOCLING = library_parser("docling", BENCH_PYTHON, "docling", ALL_SUFFIXES)
 DOCLING_OCRMAC = library_parser("docling-ocrmac", BENCH_PYTHON, "docling-ocrmac", ALL_SUFFIXES)
@@ -104,8 +104,8 @@ MARKER = isolated_parser("marker", "marker", ALL_SUFFIXES)
 MINERU_BASIC = isolated_parser("mineru-basic", "mineru", ALL_SUFFIXES)
 MINERU_STANDARD = isolated_parser("mineru-standard", "mineru", ALL_SUFFIXES)
 UNSTRUCTURED = isolated_parser("unstructured", "unstructured", ALL_SUFFIXES)
-LOCAL_PARSERS = (OWN, PYMUPDF4LLM)                       # run in the project environment
-ALL_PARSERS = (OWN, PYMUPDF4LLM, MARKITDOWN, DOCLING, DOCLING_OCRMAC, DOCLING_EASYOCR,
+LOCAL_PARSERS = (INGESTION,)                             # what eval.run measures
+ALL_PARSERS = (INGESTION, MARKITDOWN, DOCLING, DOCLING_OCRMAC, DOCLING_EASYOCR,
                DOCLING_TESSERACT, DOCLING_RAPIDOCR_V6, DOCLING_RAPIDOCR_LATIN, PADDLE_V5_LATIN,
                DOCLING_TESSERACT_FULLPAGE,
                MARKER, MINERU_BASIC, MINERU_STANDARD, UNSTRUCTURED)
