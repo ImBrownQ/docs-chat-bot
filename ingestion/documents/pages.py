@@ -1,9 +1,12 @@
 """Find pages whose content was lost or unreadable, so that loss is never silent."""
 import pypdfium2
+from PIL import ImageChops, ImageFilter
 
 from ingestion.text_cleaning import is_garbled
 
-INK_CONTRAST = 40               # a pixel this far from the page background, either way, counts as ink
+INK_CONTRAST = 40               # a pixel this far from its surroundings, either way, counts as ink
+MARGIN_RATIO = 0.05             # scanner edges and shadows live in the outer 5% of each side
+BACKGROUND_BLUR = 20            # pixels; wider than any text stroke, narrower than uneven lighting
 MIN_INK_RATIO = 0.001           # share of ink pixels above which a page is not blank
 
 
@@ -15,13 +18,20 @@ def pdf_page_numbers(path):
         document.close()
 
 
+def inner_area(image):
+    margin_x = int(image.width * MARGIN_RATIO)
+    margin_y = int(image.height * MARGIN_RATIO)
+    return image.crop((margin_x, margin_y, image.width - margin_x, image.height - margin_y))
+
+
 def ink_ratio(page):
-    image = page.render(grayscale=True).to_pil().convert("L")
-    levels = image.histogram()
-    background = levels.index(max(levels))          # the most common gray level
-    darker = sum(levels[:max(background - INK_CONTRAST, 0)])
-    lighter = sum(levels[background + INK_CONTRAST + 1:])
-    return (darker + lighter) / (image.width * image.height)
+    """Share of pixels that stand out from their local background, so lighting gradients do not count."""
+    image = inner_area(page.render(grayscale=True).to_pil().convert("L"))
+    background = image.filter(ImageFilter.BoxBlur(BACKGROUND_BLUR))
+    contrast = ImageChops.difference(image, background)
+    levels = contrast.histogram()
+    ink = sum(levels[INK_CONTRAST + 1:])
+    return ink / (image.width * image.height)
 
 
 def nonblank_pages(path, page_numbers):

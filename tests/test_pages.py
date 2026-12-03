@@ -54,6 +54,29 @@ class TestPages(unittest.TestCase):
         write_tiny_pdf(path, [""], background=0.1)
         self.assertEqual(nonblank_pages(path, [1]), [])
 
+    def blank_scan(self, drawing):
+        path = str(self.folder / "scan.pdf")
+        write_tiny_pdf(path, [""], background=0.9, drawing=drawing)
+        return nonblank_pages(path, [1])
+
+    def test_blank_scan_with_dark_edge_is_blank(self):
+        self.assertEqual(self.blank_scan("0.2 g 0 0 12 200 re f"), [])
+
+    def test_blank_scan_with_specks_is_blank(self):
+        specks = " ".join(f"0 g {x} {y} 1 1 re f" for x, y in ((100, 50), (300, 120), (450, 80), (200, 160)))
+        self.assertEqual(self.blank_scan(specks), [])
+
+    def test_blank_scan_with_uneven_light_is_blank(self):
+        # brightness falling from 0.94 to 0.67 across the page, as under a desk lamp
+        bands = " ".join(f"{0.94 - 0.03 * step:.2f} g {step * 60} 0 60 200 re f" for step in range(10))
+        self.assertEqual(self.blank_scan(bands), [])
+
+    def test_text_on_uneven_scan_is_not_blank(self):
+        path = str(self.folder / "scan_text.pdf")
+        bands = " ".join(f"{0.94 - 0.03 * step:.2f} g {step * 60} 0 60 200 re f" for step in range(10))
+        write_tiny_pdf(path, ["Hoa don dich vu thang 11"], drawing=bands)
+        self.assertEqual(nonblank_pages(path, [1]), [1])
+
     def test_pages_without_text(self):
         element = Element("a.pdf", 1, "paragraph", "a", (), None)
         self.assertEqual(pages_without_text([1, 2], [element]), [2])
