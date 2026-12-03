@@ -33,6 +33,19 @@ def clean_table(markdown):
     return "\n".join(line for line in lines if line)
 
 
+def exported_captions(document):
+    """References of captions already written out with their table or chart."""
+    owners = list(document.tables)
+    for picture in document.pictures:
+        if has_chart_data(picture):
+            owners.append(picture)
+    references = set()
+    for owner in owners:
+        for caption in owner.captions:
+            references.add(caption.cref)
+    return references
+
+
 def element_text(item, document):
     if isinstance(item, TableItem):
         return clean_table(item.export_to_markdown(document))
@@ -65,8 +78,11 @@ def location(item, document):
 def elements_from_document(document, source):
     elements = []
     open_headings = []                  # (level, title) of the sections we are inside
+    skipped = exported_captions(document)
     items = document.iterate_items(traverse_pictures=True, included_content_layers=CONTENT_LAYERS)
     for item, _depth in items:
+        if item.self_ref in skipped:
+            continue
         text = element_text(item, document)
         if not text:
             continue

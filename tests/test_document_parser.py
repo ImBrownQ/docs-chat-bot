@@ -1,12 +1,16 @@
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from docling.document_converter import DocumentConverter
 from docling_core.types.doc import DoclingDocument
 
 from ingestion.documents.parser import parse_document
 from ingestion.models import ParseError
+from tests.tiny_docx import write_tiny_docx
+from tests.tiny_pdf import write_tiny_pdf
 
 
 class FakeConverter:
@@ -36,7 +40,10 @@ class TestParseDocument(unittest.TestCase):
     def file(self, name):
         path = self.folder / name
         path.parent.mkdir(exist_ok=True)
-        path.write_bytes(b"x")
+        if path.suffix == ".pdf":
+            write_tiny_pdf(str(path), ["Hoa don"])
+        else:
+            write_tiny_docx(str(path), ["x"])
         return str(path)
 
     def test_returns_ir(self):
@@ -63,9 +70,31 @@ class TestParseDocument(unittest.TestCase):
         with self.assertRaisesRegex(ParseError, "a.pdf.*password"):
             parse_document(path, FakeConverter(failure=RuntimeError("password")))
 
-    def test_vietnamese_path(self):
-        path = self.file("thư mục/báo cáo quý.docx")
-        self.assertEqual(parse_document(path, FakeConverter(titled_document())).source, path)
+    def test_wrong_content_is_rejected_before_conversion(self):
+        path = str(self.folder / "scan.docx")
+        write_tiny_pdf(path, ["Hoa don"])
+        with self.assertRaisesRegex(ParseError, "scan.docx.*PDF"):
+            parse_document(path, FakeConverter(failure=AssertionError("converter must not run")))
+
+    def parse_real_docx(self, folder_name, file_name):
+        folder = self.folder / folder_name
+        folder.mkdir()
+        path = str(folder / file_name)
+        write_tiny_docx(path, ["Báo cáo quý", "Doanh thu tăng"])
+        return path, parse_document(path, DocumentConverter())   # DOCX needs no model or OCR
+
+    def test_vietnamese_path_with_real_docling(self):
+        path, result = self.parse_real_docx("thư mục có dấu", "báo cáo quý.docx")
+        self.assertEqual(result.source, path)
+        self.assertIn("Doanh thu tăng", [element.text for element in result.elements])
+
+    def test_decomposed_vietnamese_path_with_real_docling(self):
+        # macOS file names often come back decomposed (NFD)
+        folder_name = unicodedata.normalize("NFD", "thư mục có dấu")
+        file_name = unicodedata.normalize("NFD", "báo cáo quý.docx")
+        path, result = self.parse_real_docx(folder_name, file_name)
+        self.assertEqual(result.source, path)
+        self.assertIn("Doanh thu tăng", [element.text for element in result.elements])
 
     def test_no_text_at_all_warns(self):
         self.assertTrue(parse_document(self.file("a.docx"), FakeConverter()).warnings)

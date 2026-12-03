@@ -89,6 +89,38 @@ class TestTableNormalization(unittest.TestCase):
         self.assertIn("Tiền lương", elements_from_document(document, "a.xlsx")[0].text)
 
 
+def all_text(elements):
+    return " ".join(element.text for element in elements)
+
+
+class TestCaptions(unittest.TestCase):
+    def test_table_caption_is_not_repeated(self):
+        document = DoclingDocument(name="x")
+        table = document.add_table(data=two_row_table())
+        caption = document.add_text(label=DocItemLabel.CAPTION, text="Bảng 1", parent=table)
+        table.captions.append(caption.get_ref())
+        elements = elements_from_document(document, "a.pdf")
+        self.assertEqual(all_text(elements).count("Bảng 1"), 1)
+        self.assertEqual([element.kind for element in elements], ["table"])
+
+    def test_chart_caption_outside_the_chart_is_not_repeated(self):
+        # as Docling builds XLSX charts: the caption is a sibling, referenced from the picture
+        document = DoclingDocument(name="x")
+        caption = document.add_text(label=DocItemLabel.CAPTION, text="Ngân sách")
+        picture = document.add_picture()
+        picture.meta = PictureMeta(tabular_chart=TabularChartMetaField(chart_data=two_row_table()))
+        picture.captions.append(caption.get_ref())
+        self.assertEqual(all_text(elements_from_document(document, "a.xlsx")).count("Ngân sách"), 1)
+
+    def test_plain_picture_caption_is_kept(self):
+        document = DoclingDocument(name="x")
+        caption = document.add_text(label=DocItemLabel.CAPTION, text="Hình 1")
+        picture = document.add_picture()
+        picture.captions.append(caption.get_ref())
+        elements = elements_from_document(document, "a.pdf")
+        self.assertEqual([(element.kind, element.text) for element in elements], [("paragraph", "Hình 1")])
+
+
 class TestProvenance(unittest.TestCase):
     def test_page_and_top_left_bbox(self):
         document = DoclingDocument(name="x")

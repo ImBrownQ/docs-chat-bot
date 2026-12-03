@@ -36,7 +36,9 @@ Mọi parser (PDF, DOCX, Excel, PPT) xuất ra **cùng một cấu trúc**. Chun
 | DOCX, XLSX | Docling | Chưa OCR ảnh nhúng |
 | PPTX | Docling; lấy cả ghi chú slide và số liệu chart gốc | Chưa OCR ảnh nhúng |
 
-Giới hạn đã thấy: Docling có thể xếp nội dung thật vào header/footer (bị bỏ), và có lúc bỏ ô khi không ghép được vào lưới bảng. Cảnh báo của Docling và trạng thái chuyển đổi dở dang được ghi vào `warnings`; nên kiểm tra trường này trước khi index.
+File nhận diện theo nội dung: đuôi không khớp, hoặc file Office có mật khẩu, báo lỗi rõ.
+
+Giới hạn đã thấy: trang chỉ mất một phần chữ, hoặc chữ tràn ra ngoài mép trang, không được phát hiện là mất. Docling có thể xếp nội dung thật vào header/footer (bị bỏ), và có lúc bỏ ô khi không ghép được vào lưới bảng. Cảnh báo của Docling và trạng thái chuyển đổi dở dang được ghi vào `warnings`; nên kiểm tra trường này trước khi index.
 
 ## 3. Fallback chain
 

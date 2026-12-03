@@ -36,7 +36,7 @@ docs-chat-bot/
 
 ## Cài đặt
 
-Python 3.13 và Tesseract 5 với dữ liệu `vie`, `eng`.
+Python 3.13 (đúng phiên bản này, vì lock chỉ được kiểm cho 3.13) và Tesseract 5 với dữ liệu `vie`, `eng`, `osd`.
 
 ### macOS
 

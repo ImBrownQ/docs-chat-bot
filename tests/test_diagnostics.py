@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from docling_core.types.doc import DocItemLabel, DoclingDocument, ProvenanceItem, BoundingBox, Size
 
 from ingestion.documents.parser import parse_document
+from tests.tiny_docx import write_tiny_docx
 
 DOCLING_FILE = "/site-packages/docling_ibm_models/post_processor.py"
 
@@ -34,7 +35,7 @@ class TestConversionDiagnostics(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = str(Path(folder.name) / "a.docx")
-        Path(self.path).write_bytes(b"x")
+        write_tiny_docx(self.path, ["x"])
 
     def warnings_for(self, converter):
         return " | ".join(parse_document(self.path, converter).warnings)

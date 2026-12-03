@@ -3,7 +3,7 @@ import pypdfium2
 
 from ingestion.text_cleaning import is_garbled
 
-DARK_LEVEL = 200                # grayscale value below which a pixel counts as ink
+INK_CONTRAST = 40               # a pixel this far from the page background, either way, counts as ink
 MIN_INK_RATIO = 0.001           # share of ink pixels above which a page is not blank
 
 
@@ -18,7 +18,10 @@ def pdf_page_numbers(path):
 def ink_ratio(page):
     image = page.render(grayscale=True).to_pil().convert("L")
     levels = image.histogram()
-    return sum(levels[:DARK_LEVEL]) / (image.width * image.height)
+    background = levels.index(max(levels))          # the most common gray level
+    darker = sum(levels[:max(background - INK_CONTRAST, 0)])
+    lighter = sum(levels[background + INK_CONTRAST + 1:])
+    return (darker + lighter) / (image.width * image.height)
 
 
 def nonblank_pages(path, page_numbers):
@@ -45,3 +48,4 @@ def garbled_pages(elements):
     for element in elements:
         texts_by_page.setdefault(element.page, []).append(element.text)
     return [page for page, texts in texts_by_page.items() if is_garbled(" ".join(texts))]
+

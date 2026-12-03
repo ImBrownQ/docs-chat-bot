@@ -36,5 +36,11 @@ class TestNoPyMuPDF(unittest.TestCase):
                 self.assertNotIn(package, content, name)
 
 
+    def test_python_version_matches_lock(self):
+        # the lock was resolved and checked for Python 3.13 only
+        content = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('requires-python = ">=3.13,<3.14"', content)
+
+
 if __name__ == "__main__":
     unittest.main()

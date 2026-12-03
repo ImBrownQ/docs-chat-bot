@@ -6,6 +6,7 @@ from ingestion.documents.pages import nonblank_pages, pages_without_text, pdf_pa
 from ingestion.documents.parser import parse_document
 from ingestion.models import Element
 from tests.test_document_parser import FakeConverter
+from tests.tiny_docx import write_tiny_docx
 from tests.tiny_pdf import write_tiny_pdf
 
 
@@ -28,6 +29,31 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nonblank_pages(path, [1, 2]), [1])
         self.assertEqual(nonblank_pages(path, [2]), [])
 
+    def test_light_gray_text_is_not_blank(self):
+        path = str(self.folder / "gray.pdf")
+        write_tiny_pdf(path, ["Hoa don dich vu thang 11"], gray=0.79)
+        self.assertEqual(nonblank_pages(path, [1]), [1])
+
+    def test_gray_background_blank_page_is_blank(self):
+        path = str(self.folder / "background.pdf")
+        write_tiny_pdf(path, [""], background=0.8)
+        self.assertEqual(nonblank_pages(path, [1]), [])
+
+    def test_text_on_gray_background(self):
+        path = str(self.folder / "text_on_background.pdf")
+        write_tiny_pdf(path, ["Hoa don"], background=0.8)
+        self.assertEqual(nonblank_pages(path, [1]), [1])
+
+    def test_light_text_on_dark_page_is_not_blank(self):
+        path = str(self.folder / "dark.pdf")
+        write_tiny_pdf(path, ["Hoa don dich vu thang 11"], gray=1.0, background=0.1)
+        self.assertEqual(nonblank_pages(path, [1]), [1])
+
+    def test_dark_blank_page_is_blank(self):
+        path = str(self.folder / "dark_blank.pdf")
+        write_tiny_pdf(path, [""], background=0.1)
+        self.assertEqual(nonblank_pages(path, [1]), [])
+
     def test_pages_without_text(self):
         element = Element("a.pdf", 1, "paragraph", "a", (), None)
         self.assertEqual(pages_without_text([1, 2], [element]), [2])
@@ -41,9 +67,9 @@ class TestPages(unittest.TestCase):
         self.assertEqual(parse_document(self.pdf([""]), FakeConverter()).empty_pages, [])
 
     def test_office_files_are_not_rendered(self):
-        path = self.folder / "a.docx"
-        path.write_bytes(b"not a pdf")
-        self.assertEqual(parse_document(str(path), FakeConverter()).empty_pages, [])
+        path = str(self.folder / "a.docx")
+        write_tiny_docx(path, ["x"])
+        self.assertEqual(parse_document(path, FakeConverter()).empty_pages, [])
 
 
 if __name__ == "__main__":

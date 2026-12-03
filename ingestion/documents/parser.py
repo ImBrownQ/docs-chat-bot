@@ -6,6 +6,7 @@ from pathlib import Path
 from ingestion.documents.converter import build_converter
 from ingestion.documents.diagnostics import collected_docling_warnings, status_warnings
 from ingestion.documents.elements import elements_from_document
+from ingestion.documents.file_type import check_content
 from ingestion.documents.pages import garbled_pages, nonblank_pages, pages_without_text, pdf_page_numbers
 from ingestion.models import ParsedDocument, ParseError
 
@@ -24,6 +25,7 @@ def check_input(path):
         raise ParseError(f"{path}: unsupported file type, expected one of {', '.join(SUPPORTED_SUFFIXES)}")
     if not file.is_file():
         raise ParseError(f"{path}: file not found")
+    check_content(path)
 
 
 def document_title(elements, path):
