@@ -1,0 +1,8 @@
+[project]
+name = "docs-chat-bot"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pymupdf==2.2", "pymupdf4llm==2.2"]
+
+[tool.setuptools]
+packages = ["ingestion", "ingestion.pdf", "retrieval", "generation", "api", "ui", "eval"]

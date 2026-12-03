@@ -1,0 +1,2963 @@
+[
+  {
+    "id": "gs_pdf_01_hoa_don_dich_vu-summary",
+    "question": "Nội dung chính của 'Hóa đơn dịch vụ vận chuyển' là gì?",
+    "answer": "Chuyến giao nội vùng tháng 11 được đối soát theo vận đơn đã giao. Người mua thanh toán trong 15 ngày kể từ ngày nhận chứng từ.",
+    "source": "golden_enterprise/gs_pdf_01_hoa_don_dich_vu.pdf",
+    "evidence": [
+      "Chuyến giao nội vùng",
+      "vận đơn đã giao",
+      "ngày nhận chứng từ"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_01_hoa_don_dich_vu-note",
+    "question": "'Hóa đơn dịch vụ vận chuyển' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Cước chưa thuế 6.590.000 đồng. Bản lưu không có chữ ký số.",
+    "source": "golden_enterprise/gs_pdf_01_hoa_don_dich_vu.pdf",
+    "evidence": [
+      "Cước chưa thuế 6.590.000 đồng.",
+      "Bản lưu không có chữ ký số."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_01_hoa_don_dich_vu-row1",
+    "question": "Trong 'Hóa đơn dịch vụ vận chuyển', Số chuyến và Đơn giá VNĐ của Mã dịch vụ 'GH-NV' là bao nhiêu?",
+    "answer": "Số chuyến: 24; Đơn giá VNĐ: 180000",
+    "source": "golden_enterprise/gs_pdf_01_hoa_don_dich_vu.pdf",
+    "evidence": [
+      "Mã dịch vụ",
+      "Số chuyến",
+      "Đơn giá VNĐ",
+      "GH-NV",
+      "24",
+      "180000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_01_hoa_don_dich_vu-row2",
+    "question": "Trong 'Hóa đơn dịch vụ vận chuyển', Số chuyến và Đơn giá VNĐ của Mã dịch vụ 'GH-NG' là bao nhiêu?",
+    "answer": "Số chuyến: 8; Đơn giá VNĐ: 260000",
+    "source": "golden_enterprise/gs_pdf_01_hoa_don_dich_vu.pdf",
+    "evidence": [
+      "Mã dịch vụ",
+      "Số chuyến",
+      "Đơn giá VNĐ",
+      "GH-NG",
+      "8",
+      "260000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_01_hoa_don_dich_vu-row3",
+    "question": "Trong 'Hóa đơn dịch vụ vận chuyển', Số chuyến và Đơn giá VNĐ của Mã dịch vụ 'VC-HT' là bao nhiêu?",
+    "answer": "Số chuyến: 2; Đơn giá VNĐ: 95000",
+    "source": "golden_enterprise/gs_pdf_01_hoa_don_dich_vu.pdf",
+    "evidence": [
+      "Mã dịch vụ",
+      "Số chuyến",
+      "Đơn giá VNĐ",
+      "VC-HT",
+      "2",
+      "95000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_02_phieu_nhap_kho_scan-summary",
+    "question": "Nội dung chính của 'Phiếu nhập kho linh kiện' là gì?",
+    "answer": "Hàng được nhận tại cửa K2 lúc 09 giờ 15. Nhân viên kho đối chiếu nhãn lô và giữ riêng hai kiện móp góc.",
+    "source": "golden_enterprise/gs_pdf_02_phieu_nhap_kho_scan.pdf",
+    "evidence": [
+      "Hàng được nhận tại",
+      "lúc 09 giờ 15",
+      "hai kiện móp góc"
+    ],
+    "kind": "summary",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_02_phieu_nhap_kho_scan-note",
+    "question": "'Phiếu nhập kho linh kiện' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Hai kiện VT-A17 chờ xác minh tại ô cách ly CL-02.",
+    "source": "golden_enterprise/gs_pdf_02_phieu_nhap_kho_scan.pdf",
+    "evidence": [
+      "Hai kiện VT-A17 chờ xác minh tại ô cách ly CL-02."
+    ],
+    "kind": "note",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_02_phieu_nhap_kho_scan-row1",
+    "question": "Trong 'Phiếu nhập kho linh kiện', Yêu cầu và Thực nhập của Mã vật tư 'VT-A17' là bao nhiêu?",
+    "answer": "Yêu cầu: 48; Thực nhập: 46",
+    "source": "golden_enterprise/gs_pdf_02_phieu_nhap_kho_scan.pdf",
+    "evidence": [
+      "Mã vật tư",
+      "Yêu cầu",
+      "Thực nhập",
+      "VT-A17",
+      "48",
+      "46"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_02_phieu_nhap_kho_scan-row2",
+    "question": "Trong 'Phiếu nhập kho linh kiện', Yêu cầu và Thực nhập của Mã vật tư 'VT-C08' là bao nhiêu?",
+    "answer": "Yêu cầu: 120; Thực nhập: 120",
+    "source": "golden_enterprise/gs_pdf_02_phieu_nhap_kho_scan.pdf",
+    "evidence": [
+      "Mã vật tư",
+      "Yêu cầu",
+      "Thực nhập",
+      "VT-C08",
+      "120",
+      "120"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_02_phieu_nhap_kho_scan-row3",
+    "question": "Trong 'Phiếu nhập kho linh kiện', Yêu cầu và Thực nhập của Mã vật tư 'VT-F22' là bao nhiêu?",
+    "answer": "Yêu cầu: 16; Thực nhập: 16",
+    "source": "golden_enterprise/gs_pdf_02_phieu_nhap_kho_scan.pdf",
+    "evidence": [
+      "Mã vật tư",
+      "Yêu cầu",
+      "Thực nhập",
+      "VT-F22",
+      "16",
+      "16"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_03_kiem_ke_scan_xoay-summary",
+    "question": "Nội dung chính của 'Biên bản kiểm kê tài sản' là gì?",
+    "answer": "Đối chiếu tài sản thực tế với sổ theo dõi tại văn phòng tầng 4. Một máy chiếu đang cho mượn và có phiếu bàn giao.",
+    "source": "golden_enterprise/gs_pdf_03_kiem_ke_scan_xoay.pdf",
+    "evidence": [
+      "Đối chiếu tài sản",
+      "văn phòng tầng 4",
+      "có phiếu bàn giao"
+    ],
+    "kind": "summary",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_03_kiem_ke_scan_xoay-note",
+    "question": "'Biên bản kiểm kê tài sản' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Bổ sung phiếu mượn PM-072 trước 17 giờ ngày 04/12.",
+    "source": "golden_enterprise/gs_pdf_03_kiem_ke_scan_xoay.pdf",
+    "evidence": [
+      "Bổ sung phiếu mượn PM-072 trước 17 giờ ngày 04/12."
+    ],
+    "kind": "note",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_03_kiem_ke_scan_xoay-row1",
+    "question": "Trong 'Biên bản kiểm kê tài sản', Sổ sách và Hiện diện của Mã tài sản 'TS-MC03' là bao nhiêu?",
+    "answer": "Sổ sách: 1; Hiện diện: 0",
+    "source": "golden_enterprise/gs_pdf_03_kiem_ke_scan_xoay.pdf",
+    "evidence": [
+      "Mã tài sản",
+      "Sổ sách",
+      "Hiện diện",
+      "TS-MC03",
+      "1",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_03_kiem_ke_scan_xoay-row2",
+    "question": "Trong 'Biên bản kiểm kê tài sản', Sổ sách và Hiện diện của Mã tài sản 'TS-MH04' là bao nhiêu?",
+    "answer": "Sổ sách: 9; Hiện diện: 9",
+    "source": "golden_enterprise/gs_pdf_03_kiem_ke_scan_xoay.pdf",
+    "evidence": [
+      "Mã tài sản",
+      "Sổ sách",
+      "Hiện diện",
+      "TS-MH04",
+      "9",
+      "9"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_03_kiem_ke_scan_xoay-row3",
+    "question": "Trong 'Biên bản kiểm kê tài sản', Sổ sách và Hiện diện của Mã tài sản 'TS-GX19' là bao nhiêu?",
+    "answer": "Sổ sách: 14; Hiện diện: 14",
+    "source": "golden_enterprise/gs_pdf_03_kiem_ke_scan_xoay.pdf",
+    "evidence": [
+      "Mã tài sản",
+      "Sổ sách",
+      "Hiện diện",
+      "TS-GX19",
+      "14",
+      "14"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-summary",
+    "question": "Nội dung chính của 'Đề nghị thanh toán công tác phí' là gì?",
+    "answer": "Đề nghị hoàn ứng cho chuyến khảo sát tuyến Đông ngày 18–19/11. Hai khoản đã có chứng từ và khoản gửi xe kèm bản chụp.",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "Đề nghị hoàn ứng",
+      "tuyến Đông ngày 18–19/11",
+      "xe kèm bản chụp"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-note",
+    "question": "'Đề nghị thanh toán công tác phí' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Tổng hoàn ứng 1.315.000 đồng. Chuyển Kế toán nội bộ xử lý.",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "Tổng hoàn ứng 1.315.000 đồng.",
+      "Chuyển Kế toán nội bộ xử lý."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-row1",
+    "question": "Trong 'Đề nghị thanh toán công tác phí', Số chứng từ và Chi phí VNĐ của Khoản mục 'Lưu trú' là bao nhiêu?",
+    "answer": "Số chứng từ: 1; Chi phí VNĐ: 850000",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "Khoản mục",
+      "Số chứng từ",
+      "Chi phí VNĐ",
+      "Lưu trú",
+      "1",
+      "850000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-row2",
+    "question": "Trong 'Đề nghị thanh toán công tác phí', Số chứng từ và Chi phí VNĐ của Khoản mục 'Vé xe' là bao nhiêu?",
+    "answer": "Số chứng từ: 2; Chi phí VNĐ: 420000",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "Khoản mục",
+      "Số chứng từ",
+      "Chi phí VNĐ",
+      "Vé xe",
+      "2",
+      "420000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-row3",
+    "question": "Trong 'Đề nghị thanh toán công tác phí', Số chứng từ và Chi phí VNĐ của Khoản mục 'Gửi xe' là bao nhiêu?",
+    "answer": "Số chứng từ: 1; Chi phí VNĐ: 45000",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "Khoản mục",
+      "Số chứng từ",
+      "Chi phí VNĐ",
+      "Gửi xe",
+      "1",
+      "45000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_04_de_nghi_thanh_toan_hon_hop-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Đề nghị thanh toán công tác phí' là gì?",
+    "answer": "PL-HV-PDF-104",
+    "source": "golden_enterprise/gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "evidence": [
+      "PL-HV-PDF-104"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_05_thong_bao_cat_dien-summary",
+    "question": "Nội dung chính của 'Thông báo bảo trì tủ điện tổng' là gì?",
+    "answer": "Tủ điện tổng khu B sẽ được bảo trì từ 07 giờ đến 09 giờ ngày 06/12/2026. Các nhóm vận hành chủ động tắt thiết bị trước khi rời ca.",
+    "source": "golden_enterprise/gs_pdf_05_thong_bao_cat_dien.pdf",
+    "evidence": [
+      "Tủ điện tổng khu",
+      "09 giờ ngày 06/12/2026",
+      "trước khi rời ca"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_05_thong_bao_cat_dien-note",
+    "question": "'Thông báo bảo trì tủ điện tổng' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Đầu mối trực ca là bộ phận Kỹ thuật. Các thiết bị ưu tiên dùng nguồn dự phòng.",
+    "source": "golden_enterprise/gs_pdf_05_thong_bao_cat_dien.pdf",
+    "evidence": [
+      "Đầu mối trực ca là bộ phận Kỹ thuật.",
+      "Các thiết bị ưu tiên dùng nguồn dự phòng."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_05_thong_bao_cat_dien-row1",
+    "question": "Trong 'Thông báo bảo trì tủ điện tổng', Tầng và Giờ khôi phục của Cụm 'Khối B1' là bao nhiêu?",
+    "answer": "Tầng: 1; Giờ khôi phục: 09",
+    "source": "golden_enterprise/gs_pdf_05_thong_bao_cat_dien.pdf",
+    "evidence": [
+      "Cụm",
+      "Tầng",
+      "Giờ khôi phục",
+      "Khối B1",
+      "1",
+      "09"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_05_thong_bao_cat_dien-row2",
+    "question": "Trong 'Thông báo bảo trì tủ điện tổng', Tầng và Giờ khôi phục của Cụm 'Khối B2' là bao nhiêu?",
+    "answer": "Tầng: 2; Giờ khôi phục: 09",
+    "source": "golden_enterprise/gs_pdf_05_thong_bao_cat_dien.pdf",
+    "evidence": [
+      "Cụm",
+      "Tầng",
+      "Giờ khôi phục",
+      "Khối B2",
+      "2",
+      "09"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_05_thong_bao_cat_dien-row3",
+    "question": "Trong 'Thông báo bảo trì tủ điện tổng', Tầng và Giờ khôi phục của Cụm 'Phòng máy' là bao nhiêu?",
+    "answer": "Tầng: 3; Giờ khôi phục: 08",
+    "source": "golden_enterprise/gs_pdf_05_thong_bao_cat_dien.pdf",
+    "evidence": [
+      "Cụm",
+      "Tầng",
+      "Giờ khôi phục",
+      "Phòng máy",
+      "3",
+      "08"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_06_bao_gia_bao_tri-summary",
+    "question": "Nội dung chính của 'Báo giá bảo trì hệ thống lạnh' là gì?",
+    "answer": "Chào giá dịch vụ vệ sinh và đo thông số cho cụm điều hòa tại kho An Khê. Mức giá giữ trong 20 ngày từ ngày phát hành.",
+    "source": "golden_enterprise/gs_pdf_06_bao_gia_bao_tri.pdf",
+    "evidence": [
+      "Chào giá dịch vụ",
+      "tại kho An Khê",
+      "từ ngày phát hành"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_06_bao_gia_bao_tri-note",
+    "question": "'Báo giá bảo trì hệ thống lạnh' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Giá chưa gồm vật tư thay thế. Lập biên bản sau mỗi đợt.",
+    "source": "golden_enterprise/gs_pdf_06_bao_gia_bao_tri.pdf",
+    "evidence": [
+      "Giá chưa gồm vật tư thay thế.",
+      "Lập biên bản sau mỗi đợt."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_06_bao_gia_bao_tri-row1",
+    "question": "Trong 'Báo giá bảo trì hệ thống lạnh', Số lượng và Đơn giá VNĐ của Hạng mục 'Dàn lạnh' là bao nhiêu?",
+    "answer": "Số lượng: 6; Đơn giá VNĐ: 720000",
+    "source": "golden_enterprise/gs_pdf_06_bao_gia_bao_tri.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Đơn giá VNĐ",
+      "Dàn lạnh",
+      "6",
+      "720000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_06_bao_gia_bao_tri-row2",
+    "question": "Trong 'Báo giá bảo trì hệ thống lạnh', Số lượng và Đơn giá VNĐ của Hạng mục 'Dàn nóng' là bao nhiêu?",
+    "answer": "Số lượng: 3; Đơn giá VNĐ: 960000",
+    "source": "golden_enterprise/gs_pdf_06_bao_gia_bao_tri.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Đơn giá VNĐ",
+      "Dàn nóng",
+      "3",
+      "960000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_06_bao_gia_bao_tri-row3",
+    "question": "Trong 'Báo giá bảo trì hệ thống lạnh', Số lượng và Đơn giá VNĐ của Hạng mục 'Kiểm tra áp suất' là bao nhiêu?",
+    "answer": "Số lượng: 3; Đơn giá VNĐ: 200000",
+    "source": "golden_enterprise/gs_pdf_06_bao_gia_bao_tri.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Đơn giá VNĐ",
+      "Kiểm tra áp suất",
+      "3",
+      "200000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_07_phieu_kiem_tra_scan_ocr-summary",
+    "question": "Nội dung chính của 'Phiếu kiểm tra máy đóng gói' là gì?",
+    "answer": "Máy DG-08 đã chạy thử không tải. Bộ phận cơ điện giữ phiếu tại tủ hồ sơ để đối chiếu lịch bảo dưỡng tiếp theo.",
+    "source": "golden_enterprise/gs_pdf_07_phieu_kiem_tra_scan_ocr.pdf",
+    "evidence": [
+      "Máy DG-08 đã chạy",
+      "chạy thử không tải",
+      "bảo dưỡng tiếp theo"
+    ],
+    "kind": "summary",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_07_phieu_kiem_tra_scan_ocr-note",
+    "question": "'Phiếu kiểm tra máy đóng gói' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Lần kiểm tra tiếp theo vào ngày 19/12/2026.",
+    "source": "golden_enterprise/gs_pdf_07_phieu_kiem_tra_scan_ocr.pdf",
+    "evidence": [
+      "Lần kiểm tra tiếp theo vào ngày 19/12/2026."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_07_phieu_kiem_tra_scan_ocr-row1",
+    "question": "Trong 'Phiếu kiểm tra máy đóng gói', Chuẩn và Kết quả của Hạng mục 'Băng tải' là bao nhiêu?",
+    "answer": "Chuẩn: Đạt; Kết quả: Đạt",
+    "source": "golden_enterprise/gs_pdf_07_phieu_kiem_tra_scan_ocr.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Chuẩn",
+      "Kết quả",
+      "Băng tải",
+      "Đạt",
+      "Đạt"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_07_phieu_kiem_tra_scan_ocr-row2",
+    "question": "Trong 'Phiếu kiểm tra máy đóng gói', Chuẩn và Kết quả của Hạng mục 'Nút dừng' là bao nhiêu?",
+    "answer": "Chuẩn: Đạt; Kết quả: Đạt",
+    "source": "golden_enterprise/gs_pdf_07_phieu_kiem_tra_scan_ocr.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Chuẩn",
+      "Kết quả",
+      "Nút dừng",
+      "Đạt",
+      "Đạt"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_07_phieu_kiem_tra_scan_ocr-row3",
+    "question": "Trong 'Phiếu kiểm tra máy đóng gói', Chuẩn và Kết quả của Hạng mục 'Độ rung' là bao nhiêu?",
+    "answer": "Chuẩn: Nhỏ; Kết quả: Nhỏ",
+    "source": "golden_enterprise/gs_pdf_07_phieu_kiem_tra_scan_ocr.pdf",
+    "evidence": [
+      "Hạng mục",
+      "Chuẩn",
+      "Kết quả",
+      "Độ rung",
+      "Nhỏ",
+      "Nhỏ"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_08_doi_chieu_cong_no-summary",
+    "question": "Nội dung chính của 'Biên bản đối chiếu công nợ' là gì?",
+    "answer": "Hai bên đối chiếu các khoản phát sinh đến hết ngày 30/11/2026. Khoản nhận trước ngày 27/11 đã bù trừ vào hóa đơn tháng 10.",
+    "source": "golden_enterprise/gs_pdf_08_doi_chieu_cong_no.pdf",
+    "evidence": [
+      "Hai bên đối chiếu",
+      "đến hết ngày 30/11/2026",
+      "hóa đơn tháng 10"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_08_doi_chieu_cong_no-note",
+    "question": "'Biên bản đối chiếu công nợ' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Số dư phải thu cuối kỳ 18.000.000 đồng.",
+    "source": "golden_enterprise/gs_pdf_08_doi_chieu_cong_no.pdf",
+    "evidence": [
+      "Số dư phải thu cuối kỳ 18.000.000 đồng."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_08_doi_chieu_cong_no-row1",
+    "question": "Trong 'Biên bản đối chiếu công nợ', Ghi nợ VNĐ và Ghi có VNĐ của Chứng từ 'HD-1098' là bao nhiêu?",
+    "answer": "Ghi nợ VNĐ: 14500000; Ghi có VNĐ: 0",
+    "source": "golden_enterprise/gs_pdf_08_doi_chieu_cong_no.pdf",
+    "evidence": [
+      "Chứng từ",
+      "Ghi nợ VNĐ",
+      "Ghi có VNĐ",
+      "HD-1098",
+      "14500000",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_08_doi_chieu_cong_no-row2",
+    "question": "Trong 'Biên bản đối chiếu công nợ', Ghi nợ VNĐ và Ghi có VNĐ của Chứng từ 'UNC-427' là bao nhiêu?",
+    "answer": "Ghi nợ VNĐ: 0; Ghi có VNĐ: 5000000",
+    "source": "golden_enterprise/gs_pdf_08_doi_chieu_cong_no.pdf",
+    "evidence": [
+      "Chứng từ",
+      "Ghi nợ VNĐ",
+      "Ghi có VNĐ",
+      "UNC-427",
+      "0",
+      "5000000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_08_doi_chieu_cong_no-row3",
+    "question": "Trong 'Biên bản đối chiếu công nợ', Ghi nợ VNĐ và Ghi có VNĐ của Chứng từ 'HD-1161' là bao nhiêu?",
+    "answer": "Ghi nợ VNĐ: 8500000; Ghi có VNĐ: 0",
+    "source": "golden_enterprise/gs_pdf_08_doi_chieu_cong_no.pdf",
+    "evidence": [
+      "Chứng từ",
+      "Ghi nợ VNĐ",
+      "Ghi có VNĐ",
+      "HD-1161",
+      "8500000",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_09_bang_dieu_xe_ngang-summary",
+    "question": "Nội dung chính của 'Bảng điều xe tuần 49' là gì?",
+    "answer": "Các lệnh xe phát hành trước 15 giờ. Chuyến quay đầu tại điểm Bắc Hòa phải xác nhận tải trước khi rời bãi.",
+    "source": "golden_enterprise/gs_pdf_09_bang_dieu_xe_ngang.pdf",
+    "evidence": [
+      "Các lệnh xe phát",
+      "hành trước 15 giờ",
+      "trước khi rời bãi"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_09_bang_dieu_xe_ngang-note",
+    "question": "'Bảng điều xe tuần 49' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Xe VN-M01 làm nhiệm vụ dự phòng cho tuyến Bắc.",
+    "source": "golden_enterprise/gs_pdf_09_bang_dieu_xe_ngang.pdf",
+    "evidence": [
+      "Xe VN-M01 làm nhiệm vụ dự phòng cho tuyến Bắc."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_09_bang_dieu_xe_ngang-row1",
+    "question": "Trong 'Bảng điều xe tuần 49', Ca và Số kiện của Tuyến 'Tuyến Bắc' là bao nhiêu?",
+    "answer": "Ca: 7; Số kiện: 125",
+    "source": "golden_enterprise/gs_pdf_09_bang_dieu_xe_ngang.pdf",
+    "evidence": [
+      "Tuyến",
+      "Ca",
+      "Số kiện",
+      "Tuyến Bắc",
+      "7",
+      "125"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_09_bang_dieu_xe_ngang-row2",
+    "question": "Trong 'Bảng điều xe tuần 49', Ca và Số kiện của Tuyến 'Tuyến Đông' là bao nhiêu?",
+    "answer": "Ca: 9; Số kiện: 92",
+    "source": "golden_enterprise/gs_pdf_09_bang_dieu_xe_ngang.pdf",
+    "evidence": [
+      "Tuyến",
+      "Ca",
+      "Số kiện",
+      "Tuyến Đông",
+      "9",
+      "92"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_09_bang_dieu_xe_ngang-row3",
+    "question": "Trong 'Bảng điều xe tuần 49', Ca và Số kiện của Tuyến 'Tuyến Tây' là bao nhiêu?",
+    "answer": "Ca: 13; Số kiện: 63",
+    "source": "golden_enterprise/gs_pdf_09_bang_dieu_xe_ngang.pdf",
+    "evidence": [
+      "Tuyến",
+      "Ca",
+      "Số kiện",
+      "Tuyến Tây",
+      "13",
+      "63"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pdf_10_phieu_giao_nhan_ban_copy-summary",
+    "question": "Nội dung chính của 'Phiếu giao nhận hàng bản lưu' là gì?",
+    "answer": "Bàn giao trước giờ đóng cổng số 3. Người giao ghi lại tình trạng bao bì tại thời điểm chuyển hàng.",
+    "source": "golden_enterprise/gs_pdf_10_phieu_giao_nhan_ban_copy.pdf",
+    "evidence": [
+      "Bàn giao trước giờ",
+      "đóng cổng số 3",
+      "thời điểm chuyển hàng"
+    ],
+    "kind": "summary",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_10_phieu_giao_nhan_ban_copy-note",
+    "question": "'Phiếu giao nhận hàng bản lưu' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Kiện BX-484 đã chụp ảnh trước khi giao.",
+    "source": "golden_enterprise/gs_pdf_10_phieu_giao_nhan_ban_copy.pdf",
+    "evidence": [
+      "Kiện BX-484 đã chụp ảnh trước khi giao."
+    ],
+    "kind": "note",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_10_phieu_giao_nhan_ban_copy-row1",
+    "question": "Trong 'Phiếu giao nhận hàng bản lưu', Số thùng và Tình trạng của Mã kiện 'BX-482' là bao nhiêu?",
+    "answer": "Số thùng: 12; Tình trạng: Nguyên đai",
+    "source": "golden_enterprise/gs_pdf_10_phieu_giao_nhan_ban_copy.pdf",
+    "evidence": [
+      "Mã kiện",
+      "Số thùng",
+      "Tình trạng",
+      "BX-482",
+      "12",
+      "Nguyên đai"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_10_phieu_giao_nhan_ban_copy-row2",
+    "question": "Trong 'Phiếu giao nhận hàng bản lưu', Số thùng và Tình trạng của Mã kiện 'BX-483' là bao nhiêu?",
+    "answer": "Số thùng: 8; Tình trạng: Nguyên đai",
+    "source": "golden_enterprise/gs_pdf_10_phieu_giao_nhan_ban_copy.pdf",
+    "evidence": [
+      "Mã kiện",
+      "Số thùng",
+      "Tình trạng",
+      "BX-483",
+      "8",
+      "Nguyên đai"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pdf_10_phieu_giao_nhan_ban_copy-row3",
+    "question": "Trong 'Phiếu giao nhận hàng bản lưu', Số thùng và Tình trạng của Mã kiện 'BX-484' là bao nhiêu?",
+    "answer": "Số thùng: 4; Tình trạng: Móp nhẹ",
+    "source": "golden_enterprise/gs_pdf_10_phieu_giao_nhan_ban_copy.pdf",
+    "evidence": [
+      "Mã kiện",
+      "Số thùng",
+      "Tình trạng",
+      "BX-484",
+      "4",
+      "Móp nhẹ"
+    ],
+    "kind": "table_row",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_docx_01_bien_ban_hop_san_xuat-summary",
+    "question": "Nội dung chính của 'Biên bản họp sản xuất tuần 48' là gì?",
+    "answer": "Cuộc họp thống nhất giảm một ca tăng cường trong tuần tới để bảo dưỡng máy ép. Tổ kế hoạch điều chỉnh lịch giao lô thử.",
+    "source": "golden_enterprise/gs_docx_01_bien_ban_hop_san_xuat.docx",
+    "evidence": [
+      "Cuộc họp thống nhất",
+      "bảo dưỡng máy ép",
+      "lịch giao lô thử"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_01_bien_ban_hop_san_xuat-note",
+    "question": "'Biên bản họp sản xuất tuần 48' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Biên bản gửi tổ trưởng trước 16 giờ cùng ngày.",
+    "source": "golden_enterprise/gs_docx_01_bien_ban_hop_san_xuat.docx",
+    "evidence": [
+      "Biên bản gửi tổ trưởng trước 16 giờ cùng ngày."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_01_bien_ban_hop_san_xuat-row1",
+    "question": "Trong 'Biên bản họp sản xuất tuần 48', Phụ trách và Hạn của Việc 'Khóa lịch máy' là bao nhiêu?",
+    "answer": "Phụ trách: Tổ máy; Hạn: 03/12",
+    "source": "golden_enterprise/gs_docx_01_bien_ban_hop_san_xuat.docx",
+    "evidence": [
+      "Việc",
+      "Phụ trách",
+      "Hạn",
+      "Khóa lịch máy",
+      "Tổ máy",
+      "03/12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_01_bien_ban_hop_san_xuat-row2",
+    "question": "Trong 'Biên bản họp sản xuất tuần 48', Phụ trách và Hạn của Việc 'Đặt linh kiện' là bao nhiêu?",
+    "answer": "Phụ trách: Tổ mua; Hạn: 04/12",
+    "source": "golden_enterprise/gs_docx_01_bien_ban_hop_san_xuat.docx",
+    "evidence": [
+      "Việc",
+      "Phụ trách",
+      "Hạn",
+      "Đặt linh kiện",
+      "Tổ mua",
+      "04/12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_01_bien_ban_hop_san_xuat-row3",
+    "question": "Trong 'Biên bản họp sản xuất tuần 48', Phụ trách và Hạn của Việc 'Chốt ca' là bao nhiêu?",
+    "answer": "Phụ trách: Tổ trưởng; Hạn: 05/12",
+    "source": "golden_enterprise/gs_docx_01_bien_ban_hop_san_xuat.docx",
+    "evidence": [
+      "Việc",
+      "Phụ trách",
+      "Hạn",
+      "Chốt ca",
+      "Tổ trưởng",
+      "05/12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_02_hop_dong_dich_vu-summary",
+    "question": "Nội dung chính của 'Hợp đồng dịch vụ vệ sinh kho' là gì?",
+    "answer": "Phạm vi gồm khu nhập hàng và hành lang kỹ thuật. Bên cung cấp thực hiện cuối tuần để tránh giao cắt với xe nâng.",
+    "source": "golden_enterprise/gs_docx_02_hop_dong_dich_vu.docx",
+    "evidence": [
+      "Phạm vi gồm khu",
+      "hành lang kỹ thuật",
+      "cắt với xe nâng"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_02_hop_dong_dich_vu-note",
+    "question": "'Hợp đồng dịch vụ vệ sinh kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Nghiệm thu từng đợt trong vòng hai ngày làm việc.",
+    "source": "golden_enterprise/gs_docx_02_hop_dong_dich_vu.docx",
+    "evidence": [
+      "Nghiệm thu từng đợt trong vòng hai ngày làm việc."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_02_hop_dong_dich_vu-row1",
+    "question": "Trong 'Hợp đồng dịch vụ vệ sinh kho', Phạm vi và Tần suất của Đợt 'Đợt 1' là bao nhiêu?",
+    "answer": "Phạm vi: Khu nhập; Tần suất: Thứ Bảy",
+    "source": "golden_enterprise/gs_docx_02_hop_dong_dich_vu.docx",
+    "evidence": [
+      "Đợt",
+      "Phạm vi",
+      "Tần suất",
+      "Đợt 1",
+      "Khu nhập",
+      "Thứ Bảy"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_02_hop_dong_dich_vu-row2",
+    "question": "Trong 'Hợp đồng dịch vụ vệ sinh kho', Phạm vi và Tần suất của Đợt 'Đợt 2' là bao nhiêu?",
+    "answer": "Phạm vi: Hành lang; Tần suất: Chủ Nhật",
+    "source": "golden_enterprise/gs_docx_02_hop_dong_dich_vu.docx",
+    "evidence": [
+      "Đợt",
+      "Phạm vi",
+      "Tần suất",
+      "Đợt 2",
+      "Hành lang",
+      "Chủ Nhật"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_02_hop_dong_dich_vu-row3",
+    "question": "Trong 'Hợp đồng dịch vụ vệ sinh kho', Phạm vi và Tần suất của Đợt 'Đợt 3' là bao nhiêu?",
+    "answer": "Phạm vi: Kho phụ; Tần suất: Hàng tháng",
+    "source": "golden_enterprise/gs_docx_02_hop_dong_dich_vu.docx",
+    "evidence": [
+      "Đợt",
+      "Phạm vi",
+      "Tần suất",
+      "Đợt 3",
+      "Kho phụ",
+      "Hàng tháng"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_03_thu_moi_nha_cung_cap-summary",
+    "question": "Nội dung chính của 'Thư mời chào giá thiết bị' là gì?",
+    "answer": "Mời các nhà cung cấp gửi báo giá thay thế máy in nhãn tại hai điểm nhận hàng. Hồ sơ cần nêu thời gian giao và điều kiện bảo hành.",
+    "source": "golden_enterprise/gs_docx_03_thu_moi_nha_cung_cap.docx",
+    "evidence": [
+      "Mời các nhà cung",
+      "hai điểm nhận hàng",
+      "điều kiện bảo hành"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_03_thu_moi_nha_cung_cap-note",
+    "question": "'Thư mời chào giá thiết bị' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Nhận hồ sơ đến 11 giờ ngày 10/12/2026.",
+    "source": "golden_enterprise/gs_docx_03_thu_moi_nha_cung_cap.docx",
+    "evidence": [
+      "Nhận hồ sơ đến 11 giờ ngày 10/12/2026."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_03_thu_moi_nha_cung_cap-row1",
+    "question": "Trong 'Thư mời chào giá thiết bị', Số lượng và Yêu cầu của Mục 'Máy in nhãn' là bao nhiêu?",
+    "answer": "Số lượng: 4; Yêu cầu: LAN",
+    "source": "golden_enterprise/gs_docx_03_thu_moi_nha_cung_cap.docx",
+    "evidence": [
+      "Mục",
+      "Số lượng",
+      "Yêu cầu",
+      "Máy in nhãn",
+      "4",
+      "LAN"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_03_thu_moi_nha_cung_cap-row2",
+    "question": "Trong 'Thư mời chào giá thiết bị', Số lượng và Yêu cầu của Mục 'Đầu in dự phòng' là bao nhiêu?",
+    "answer": "Số lượng: 2; Yêu cầu: 300 dpi",
+    "source": "golden_enterprise/gs_docx_03_thu_moi_nha_cung_cap.docx",
+    "evidence": [
+      "Mục",
+      "Số lượng",
+      "Yêu cầu",
+      "Đầu in dự phòng",
+      "2",
+      "300 dpi"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_03_thu_moi_nha_cung_cap-row3",
+    "question": "Trong 'Thư mời chào giá thiết bị', Số lượng và Yêu cầu của Mục 'Cuộn nhãn' là bao nhiêu?",
+    "answer": "Số lượng: 24; Yêu cầu: 100 × 70 mm",
+    "source": "golden_enterprise/gs_docx_03_thu_moi_nha_cung_cap.docx",
+    "evidence": [
+      "Mục",
+      "Số lượng",
+      "Yêu cầu",
+      "Cuộn nhãn",
+      "24",
+      "100 × 70 mm"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_04_huong_dan_kiem_soat_ban_ve-summary",
+    "question": "Nội dung chính của 'Hướng dẫn kiểm soát bản vẽ' là gì?",
+    "answer": "Nhân viên kiểm tra mã sửa đổi trước khi phát hành bản in. Bản đã hết hiệu lực được thu lại trong thời gian giao ca.",
+    "source": "golden_enterprise/gs_docx_04_huong_dan_kiem_soat_ban_ve.docx",
+    "evidence": [
+      "Nhân viên kiểm tra",
+      "phát hành bản in",
+      "thời gian giao ca"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_04_huong_dan_kiem_soat_ban_ve-note",
+    "question": "'Hướng dẫn kiểm soát bản vẽ' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Bản vẽ dùng tại máy phải mang đúng mã R1 hoặc mới hơn.",
+    "source": "golden_enterprise/gs_docx_04_huong_dan_kiem_soat_ban_ve.docx",
+    "evidence": [
+      "Bản vẽ dùng tại máy phải mang đúng mã R1 hoặc mới hơn."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_04_huong_dan_kiem_soat_ban_ve-row1",
+    "question": "Trong 'Hướng dẫn kiểm soát bản vẽ', Mã và Đầu mối của Trạng thái 'Đang soạn' là bao nhiêu?",
+    "answer": "Mã: D0; Đầu mối: Kỹ thuật",
+    "source": "golden_enterprise/gs_docx_04_huong_dan_kiem_soat_ban_ve.docx",
+    "evidence": [
+      "Trạng thái",
+      "Mã",
+      "Đầu mối",
+      "Đang soạn",
+      "D0",
+      "Kỹ thuật"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_04_huong_dan_kiem_soat_ban_ve-row2",
+    "question": "Trong 'Hướng dẫn kiểm soát bản vẽ', Mã và Đầu mối của Trạng thái 'Đã duyệt' là bao nhiêu?",
+    "answer": "Mã: R1; Đầu mối: Quản lý",
+    "source": "golden_enterprise/gs_docx_04_huong_dan_kiem_soat_ban_ve.docx",
+    "evidence": [
+      "Trạng thái",
+      "Mã",
+      "Đầu mối",
+      "Đã duyệt",
+      "R1",
+      "Quản lý"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_04_huong_dan_kiem_soat_ban_ve-row3",
+    "question": "Trong 'Hướng dẫn kiểm soát bản vẽ', Mã và Đầu mối của Trạng thái 'Thu hồi' là bao nhiêu?",
+    "answer": "Mã: X; Đầu mối: Thủ kho",
+    "source": "golden_enterprise/gs_docx_04_huong_dan_kiem_soat_ban_ve.docx",
+    "evidence": [
+      "Trạng thái",
+      "Mã",
+      "Đầu mối",
+      "Thu hồi",
+      "X",
+      "Thủ kho"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-summary",
+    "question": "Nội dung chính của 'Biên bản bàn giao máy in nhãn' là gì?",
+    "answer": "Máy in được chạy thử với ba cuộn nhãn chuẩn trước khi chuyển cho kho. Phiếu kiểm tra kèm theo nằm ở trang sau.",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "Máy in được chạy",
+      "khi chuyển cho kho",
+      "nằm ở trang sau"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-note",
+    "question": "'Biên bản bàn giao máy in nhãn' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Bên nhận chịu trách nhiệm ghi nhật ký thay cuộn.",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "Bên nhận chịu trách nhiệm ghi nhật ký thay cuộn."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-row1",
+    "question": "Trong 'Biên bản bàn giao máy in nhãn', Sê-ri và Kết quả của Thiết bị 'Máy số 1' là bao nhiêu?",
+    "answer": "Sê-ri: MIN-8842; Kết quả: Đạt",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "Thiết bị",
+      "Sê-ri",
+      "Kết quả",
+      "Máy số 1",
+      "MIN-8842",
+      "Đạt"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-row2",
+    "question": "Trong 'Biên bản bàn giao máy in nhãn', Sê-ri và Kết quả của Thiết bị 'Máy số 2' là bao nhiêu?",
+    "answer": "Sê-ri: MIN-8848; Kết quả: Đạt",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "Thiết bị",
+      "Sê-ri",
+      "Kết quả",
+      "Máy số 2",
+      "MIN-8848",
+      "Đạt"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-row3",
+    "question": "Trong 'Biên bản bàn giao máy in nhãn', Sê-ri và Kết quả của Thiết bị 'Cáp phụ' là bao nhiêu?",
+    "answer": "Sê-ri: CB-038; Kết quả: Có",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "Thiết bị",
+      "Sê-ri",
+      "Kết quả",
+      "Cáp phụ",
+      "CB-038",
+      "Có"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_05_ban_giao_may_co_scan-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Biên bản bàn giao máy in nhãn' là gì?",
+    "answer": "PL-HV-DOCX-105",
+    "source": "golden_enterprise/gs_docx_05_ban_giao_may_co_scan.docx",
+    "evidence": [
+      "PL-HV-DOCX-105"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_docx_06_mo_ta_cong_viec-summary",
+    "question": "Nội dung chính của 'Mô tả công việc điều phối kho' là gì?",
+    "answer": "Điều phối viên xác nhận lịch xe và theo dõi lệch tồn trong ca. Vị trí báo cáo trưởng kho và bàn giao trạng thái vào cuối ngày.",
+    "source": "golden_enterprise/gs_docx_06_mo_ta_cong_viec.docx",
+    "evidence": [
+      "Điều phối viên xác",
+      "lệch tồn trong ca",
+      "thái vào cuối ngày"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_06_mo_ta_cong_viec-note",
+    "question": "'Mô tả công việc điều phối kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Đánh giá thử việc sau 60 ngày.",
+    "source": "golden_enterprise/gs_docx_06_mo_ta_cong_viec.docx",
+    "evidence": [
+      "Đánh giá thử việc sau 60 ngày."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_06_mo_ta_cong_viec-row1",
+    "question": "Trong 'Mô tả công việc điều phối kho', Tần suất và Chỉ tiêu của Hạng mục 'Xác nhận xe' là bao nhiêu?",
+    "answer": "Tần suất: Mỗi ca; Chỉ tiêu: Trước 15 giờ",
+    "source": "golden_enterprise/gs_docx_06_mo_ta_cong_viec.docx",
+    "evidence": [
+      "Hạng mục",
+      "Tần suất",
+      "Chỉ tiêu",
+      "Xác nhận xe",
+      "Mỗi ca",
+      "Trước 15 giờ"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_06_mo_ta_cong_viec-row2",
+    "question": "Trong 'Mô tả công việc điều phối kho', Tần suất và Chỉ tiêu của Hạng mục 'Kiểm lệch' là bao nhiêu?",
+    "answer": "Tần suất: Hàng ngày; Chỉ tiêu: Dưới 2 kiện",
+    "source": "golden_enterprise/gs_docx_06_mo_ta_cong_viec.docx",
+    "evidence": [
+      "Hạng mục",
+      "Tần suất",
+      "Chỉ tiêu",
+      "Kiểm lệch",
+      "Hàng ngày",
+      "Dưới 2 kiện"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_06_mo_ta_cong_viec-row3",
+    "question": "Trong 'Mô tả công việc điều phối kho', Tần suất và Chỉ tiêu của Hạng mục 'Bàn giao' là bao nhiêu?",
+    "answer": "Tần suất: Cuối ca; Chỉ tiêu: Đủ mã lô",
+    "source": "golden_enterprise/gs_docx_06_mo_ta_cong_viec.docx",
+    "evidence": [
+      "Hạng mục",
+      "Tần suất",
+      "Chỉ tiêu",
+      "Bàn giao",
+      "Cuối ca",
+      "Đủ mã lô"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_07_ta_trinh_mua_sam-summary",
+    "question": "Nội dung chính của 'Tờ trình mua sắm xe đẩy' là gì?",
+    "answer": "Đề nghị mua sáu xe đẩy sàn thấp cho tuyến nội bộ. Hai xe hiện có phải dừng vận hành do biến dạng bánh.",
+    "source": "golden_enterprise/gs_docx_07_ta_trinh_mua_sam.docx",
+    "evidence": [
+      "Đề nghị mua sáu",
+      "cho tuyến nội bộ",
+      "do biến dạng bánh"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_07_ta_trinh_mua_sam-note",
+    "question": "'Tờ trình mua sắm xe đẩy' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Ngân sách đề nghị là 22.700.000 đồng.",
+    "source": "golden_enterprise/gs_docx_07_ta_trinh_mua_sam.docx",
+    "evidence": [
+      "Ngân sách đề nghị là 22.700.000 đồng."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_07_ta_trinh_mua_sam-row1",
+    "question": "Trong 'Tờ trình mua sắm xe đẩy', Số lượng và Dự toán VNĐ của Hạng mục 'Xe sàn thấp' là bao nhiêu?",
+    "answer": "Số lượng: 6; Dự toán VNĐ: 18600000",
+    "source": "golden_enterprise/gs_docx_07_ta_trinh_mua_sam.docx",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Dự toán VNĐ",
+      "Xe sàn thấp",
+      "6",
+      "18600000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_07_ta_trinh_mua_sam-row2",
+    "question": "Trong 'Tờ trình mua sắm xe đẩy', Số lượng và Dự toán VNĐ của Hạng mục 'Bánh thay thế' là bao nhiêu?",
+    "answer": "Số lượng: 8; Dự toán VNĐ: 3200000",
+    "source": "golden_enterprise/gs_docx_07_ta_trinh_mua_sam.docx",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Dự toán VNĐ",
+      "Bánh thay thế",
+      "8",
+      "3200000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_07_ta_trinh_mua_sam-row3",
+    "question": "Trong 'Tờ trình mua sắm xe đẩy', Số lượng và Dự toán VNĐ của Hạng mục 'Huấn luyện' là bao nhiêu?",
+    "answer": "Số lượng: 1; Dự toán VNĐ: 900000",
+    "source": "golden_enterprise/gs_docx_07_ta_trinh_mua_sam.docx",
+    "evidence": [
+      "Hạng mục",
+      "Số lượng",
+      "Dự toán VNĐ",
+      "Huấn luyện",
+      "1",
+      "900000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_08_lich_bao_duong_ngang-summary",
+    "question": "Nội dung chính của 'Lịch bảo dưỡng thiết bị tháng 12' là gì?",
+    "answer": "Ngừng từng cụm máy trong khung giờ thấp tải. Điều phối viên xác nhận sản lượng đã được chuyển trước khi khóa nguồn.",
+    "source": "golden_enterprise/gs_docx_08_lich_bao_duong_ngang.docx",
+    "evidence": [
+      "Ngừng từng cụm máy",
+      "khung giờ thấp tải",
+      "trước khi khóa nguồn"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_08_lich_bao_duong_ngang-note",
+    "question": "'Lịch bảo dưỡng thiết bị tháng 12' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Mỗi tổ nhập kết quả đo vào sổ thiết bị sau khi chạy lại.",
+    "source": "golden_enterprise/gs_docx_08_lich_bao_duong_ngang.docx",
+    "evidence": [
+      "Mỗi tổ nhập kết quả đo vào sổ thiết bị sau khi chạy lại."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_08_lich_bao_duong_ngang-row1",
+    "question": "Trong 'Lịch bảo dưỡng thiết bị tháng 12', Thời gian và Phụ trách của Thiết bị 'Máy ép E01' là bao nhiêu?",
+    "answer": "Thời gian: 05/12; Phụ trách: Tổ A",
+    "source": "golden_enterprise/gs_docx_08_lich_bao_duong_ngang.docx",
+    "evidence": [
+      "Thiết bị",
+      "Thời gian",
+      "Phụ trách",
+      "Máy ép E01",
+      "05/12",
+      "Tổ A"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_08_lich_bao_duong_ngang-row2",
+    "question": "Trong 'Lịch bảo dưỡng thiết bị tháng 12', Thời gian và Phụ trách của Thiết bị 'Máy đóng gói DG08' là bao nhiêu?",
+    "answer": "Thời gian: 11/12; Phụ trách: Tổ B",
+    "source": "golden_enterprise/gs_docx_08_lich_bao_duong_ngang.docx",
+    "evidence": [
+      "Thiết bị",
+      "Thời gian",
+      "Phụ trách",
+      "Máy đóng gói DG08",
+      "11/12",
+      "Tổ B"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_08_lich_bao_duong_ngang-row3",
+    "question": "Trong 'Lịch bảo dưỡng thiết bị tháng 12', Thời gian và Phụ trách của Thiết bị 'Máy nén K03' là bao nhiêu?",
+    "answer": "Thời gian: 22/12; Phụ trách: Tổ A",
+    "source": "golden_enterprise/gs_docx_08_lich_bao_duong_ngang.docx",
+    "evidence": [
+      "Thiết bị",
+      "Thời gian",
+      "Phụ trách",
+      "Máy nén K03",
+      "22/12",
+      "Tổ A"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_09_thong_bao_dieu_chinh_ca-summary",
+    "question": "Nội dung chính của 'Thông báo điều chỉnh ca trực' là gì?",
+    "answer": "Ca tối ngày 09/12 bắt đầu lúc 17 giờ 30 vì nâng cấp đường truyền. Pin dự phòng đặt tại tủ đầu hành lang.",
+    "source": "golden_enterprise/gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "evidence": [
+      "Ca tối ngày 09/12",
+      "nâng cấp đường truyền",
+      "tủ đầu hành lang"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_09_thong_bao_dieu_chinh_ca-note",
+    "question": "'Thông báo điều chỉnh ca trực' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Ca đêm giữ giờ bàn giao 23 giờ.",
+    "source": "golden_enterprise/gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "evidence": [
+      "Ca đêm giữ giờ bàn giao 23 giờ."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_09_thong_bao_dieu_chinh_ca-row1",
+    "question": "Trong 'Thông báo điều chỉnh ca trực', Ca cũ và Ca mới của Nhóm 'Trực sảnh' là bao nhiêu?",
+    "answer": "Ca cũ: 18h00; Ca mới: 17h30",
+    "source": "golden_enterprise/gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "evidence": [
+      "Nhóm",
+      "Ca cũ",
+      "Ca mới",
+      "Trực sảnh",
+      "18h00",
+      "17h30"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_09_thong_bao_dieu_chinh_ca-row2",
+    "question": "Trong 'Thông báo điều chỉnh ca trực', Ca cũ và Ca mới của Nhóm 'Trực máy' là bao nhiêu?",
+    "answer": "Ca cũ: 18h00; Ca mới: 17h30",
+    "source": "golden_enterprise/gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "evidence": [
+      "Nhóm",
+      "Ca cũ",
+      "Ca mới",
+      "Trực máy",
+      "18h00",
+      "17h30"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_09_thong_bao_dieu_chinh_ca-row3",
+    "question": "Trong 'Thông báo điều chỉnh ca trực', Ca cũ và Ca mới của Nhóm 'Hỗ trợ từ xa' là bao nhiêu?",
+    "answer": "Ca cũ: 19h00; Ca mới: 19h00",
+    "source": "golden_enterprise/gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "evidence": [
+      "Nhóm",
+      "Ca cũ",
+      "Ca mới",
+      "Hỗ trợ từ xa",
+      "19h00",
+      "19h00"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-summary",
+    "question": "Nội dung chính của 'Báo cáo sự cố băng tải' là gì?",
+    "answer": "Dây chuyền số 2 dừng do cảm biến phát hiện lệch băng. Nhóm vận hành cách ly 14 kiện trong khoảng thời gian truy xuất.",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "Dây chuyền số 2",
+      "phát hiện lệch băng",
+      "thời gian truy xuất"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-note",
+    "question": "'Báo cáo sự cố băng tải' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Kiểm tra lại gá cảm biến sau 24 giờ vận hành.",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "Kiểm tra lại gá cảm biến sau 24 giờ vận hành."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-row1",
+    "question": "Trong 'Báo cáo sự cố băng tải', Giờ và Trạng thái của Mốc 'Phát hiện' là bao nhiêu?",
+    "answer": "Giờ: 09h12; Trạng thái: Dừng máy",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "Mốc",
+      "Giờ",
+      "Trạng thái",
+      "Phát hiện",
+      "09h12",
+      "Dừng máy"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-row2",
+    "question": "Trong 'Báo cáo sự cố băng tải', Giờ và Trạng thái của Mốc 'Cách ly' là bao nhiêu?",
+    "answer": "Giờ: 09h24; Trạng thái: 14 kiện",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "Mốc",
+      "Giờ",
+      "Trạng thái",
+      "Cách ly",
+      "09h24",
+      "14 kiện"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-row3",
+    "question": "Trong 'Báo cáo sự cố băng tải', Giờ và Trạng thái của Mốc 'Chạy lại' là bao nhiêu?",
+    "answer": "Giờ: 10h05; Trạng thái: Đã duyệt",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "Mốc",
+      "Giờ",
+      "Trạng thái",
+      "Chạy lại",
+      "10h05",
+      "Đã duyệt"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_docx_10_bao_cao_su_co_hien_truong-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Báo cáo sự cố băng tải' là gì?",
+    "answer": "PL-HV-DOCX-110",
+    "source": "golden_enterprise/gs_docx_10_bao_cao_su_co_hien_truong.docx",
+    "evidence": [
+      "PL-HV-DOCX-110"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_xlsx_01_cong_no_phai_thu-note",
+    "question": "'Theo dõi công nợ phải thu' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Khách 00017 ưu tiên đối soát.",
+    "source": "golden_enterprise/gs_xlsx_01_cong_no_phai_thu.xlsx",
+    "evidence": [
+      "Khách 00017 ưu tiên đối soát."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_01_cong_no_phai_thu-row1",
+    "question": "Trong 'Theo dõi công nợ phải thu', Dư đầu và Phát sinh của Mã khách '00017' là bao nhiêu?",
+    "answer": "Dư đầu: 8000000; Phát sinh: 2100000",
+    "source": "golden_enterprise/gs_xlsx_01_cong_no_phai_thu.xlsx",
+    "evidence": [
+      "Mã khách",
+      "Dư đầu",
+      "Phát sinh",
+      "00017",
+      "8000000",
+      "2100000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_01_cong_no_phai_thu-row2",
+    "question": "Trong 'Theo dõi công nợ phải thu', Dư đầu và Phát sinh của Mã khách '00028' là bao nhiêu?",
+    "answer": "Dư đầu: 0; Phát sinh: 5300000",
+    "source": "golden_enterprise/gs_xlsx_01_cong_no_phai_thu.xlsx",
+    "evidence": [
+      "Mã khách",
+      "Dư đầu",
+      "Phát sinh",
+      "00028",
+      "0",
+      "5300000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_01_cong_no_phai_thu-row3",
+    "question": "Trong 'Theo dõi công nợ phải thu', Dư đầu và Phát sinh của Mã khách '00041' là bao nhiêu?",
+    "answer": "Dư đầu: 4200000; Phát sinh: 1100000",
+    "source": "golden_enterprise/gs_xlsx_01_cong_no_phai_thu.xlsx",
+    "evidence": [
+      "Mã khách",
+      "Dư đầu",
+      "Phát sinh",
+      "00041",
+      "4200000",
+      "1100000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-summary",
+    "question": "Nội dung chính của 'Đối chiếu tồn kho' là gì?",
+    "answer": "Số đếm cuối ca được nhập sau khi khóa lệnh xuất.",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "Số đếm cuối ca",
+      "khi khóa lệnh xuất"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-note",
+    "question": "'Đối chiếu tồn kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Kho A3 có chênh lệch hai mã.",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "Kho A3 có chênh lệch hai mã."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-row1",
+    "question": "Trong 'Đối chiếu tồn kho', Sổ kho và Đếm thực của Mã SKU 'NL-008' là bao nhiêu?",
+    "answer": "Sổ kho: 30; Đếm thực: 29",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "Mã SKU",
+      "Sổ kho",
+      "Đếm thực",
+      "NL-008",
+      "30",
+      "29"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-row2",
+    "question": "Trong 'Đối chiếu tồn kho', Sổ kho và Đếm thực của Mã SKU 'NL-021' là bao nhiêu?",
+    "answer": "Sổ kho: 55; Đếm thực: 55",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "Mã SKU",
+      "Sổ kho",
+      "Đếm thực",
+      "NL-021",
+      "55",
+      "55"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-row3",
+    "question": "Trong 'Đối chiếu tồn kho', Sổ kho và Đếm thực của Mã SKU 'NL-047' là bao nhiêu?",
+    "answer": "Sổ kho: 24; Đếm thực: 26",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "Mã SKU",
+      "Sổ kho",
+      "Đếm thực",
+      "NL-047",
+      "24",
+      "26"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-ledger-first",
+    "question": "Mã bản ghi đầu tiên trong sheet 'Nhật ký' của 'Đối chiếu tồn kho' là gì?",
+    "answer": "VT-00101",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "VT-00101"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_02_kiem_ke_kho-ledger-last",
+    "question": "Mã bản ghi cuối cùng trong sheet 'Nhật ký' của 'Đối chiếu tồn kho' là gì?",
+    "answer": "VT-00136",
+    "source": "golden_enterprise/gs_xlsx_02_kiem_ke_kho.xlsx",
+    "evidence": [
+      "VT-00136"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_03_ngan_sach_phong_ban-summary",
+    "question": "Nội dung chính của 'Ngân sách chi phí phòng ban' là gì?",
+    "answer": "Dữ liệu tháng 11 tính bằng nghìn đồng.",
+    "source": "golden_enterprise/gs_xlsx_03_ngan_sach_phong_ban.xlsx",
+    "evidence": [
+      "Dữ liệu tháng 11",
+      "tính bằng nghìn đồng"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_03_ngan_sach_phong_ban-note",
+    "question": "'Ngân sách chi phí phòng ban' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Chi phí kho cao do thuê ca ngoài.",
+    "source": "golden_enterprise/gs_xlsx_03_ngan_sach_phong_ban.xlsx",
+    "evidence": [
+      "Chi phí kho cao do thuê ca ngoài."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_03_ngan_sach_phong_ban-row1",
+    "question": "Trong 'Ngân sách chi phí phòng ban', Kế hoạch và Thực chi của Phòng ban 'Mua hàng' là bao nhiêu?",
+    "answer": "Kế hoạch: 72000; Thực chi: 70300",
+    "source": "golden_enterprise/gs_xlsx_03_ngan_sach_phong_ban.xlsx",
+    "evidence": [
+      "Phòng ban",
+      "Kế hoạch",
+      "Thực chi",
+      "Mua hàng",
+      "72000",
+      "70300"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_03_ngan_sach_phong_ban-row2",
+    "question": "Trong 'Ngân sách chi phí phòng ban', Kế hoạch và Thực chi của Phòng ban 'Kho vận' là bao nhiêu?",
+    "answer": "Kế hoạch: 51000; Thực chi: 54800",
+    "source": "golden_enterprise/gs_xlsx_03_ngan_sach_phong_ban.xlsx",
+    "evidence": [
+      "Phòng ban",
+      "Kế hoạch",
+      "Thực chi",
+      "Kho vận",
+      "51000",
+      "54800"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_03_ngan_sach_phong_ban-row3",
+    "question": "Trong 'Ngân sách chi phí phòng ban', Kế hoạch và Thực chi của Phòng ban 'Cơ điện' là bao nhiêu?",
+    "answer": "Kế hoạch: 49600; Thực chi: 48200",
+    "source": "golden_enterprise/gs_xlsx_03_ngan_sach_phong_ban.xlsx",
+    "evidence": [
+      "Phòng ban",
+      "Kế hoạch",
+      "Thực chi",
+      "Cơ điện",
+      "49600",
+      "48200"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_04_cham_cong_theo_ca-summary",
+    "question": "Nội dung chính của 'Chấm công nhân viên theo ca' là gì?",
+    "answer": "Giờ dự kiến và giờ đã duyệt được nhập dưới dạng số giờ.",
+    "source": "golden_enterprise/gs_xlsx_04_cham_cong_theo_ca.xlsx",
+    "evidence": [
+      "Giờ dự kiến và",
+      "dưới dạng số giờ"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_04_cham_cong_theo_ca-note",
+    "question": "'Chấm công nhân viên theo ca' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Đối chiếu lịch nghỉ trước khi chốt ca.",
+    "source": "golden_enterprise/gs_xlsx_04_cham_cong_theo_ca.xlsx",
+    "evidence": [
+      "Đối chiếu lịch nghỉ trước khi chốt ca."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_04_cham_cong_theo_ca-row1",
+    "question": "Trong 'Chấm công nhân viên theo ca', Giờ chuẩn và Giờ duyệt của Mã nhân viên '00104' là bao nhiêu?",
+    "answer": "Giờ chuẩn: 176; Giờ duyệt: 172",
+    "source": "golden_enterprise/gs_xlsx_04_cham_cong_theo_ca.xlsx",
+    "evidence": [
+      "Mã nhân viên",
+      "Giờ chuẩn",
+      "Giờ duyệt",
+      "00104",
+      "176",
+      "172"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_04_cham_cong_theo_ca-row2",
+    "question": "Trong 'Chấm công nhân viên theo ca', Giờ chuẩn và Giờ duyệt của Mã nhân viên '00115' là bao nhiêu?",
+    "answer": "Giờ chuẩn: 176; Giờ duyệt: 176",
+    "source": "golden_enterprise/gs_xlsx_04_cham_cong_theo_ca.xlsx",
+    "evidence": [
+      "Mã nhân viên",
+      "Giờ chuẩn",
+      "Giờ duyệt",
+      "00115",
+      "176",
+      "176"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_04_cham_cong_theo_ca-row3",
+    "question": "Trong 'Chấm công nhân viên theo ca', Giờ chuẩn và Giờ duyệt của Mã nhân viên '00124' là bao nhiêu?",
+    "answer": "Giờ chuẩn: 176; Giờ duyệt: 181",
+    "source": "golden_enterprise/gs_xlsx_04_cham_cong_theo_ca.xlsx",
+    "evidence": [
+      "Mã nhân viên",
+      "Giờ chuẩn",
+      "Giờ duyệt",
+      "00124",
+      "176",
+      "181"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-note",
+    "question": "'Danh sách đơn mua mở' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "PO-1211 chờ xác nhận giao.",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "PO-1211 chờ xác nhận giao."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-row1",
+    "question": "Trong 'Danh sách đơn mua mở', Số đặt và Số nhận của Đơn mua 'PO-1204' là bao nhiêu?",
+    "answer": "Số đặt: 220; Số nhận: 180",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "Đơn mua",
+      "Số đặt",
+      "Số nhận",
+      "PO-1204",
+      "220",
+      "180"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-row2",
+    "question": "Trong 'Danh sách đơn mua mở', Số đặt và Số nhận của Đơn mua 'PO-1209' là bao nhiêu?",
+    "answer": "Số đặt: 96; Số nhận: 96",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "Đơn mua",
+      "Số đặt",
+      "Số nhận",
+      "PO-1209",
+      "96",
+      "96"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-row3",
+    "question": "Trong 'Danh sách đơn mua mở', Số đặt và Số nhận của Đơn mua 'PO-1211' là bao nhiêu?",
+    "answer": "Số đặt: 24; Số nhận: 0",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "Đơn mua",
+      "Số đặt",
+      "Số nhận",
+      "PO-1211",
+      "24",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-ledger-first",
+    "question": "Mã bản ghi đầu tiên trong sheet 'Nhật ký' của 'Danh sách đơn mua mở' là gì?",
+    "answer": "PO-00101",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "PO-00101"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_05_theo_doi_don_mua-ledger-last",
+    "question": "Mã bản ghi cuối cùng trong sheet 'Nhật ký' của 'Danh sách đơn mua mở' là gì?",
+    "answer": "PO-00136",
+    "source": "golden_enterprise/gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "evidence": [
+      "PO-00136"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_06_du_bao_dong_tien-summary",
+    "question": "Nội dung chính của 'Dự báo dòng tiền ngắn hạn' là gì?",
+    "answer": "Dòng tiền dự kiến theo tuần. Đơn vị triệu đồng.",
+    "source": "golden_enterprise/gs_xlsx_06_du_bao_dong_tien.xlsx",
+    "evidence": [
+      "Dòng tiền dự kiến",
+      "dự kiến theo tuần",
+      "Đơn vị triệu đồng"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_06_du_bao_dong_tien-note",
+    "question": "'Dự báo dòng tiền ngắn hạn' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Tuần 51 dự kiến chi vượt thu.",
+    "source": "golden_enterprise/gs_xlsx_06_du_bao_dong_tien.xlsx",
+    "evidence": [
+      "Tuần 51 dự kiến chi vượt thu."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_06_du_bao_dong_tien-row1",
+    "question": "Trong 'Dự báo dòng tiền ngắn hạn', Thu dự kiến và Chi dự kiến của Tuần '2026-W49' là bao nhiêu?",
+    "answer": "Thu dự kiến: 1420; Chi dự kiến: 1180",
+    "source": "golden_enterprise/gs_xlsx_06_du_bao_dong_tien.xlsx",
+    "evidence": [
+      "Tuần",
+      "Thu dự kiến",
+      "Chi dự kiến",
+      "2026-W49",
+      "1420",
+      "1180"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_06_du_bao_dong_tien-row2",
+    "question": "Trong 'Dự báo dòng tiền ngắn hạn', Thu dự kiến và Chi dự kiến của Tuần '2026-W50' là bao nhiêu?",
+    "answer": "Thu dự kiến: 1640; Chi dự kiến: 1530",
+    "source": "golden_enterprise/gs_xlsx_06_du_bao_dong_tien.xlsx",
+    "evidence": [
+      "Tuần",
+      "Thu dự kiến",
+      "Chi dự kiến",
+      "2026-W50",
+      "1640",
+      "1530"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_06_du_bao_dong_tien-row3",
+    "question": "Trong 'Dự báo dòng tiền ngắn hạn', Thu dự kiến và Chi dự kiến của Tuần '2026-W51' là bao nhiêu?",
+    "answer": "Thu dự kiến: 980; Chi dự kiến: 1205",
+    "source": "golden_enterprise/gs_xlsx_06_du_bao_dong_tien.xlsx",
+    "evidence": [
+      "Tuần",
+      "Thu dự kiến",
+      "Chi dự kiến",
+      "2026-W51",
+      "980",
+      "1205"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_07_chat_luong_lo_hang-summary",
+    "question": "Nội dung chính của 'Theo dõi chất lượng theo lô' là gì?",
+    "answer": "Mỗi lô lấy mẫu riêng. Một mẫu có thể có nhiều lỗi.",
+    "source": "golden_enterprise/gs_xlsx_07_chat_luong_lo_hang.xlsx",
+    "evidence": [
+      "Mỗi lô lấy mẫu",
+      "lô lấy mẫu riêng",
+      "thể có nhiều lỗi"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_07_chat_luong_lo_hang-note",
+    "question": "'Theo dõi chất lượng theo lô' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "LOT-2210 đang điều tra.",
+    "source": "golden_enterprise/gs_xlsx_07_chat_luong_lo_hang.xlsx",
+    "evidence": [
+      "LOT-2210 đang điều tra."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_07_chat_luong_lo_hang-row1",
+    "question": "Trong 'Theo dõi chất lượng theo lô', Số kiểm và Số lỗi của Lô 'LOT-2201' là bao nhiêu?",
+    "answer": "Số kiểm: 240; Số lỗi: 4",
+    "source": "golden_enterprise/gs_xlsx_07_chat_luong_lo_hang.xlsx",
+    "evidence": [
+      "Lô",
+      "Số kiểm",
+      "Số lỗi",
+      "LOT-2201",
+      "240",
+      "4"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_07_chat_luong_lo_hang-row2",
+    "question": "Trong 'Theo dõi chất lượng theo lô', Số kiểm và Số lỗi của Lô 'LOT-2210' là bao nhiêu?",
+    "answer": "Số kiểm: 240; Số lỗi: 7",
+    "source": "golden_enterprise/gs_xlsx_07_chat_luong_lo_hang.xlsx",
+    "evidence": [
+      "Lô",
+      "Số kiểm",
+      "Số lỗi",
+      "LOT-2210",
+      "240",
+      "7"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_07_chat_luong_lo_hang-row3",
+    "question": "Trong 'Theo dõi chất lượng theo lô', Số kiểm và Số lỗi của Lô 'LOT-2222' là bao nhiêu?",
+    "answer": "Số kiểm: 120; Số lỗi: 0",
+    "source": "golden_enterprise/gs_xlsx_07_chat_luong_lo_hang.xlsx",
+    "evidence": [
+      "Lô",
+      "Số kiểm",
+      "Số lỗi",
+      "LOT-2222",
+      "120",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_08_pipeline_kinh_doanh-note",
+    "question": "'Theo dõi cơ hội bán hàng' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "OP-066 đang đàm phán điều kiện giao.",
+    "source": "golden_enterprise/gs_xlsx_08_pipeline_kinh_doanh.xlsx",
+    "evidence": [
+      "OP-066 đang đàm phán điều kiện giao."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_08_pipeline_kinh_doanh-row1",
+    "question": "Trong 'Theo dõi cơ hội bán hàng', Giá trị và Xác suất của Cơ hội 'OP-038' là bao nhiêu?",
+    "answer": "Giá trị: 460; Xác suất: 0.6",
+    "source": "golden_enterprise/gs_xlsx_08_pipeline_kinh_doanh.xlsx",
+    "evidence": [
+      "Cơ hội",
+      "Giá trị",
+      "Xác suất",
+      "OP-038",
+      "460",
+      "0.6"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_08_pipeline_kinh_doanh-row2",
+    "question": "Trong 'Theo dõi cơ hội bán hàng', Giá trị và Xác suất của Cơ hội 'OP-051' là bao nhiêu?",
+    "answer": "Giá trị: 210; Xác suất: 0.25",
+    "source": "golden_enterprise/gs_xlsx_08_pipeline_kinh_doanh.xlsx",
+    "evidence": [
+      "Cơ hội",
+      "Giá trị",
+      "Xác suất",
+      "OP-051",
+      "210",
+      "0.25"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_08_pipeline_kinh_doanh-row3",
+    "question": "Trong 'Theo dõi cơ hội bán hàng', Giá trị và Xác suất của Cơ hội 'OP-066' là bao nhiêu?",
+    "answer": "Giá trị: 780; Xác suất: 0.8",
+    "source": "golden_enterprise/gs_xlsx_08_pipeline_kinh_doanh.xlsx",
+    "evidence": [
+      "Cơ hội",
+      "Giá trị",
+      "Xác suất",
+      "OP-066",
+      "780",
+      "0.8"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-summary",
+    "question": "Nội dung chính của 'Phân bổ giờ dự án' là gì?",
+    "answer": "Phân bổ theo tuần và số giờ đã ghi nhận.",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "Phân bổ theo tuần",
+      "giờ đã ghi nhận"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-note",
+    "question": "'Phân bổ giờ dự án' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "DA-060 chờ duyệt nhân sự.",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "DA-060 chờ duyệt nhân sự."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-row1",
+    "question": "Trong 'Phân bổ giờ dự án', Giờ kế hoạch và Giờ ghi nhận của Mã dự án 'DA-047' là bao nhiêu?",
+    "answer": "Giờ kế hoạch: 140; Giờ ghi nhận: 122",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "Mã dự án",
+      "Giờ kế hoạch",
+      "Giờ ghi nhận",
+      "DA-047",
+      "140",
+      "122"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-row2",
+    "question": "Trong 'Phân bổ giờ dự án', Giờ kế hoạch và Giờ ghi nhận của Mã dự án 'DA-052' là bao nhiêu?",
+    "answer": "Giờ kế hoạch: 80; Giờ ghi nhận: 87",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "Mã dự án",
+      "Giờ kế hoạch",
+      "Giờ ghi nhận",
+      "DA-052",
+      "80",
+      "87"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-row3",
+    "question": "Trong 'Phân bổ giờ dự án', Giờ kế hoạch và Giờ ghi nhận của Mã dự án 'DA-060' là bao nhiêu?",
+    "answer": "Giờ kế hoạch: 60; Giờ ghi nhận: 0",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "Mã dự án",
+      "Giờ kế hoạch",
+      "Giờ ghi nhận",
+      "DA-060",
+      "60",
+      "0"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-ledger-first",
+    "question": "Mã bản ghi đầu tiên trong sheet 'Nhật ký' của 'Phân bổ giờ dự án' là gì?",
+    "answer": "DA-00101",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "DA-00101"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_09_phan_bo_du_an-ledger-last",
+    "question": "Mã bản ghi cuối cùng trong sheet 'Nhật ký' của 'Phân bổ giờ dự án' là gì?",
+    "answer": "DA-00136",
+    "source": "golden_enterprise/gs_xlsx_09_phan_bo_du_an.xlsx",
+    "evidence": [
+      "DA-00136"
+    ],
+    "kind": "ledger",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-summary",
+    "question": "Nội dung chính của 'Đối soát biên lai giao nhận' là gì?",
+    "answer": "Đối soát dữ liệu hệ thống với biên lai chuyển khoản.",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "Đối soát dữ liệu",
+      "biên lai chuyển khoản"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-note",
+    "question": "'Đối soát biên lai giao nhận' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Chênh lệch BL-00124 cần xác nhận.",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "Chênh lệch BL-00124 cần xác nhận."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-row1",
+    "question": "Trong 'Đối soát biên lai giao nhận', Hệ thống và Sao kê của Mã biên lai 'BL-00108' là bao nhiêu?",
+    "answer": "Hệ thống: 245000; Sao kê: 245000",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "Mã biên lai",
+      "Hệ thống",
+      "Sao kê",
+      "BL-00108",
+      "245000",
+      "245000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-row2",
+    "question": "Trong 'Đối soát biên lai giao nhận', Hệ thống và Sao kê của Mã biên lai 'BL-00116' là bao nhiêu?",
+    "answer": "Hệ thống: 684000; Sao kê: 684000",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "Mã biên lai",
+      "Hệ thống",
+      "Sao kê",
+      "BL-00116",
+      "684000",
+      "684000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-row3",
+    "question": "Trong 'Đối soát biên lai giao nhận', Hệ thống và Sao kê của Mã biên lai 'BL-00124' là bao nhiêu?",
+    "answer": "Hệ thống: 319000; Sao kê: 310000",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "Mã biên lai",
+      "Hệ thống",
+      "Sao kê",
+      "BL-00124",
+      "319000",
+      "310000"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_xlsx_10_doi_soat_bien_lai-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Đối soát biên lai giao nhận' là gì?",
+    "answer": "PL-HV-XLSX-110",
+    "source": "golden_enterprise/gs_xlsx_10_doi_soat_bien_lai.xlsx",
+    "evidence": [
+      "PL-HV-XLSX-110"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pptx_01_hop_dieu_hanh_thang-summary",
+    "question": "Nội dung chính của 'Kết quả điều hành tháng 11' là gì?",
+    "answer": "Đơn giao đúng hẹn tăng trong hai tuần cuối sau khi đổi lịch gom hàng.",
+    "source": "golden_enterprise/gs_pptx_01_hop_dieu_hanh_thang.pptx",
+    "evidence": [
+      "Đơn giao đúng hẹn",
+      "đổi lịch gom hàng"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_01_hop_dieu_hanh_thang-note",
+    "question": "'Kết quả điều hành tháng 11' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Giữ lịch gom mới và rà soát nhóm hàng quay vòng chậm.",
+    "source": "golden_enterprise/gs_pptx_01_hop_dieu_hanh_thang.pptx",
+    "evidence": [
+      "Giữ lịch gom mới và rà soát nhóm hàng quay vòng chậm."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_01_hop_dieu_hanh_thang-row1",
+    "question": "Trong 'Kết quả điều hành tháng 11', Mục tiêu và Thực tế của Chỉ tiêu 'Giao đúng hẹn' là bao nhiêu?",
+    "answer": "Mục tiêu: 96; Thực tế: 97",
+    "source": "golden_enterprise/gs_pptx_01_hop_dieu_hanh_thang.pptx",
+    "evidence": [
+      "Mục tiêu",
+      "Thực tế",
+      "Giao đúng hẹn",
+      "96",
+      "97"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_01_hop_dieu_hanh_thang-row2",
+    "question": "Trong 'Kết quả điều hành tháng 11', Mục tiêu và Thực tế của Chỉ tiêu 'Ngày tồn kho' là bao nhiêu?",
+    "answer": "Mục tiêu: 21; Thực tế: 23",
+    "source": "golden_enterprise/gs_pptx_01_hop_dieu_hanh_thang.pptx",
+    "evidence": [
+      "Mục tiêu",
+      "Thực tế",
+      "Ngày tồn kho",
+      "21",
+      "23"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_01_hop_dieu_hanh_thang-row3",
+    "question": "Trong 'Kết quả điều hành tháng 11', Mục tiêu và Thực tế của Chỉ tiêu 'Chi phí mỗi đơn' là bao nhiêu?",
+    "answer": "Mục tiêu: 28; Thực tế: 29",
+    "source": "golden_enterprise/gs_pptx_01_hop_dieu_hanh_thang.pptx",
+    "evidence": [
+      "Mục tiêu",
+      "Thực tế",
+      "Chi phí mỗi đơn",
+      "28",
+      "29"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_02_kickoff_du_an_wms-summary",
+    "question": "Nội dung chính của 'Khởi động dự án quản lý kho' là gì?",
+    "answer": "Ưu tiên chuẩn hóa mã vị trí trước khi di chuyển dữ liệu tồn kho.",
+    "source": "golden_enterprise/gs_pptx_02_kickoff_du_an_wms.pptx",
+    "evidence": [
+      "Ưu tiên chuẩn hóa",
+      "dữ liệu tồn kho"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_02_kickoff_du_an_wms-note",
+    "question": "'Khởi động dự án quản lý kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Chốt dữ liệu mẫu trước phiên kiểm thử tuần 51.",
+    "source": "golden_enterprise/gs_pptx_02_kickoff_du_an_wms.pptx",
+    "evidence": [
+      "Chốt dữ liệu mẫu trước phiên kiểm thử tuần 51."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_02_kickoff_du_an_wms-row1",
+    "question": "Trong 'Khởi động dự án quản lý kho', Kế hoạch và Hoàn thành của Luồng công việc 'Mã vị trí' là bao nhiêu?",
+    "answer": "Kế hoạch: 120; Hoàn thành: 75",
+    "source": "golden_enterprise/gs_pptx_02_kickoff_du_an_wms.pptx",
+    "evidence": [
+      "Luồng công việc",
+      "Kế hoạch",
+      "Hoàn thành",
+      "Mã vị trí",
+      "120",
+      "75"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_02_kickoff_du_an_wms-row2",
+    "question": "Trong 'Khởi động dự án quản lý kho', Kế hoạch và Hoàn thành của Luồng công việc 'Quy tắc lô' là bao nhiêu?",
+    "answer": "Kế hoạch: 18; Hoàn thành: 12",
+    "source": "golden_enterprise/gs_pptx_02_kickoff_du_an_wms.pptx",
+    "evidence": [
+      "Luồng công việc",
+      "Kế hoạch",
+      "Hoàn thành",
+      "Quy tắc lô",
+      "18",
+      "12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_02_kickoff_du_an_wms-row3",
+    "question": "Trong 'Khởi động dự án quản lý kho', Kế hoạch và Hoàn thành của Luồng công việc 'Tài khoản' là bao nhiêu?",
+    "answer": "Kế hoạch: 32; Hoàn thành: 30",
+    "source": "golden_enterprise/gs_pptx_02_kickoff_du_an_wms.pptx",
+    "evidence": [
+      "Luồng công việc",
+      "Kế hoạch",
+      "Hoàn thành",
+      "Tài khoản",
+      "32",
+      "30"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-summary",
+    "question": "Nội dung chính của 'Đào tạo an toàn làm việc trong kho' là gì?",
+    "answer": "Tổ trưởng hướng dẫn người mới nhận biết lối đi bộ và vị trí báo sự cố.",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "Tổ trưởng hướng dẫn",
+      "trí báo sự cố"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-note",
+    "question": "'Đào tạo an toàn làm việc trong kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Tổ chức một buổi bù cho bốn nhân viên ca tối.",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "Tổ chức một buổi bù cho bốn nhân viên ca tối."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-row1",
+    "question": "Trong 'Đào tạo an toàn làm việc trong kho', Số người và Đã học của Phân khu 'Khu nhập' là bao nhiêu?",
+    "answer": "Số người: 20; Đã học: 18",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "Phân khu",
+      "Số người",
+      "Đã học",
+      "Khu nhập",
+      "20",
+      "18"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-row2",
+    "question": "Trong 'Đào tạo an toàn làm việc trong kho', Số người và Đã học của Phân khu 'Khu xuất' là bao nhiêu?",
+    "answer": "Số người: 24; Đã học: 24",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "Phân khu",
+      "Số người",
+      "Đã học",
+      "Khu xuất",
+      "24",
+      "24"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-row3",
+    "question": "Trong 'Đào tạo an toàn làm việc trong kho', Số người và Đã học của Phân khu 'Khu nâng' là bao nhiêu?",
+    "answer": "Số người: 12; Đã học: 10",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "Phân khu",
+      "Số người",
+      "Đã học",
+      "Khu nâng",
+      "12",
+      "10"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_03_dao_tao_an_toan_kho-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Đào tạo an toàn làm việc trong kho' là gì?",
+    "answer": "PL-HV-PPTX-103",
+    "source": "golden_enterprise/gs_pptx_03_dao_tao_an_toan_kho.pptx",
+    "evidence": [
+      "PL-HV-PPTX-103"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pptx_04_ket_qua_khao_sat-summary",
+    "question": "Nội dung chính của 'Kết quả khảo sát khách hàng' là gì?",
+    "answer": "Phàn nàn tập trung vào xác nhận ngày giao. Khách doanh nghiệp đề nghị một đầu mối khi đổi lịch.",
+    "source": "golden_enterprise/gs_pptx_04_ket_qua_khao_sat.pptx",
+    "evidence": [
+      "Phàn nàn tập trung",
+      "xác nhận ngày giao",
+      "mối khi đổi lịch"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_04_ket_qua_khao_sat-note",
+    "question": "'Kết quả khảo sát khách hàng' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Thử gửi xác nhận lại trước ngày giao một ngày.",
+    "source": "golden_enterprise/gs_pptx_04_ket_qua_khao_sat.pptx",
+    "evidence": [
+      "Thử gửi xác nhận lại trước ngày giao một ngày."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_04_ket_qua_khao_sat-row1",
+    "question": "Trong 'Kết quả khảo sát khách hàng', Phản hồi và Hài lòng của Kênh 'Email' là bao nhiêu?",
+    "answer": "Phản hồi: 80; Hài lòng: 66",
+    "source": "golden_enterprise/gs_pptx_04_ket_qua_khao_sat.pptx",
+    "evidence": [
+      "Phản hồi",
+      "Hài lòng",
+      "Email",
+      "80",
+      "66"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_04_ket_qua_khao_sat-row2",
+    "question": "Trong 'Kết quả khảo sát khách hàng', Phản hồi và Hài lòng của Kênh 'Điện thoại' là bao nhiêu?",
+    "answer": "Phản hồi: 43; Hài lòng: 31",
+    "source": "golden_enterprise/gs_pptx_04_ket_qua_khao_sat.pptx",
+    "evidence": [
+      "Phản hồi",
+      "Hài lòng",
+      "Điện thoại",
+      "43",
+      "31"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_04_ket_qua_khao_sat-row3",
+    "question": "Trong 'Kết quả khảo sát khách hàng', Phản hồi và Hài lòng của Kênh 'Trực tuyến' là bao nhiêu?",
+    "answer": "Phản hồi: 106; Hài lòng: 91",
+    "source": "golden_enterprise/gs_pptx_04_ket_qua_khao_sat.pptx",
+    "evidence": [
+      "Phản hồi",
+      "Hài lòng",
+      "Trực tuyến",
+      "106",
+      "91"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-summary",
+    "question": "Nội dung chính của 'Kế hoạch ra mắt dịch vụ giao định kỳ' là gì?",
+    "answer": "Giai đoạn thử nghiệm mở cho khách có ít nhất hai điểm giao cố định.",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "Giai đoạn thử nghiệm",
+      "điểm giao cố định"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-note",
+    "question": "'Kế hoạch ra mắt dịch vụ giao định kỳ' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Khởi động với tuyến Bắc, sau đó mở tuyến Đông.",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "Khởi động với tuyến Bắc, sau đó mở tuyến Đông."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-row1",
+    "question": "Trong 'Kế hoạch ra mắt dịch vụ giao định kỳ', Sức chứa và Đăng ký của Tuyến 'Bắc' là bao nhiêu?",
+    "answer": "Sức chứa: 24; Đăng ký: 16",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "Tuyến",
+      "Sức chứa",
+      "Đăng ký",
+      "Bắc",
+      "24",
+      "16"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-row2",
+    "question": "Trong 'Kế hoạch ra mắt dịch vụ giao định kỳ', Sức chứa và Đăng ký của Tuyến 'Đông' là bao nhiêu?",
+    "answer": "Sức chứa: 22; Đăng ký: 12",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "Tuyến",
+      "Sức chứa",
+      "Đăng ký",
+      "Đông",
+      "22",
+      "12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-row3",
+    "question": "Trong 'Kế hoạch ra mắt dịch vụ giao định kỳ', Sức chứa và Đăng ký của Tuyến 'Nam' là bao nhiêu?",
+    "answer": "Sức chứa: 18; Đăng ký: 10",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "Tuyến",
+      "Sức chứa",
+      "Đăng ký",
+      "Nam",
+      "18",
+      "10"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_05_ra_mat_dich_vu_b2b-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Kế hoạch ra mắt dịch vụ giao định kỳ' là gì?",
+    "answer": "PL-HV-PPTX-105",
+    "source": "golden_enterprise/gs_pptx_05_ra_mat_dich_vu_b2b.pptx",
+    "evidence": [
+      "PL-HV-PPTX-105"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pptx_06_ke_hoach_ngan_sach-summary",
+    "question": "Nội dung chính của 'Phương án ngân sách năm 2027' là gì?",
+    "answer": "Duy trì năng lực kho hiện tại và hoãn thuê thêm diện tích đến quý 3.",
+    "source": "golden_enterprise/gs_pptx_06_ke_hoach_ngan_sach.pptx",
+    "evidence": [
+      "Duy trì năng lực",
+      "tích đến quý 3"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_06_ke_hoach_ngan_sach-note",
+    "question": "'Phương án ngân sách năm 2027' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Hạn duyệt tổng mức là ngày 18/12.",
+    "source": "golden_enterprise/gs_pptx_06_ke_hoach_ngan_sach.pptx",
+    "evidence": [
+      "Hạn duyệt tổng mức là ngày 18/12."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_06_ke_hoach_ngan_sach-row1",
+    "question": "Trong 'Phương án ngân sách năm 2027', 2026 và 2027 của Khoản mục 'Kho bãi' là bao nhiêu?",
+    "answer": "2026: 3800; 2027: 4100",
+    "source": "golden_enterprise/gs_pptx_06_ke_hoach_ngan_sach.pptx",
+    "evidence": [
+      "2026",
+      "2027",
+      "Kho bãi",
+      "3800",
+      "4100"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_06_ke_hoach_ngan_sach-row2",
+    "question": "Trong 'Phương án ngân sách năm 2027', 2026 và 2027 của Khoản mục 'Vận chuyển' là bao nhiêu?",
+    "answer": "2026: 5600; 2027: 5850",
+    "source": "golden_enterprise/gs_pptx_06_ke_hoach_ngan_sach.pptx",
+    "evidence": [
+      "2026",
+      "2027",
+      "Vận chuyển",
+      "5600",
+      "5850"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_06_ke_hoach_ngan_sach-row3",
+    "question": "Trong 'Phương án ngân sách năm 2027', 2026 và 2027 của Khoản mục 'Nhân lực' là bao nhiêu?",
+    "answer": "2026: 7400; 2027: 7700",
+    "source": "golden_enterprise/gs_pptx_06_ke_hoach_ngan_sach.pptx",
+    "evidence": [
+      "2026",
+      "2027",
+      "Nhân lực",
+      "7400",
+      "7700"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_07_postmortem_gian_doan-summary",
+    "question": "Nội dung chính của 'Rà soát gián đoạn hệ thống ngày 18 tháng 11' là gì?",
+    "answer": "Lệnh xuất kho bị xếp hàng khi tác vụ đồng bộ chạy sau ca. Hệ thống phục hồi lúc 21 giờ 40.",
+    "source": "golden_enterprise/gs_pptx_07_postmortem_gian_doan.pptx",
+    "evidence": [
+      "Lệnh xuất kho bị",
+      "bộ chạy sau ca",
+      "lúc 21 giờ 40"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_07_postmortem_gian_doan-note",
+    "question": "'Rà soát gián đoạn hệ thống ngày 18 tháng 11' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Tách lịch tác vụ và bổ sung cảnh báo độ dài hàng đợi.",
+    "source": "golden_enterprise/gs_pptx_07_postmortem_gian_doan.pptx",
+    "evidence": [
+      "Tách lịch tác vụ và bổ sung cảnh báo độ dài hàng đợi."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_07_postmortem_gian_doan-row1",
+    "question": "Trong 'Rà soát gián đoạn hệ thống ngày 18 tháng 11', Phút dự kiến và Phút thực của Mốc 'Phát hiện' là bao nhiêu?",
+    "answer": "Phút dự kiến: 10; Phút thực: 7",
+    "source": "golden_enterprise/gs_pptx_07_postmortem_gian_doan.pptx",
+    "evidence": [
+      "Phút dự kiến",
+      "Phút thực",
+      "Phát hiện",
+      "10",
+      "7"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_07_postmortem_gian_doan-row2",
+    "question": "Trong 'Rà soát gián đoạn hệ thống ngày 18 tháng 11', Phút dự kiến và Phút thực của Mốc 'Khôi phục' là bao nhiêu?",
+    "answer": "Phút dự kiến: 30; Phút thực: 42",
+    "source": "golden_enterprise/gs_pptx_07_postmortem_gian_doan.pptx",
+    "evidence": [
+      "Phút dự kiến",
+      "Phút thực",
+      "Khôi phục",
+      "30",
+      "42"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_07_postmortem_gian_doan-row3",
+    "question": "Trong 'Rà soát gián đoạn hệ thống ngày 18 tháng 11', Phút dự kiến và Phút thực của Mốc 'Đối soát' là bao nhiêu?",
+    "answer": "Phút dự kiến: 60; Phút thực: 55",
+    "source": "golden_enterprise/gs_pptx_07_postmortem_gian_doan.pptx",
+    "evidence": [
+      "Phút dự kiến",
+      "Phút thực",
+      "Đối soát",
+      "60",
+      "55"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_08_dao_tao_nhan_vien_moi-summary",
+    "question": "Nội dung chính của 'Hội nhập nhân viên kho' là gì?",
+    "answer": "Lộ trình tuần đầu gồm nhận thiết bị, học quy định và theo ca hướng dẫn.",
+    "source": "golden_enterprise/gs_pptx_08_dao_tao_nhan_vien_moi.pptx",
+    "evidence": [
+      "Lộ trình tuần đầu",
+      "theo ca hướng dẫn"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_08_dao_tao_nhan_vien_moi-note",
+    "question": "'Hội nhập nhân viên kho' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Quản lý ca xác nhận hoàn thành trước khi xếp ca độc lập.",
+    "source": "golden_enterprise/gs_pptx_08_dao_tao_nhan_vien_moi.pptx",
+    "evidence": [
+      "Quản lý ca xác nhận hoàn thành trước khi xếp ca độc lập."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_08_dao_tao_nhan_vien_moi-row1",
+    "question": "Trong 'Hội nhập nhân viên kho', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 1' là bao nhiêu?",
+    "answer": "Giờ bố trí: 8; Giờ hướng dẫn: 4",
+    "source": "golden_enterprise/gs_pptx_08_dao_tao_nhan_vien_moi.pptx",
+    "evidence": [
+      "Mốc",
+      "Giờ bố trí",
+      "Giờ hướng dẫn",
+      "Ngày 1",
+      "8",
+      "4"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_08_dao_tao_nhan_vien_moi-row2",
+    "question": "Trong 'Hội nhập nhân viên kho', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 2' là bao nhiêu?",
+    "answer": "Giờ bố trí: 8; Giờ hướng dẫn: 6",
+    "source": "golden_enterprise/gs_pptx_08_dao_tao_nhan_vien_moi.pptx",
+    "evidence": [
+      "Mốc",
+      "Giờ bố trí",
+      "Giờ hướng dẫn",
+      "Ngày 2",
+      "8",
+      "6"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_08_dao_tao_nhan_vien_moi-row3",
+    "question": "Trong 'Hội nhập nhân viên kho', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 3' là bao nhiêu?",
+    "answer": "Giờ bố trí: 8; Giờ hướng dẫn: 3",
+    "source": "golden_enterprise/gs_pptx_08_dao_tao_nhan_vien_moi.pptx",
+    "evidence": [
+      "Mốc",
+      "Giờ bố trí",
+      "Giờ hướng dẫn",
+      "Ngày 3",
+      "8",
+      "3"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-summary",
+    "question": "Nội dung chính của 'Kết quả đánh giá nhà cung cấp' là gì?",
+    "answer": "Hai hạng mục cần đóng trước lần giao tiếp theo, gồm nhãn lô và hồ sơ truy vết.",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "Hai hạng mục cần",
+      "hồ sơ truy vết"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-note",
+    "question": "'Kết quả đánh giá nhà cung cấp' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Đề nghị nhà cung cấp gửi bằng chứng khắc phục.",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "Đề nghị nhà cung cấp gửi bằng chứng khắc phục."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-row1",
+    "question": "Trong 'Kết quả đánh giá nhà cung cấp', Yêu cầu và Điểm đạt của Hạng mục 'Truy vết' là bao nhiêu?",
+    "answer": "Yêu cầu: 100; Điểm đạt: 86",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "Hạng mục",
+      "Yêu cầu",
+      "Điểm đạt",
+      "Truy vết",
+      "100",
+      "86"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-row2",
+    "question": "Trong 'Kết quả đánh giá nhà cung cấp', Yêu cầu và Điểm đạt của Hạng mục 'Đóng gói' là bao nhiêu?",
+    "answer": "Yêu cầu: 100; Điểm đạt: 94",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "Hạng mục",
+      "Yêu cầu",
+      "Điểm đạt",
+      "Đóng gói",
+      "100",
+      "94"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-row3",
+    "question": "Trong 'Kết quả đánh giá nhà cung cấp', Yêu cầu và Điểm đạt của Hạng mục 'Giao đúng hẹn' là bao nhiêu?",
+    "answer": "Yêu cầu: 100; Điểm đạt: 96",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "Hạng mục",
+      "Yêu cầu",
+      "Điểm đạt",
+      "Giao đúng hẹn",
+      "100",
+      "96"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_09_kiem_tra_nha_cung_cap-appendix",
+    "question": "Mã phụ lục bản chụp trong 'Kết quả đánh giá nhà cung cấp' là gì?",
+    "answer": "PL-HV-PPTX-109",
+    "source": "golden_enterprise/gs_pptx_09_kiem_tra_nha_cung_cap.pptx",
+    "evidence": [
+      "PL-HV-PPTX-109"
+    ],
+    "kind": "appendix_code",
+    "requires": "ocr"
+  },
+  {
+    "id": "gs_pptx_10_bao_cao_hoi_dong-summary",
+    "question": "Nội dung chính của 'Báo cáo tiến độ cho hội đồng' là gì?",
+    "answer": "Dự án đã hoàn tất thử nghiệm tại một kho. Hai điểm tiếp theo phụ thuộc lịch bàn giao thiết bị.",
+    "source": "golden_enterprise/gs_pptx_10_bao_cao_hoi_dong.pptx",
+    "evidence": [
+      "Dự án đã hoàn",
+      "nghiệm tại một kho",
+      "bàn giao thiết bị"
+    ],
+    "kind": "summary",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_10_bao_cao_hoi_dong-note",
+    "question": "'Báo cáo tiến độ cho hội đồng' có lưu ý gì cần thực hiện hoặc ghi nhớ?",
+    "answer": "Xin duyệt lịch chạy song song thêm một tuần.",
+    "source": "golden_enterprise/gs_pptx_10_bao_cao_hoi_dong.pptx",
+    "evidence": [
+      "Xin duyệt lịch chạy song song thêm một tuần."
+    ],
+    "kind": "note",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_10_bao_cao_hoi_dong-row1",
+    "question": "Trong 'Báo cáo tiến độ cho hội đồng', Số hạng mục và Đã đóng của Điểm 'Kho A' là bao nhiêu?",
+    "answer": "Số hạng mục: 14; Đã đóng: 14",
+    "source": "golden_enterprise/gs_pptx_10_bao_cao_hoi_dong.pptx",
+    "evidence": [
+      "Số hạng mục",
+      "Đã đóng",
+      "Kho A",
+      "14",
+      "14"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_10_bao_cao_hoi_dong-row2",
+    "question": "Trong 'Báo cáo tiến độ cho hội đồng', Số hạng mục và Đã đóng của Điểm 'Kho B' là bao nhiêu?",
+    "answer": "Số hạng mục: 12; Đã đóng: 9",
+    "source": "golden_enterprise/gs_pptx_10_bao_cao_hoi_dong.pptx",
+    "evidence": [
+      "Số hạng mục",
+      "Đã đóng",
+      "Kho B",
+      "12",
+      "9"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "gs_pptx_10_bao_cao_hoi_dong-row3",
+    "question": "Trong 'Báo cáo tiến độ cho hội đồng', Số hạng mục và Đã đóng của Điểm 'Kho C' là bao nhiêu?",
+    "answer": "Số hạng mục: 12; Đã đóng: 6",
+    "source": "golden_enterprise/gs_pptx_10_bao_cao_hoi_dong.pptx",
+    "evidence": [
+      "Số hạng mục",
+      "Đã đóng",
+      "Kho C",
+      "12",
+      "6"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  }
+]

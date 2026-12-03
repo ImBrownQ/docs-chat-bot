@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.codegraph/
+*.egg-info/
+.DS_Store
+data/*
+!data/.gitkeep
+!data/README.md
+.venvs/
+eval/reports/
+docs/superpowers/
+specs/2026-12-03-docling-tesseract.md

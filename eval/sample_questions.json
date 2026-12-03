@@ -1,0 +1,133 @@
+[
+  {
+    "id": "pol-effective-date",
+    "question": "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?",
+    "answer": "01 tháng 01 năm 2027",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Ngày hiệu lực",
+      "01 tháng 01 năm 2027"
+    ],
+    "kind": "small_font_cell",
+    "requires": "text"
+  },
+  {
+    "id": "pol-approver",
+    "question": "Ai phê duyệt chính sách làm việc linh hoạt?",
+    "answer": "Giám đốc Điều hành",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Phê duyệt",
+      "Giám đốc Điều hành"
+    ],
+    "kind": "small_font_cell",
+    "requires": "text"
+  },
+  {
+    "id": "pol-review-cycle",
+    "question": "Chính sách làm việc linh hoạt được rà soát bao lâu một lần?",
+    "answer": "12 tháng",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Chu kỳ rà soát",
+      "12 tháng"
+    ],
+    "kind": "small_font_cell",
+    "requires": "text"
+  },
+  {
+    "id": "pol-core-hours",
+    "question": "Khung giờ phối hợp bắt buộc là mấy giờ?",
+    "answer": "Từ 9 giờ 30 đến 16 giờ",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Giờ làm việc",
+      "9 giờ 30 đến 16 giờ"
+    ],
+    "kind": "wrapped_cell",
+    "requires": "text"
+  },
+  {
+    "id": "pol-eligibility",
+    "question": "Nhân viên đang thử việc có được làm việc linh hoạt không?",
+    "answer": "Không, phải hoàn thành thử việc",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Nhân viên đã hoàn thành thử việc"
+    ],
+    "kind": "list_item",
+    "requires": "text"
+  },
+  {
+    "id": "pol-approval-step",
+    "question": "Quản lý trực tiếp phê duyệt đề nghị trong bao lâu?",
+    "answer": "Năm ngày làm việc",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "evidence": [
+      "Quản lý trực tiếp",
+      "Phê duyệt, từ chối hoặc đề nghị điều chỉnh trong năm ngày làm việc."
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "fin-revenue",
+    "question": "Doanh thu quý 3 thực hiện và kế hoạch là bao nhiêu?",
+    "answer": "38,6 tỷ so với kế hoạch 37,0 tỷ",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "evidence": [
+      "Doanh thu",
+      "38,6 tỷ",
+      "37,0 tỷ"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "fin-receivable-target",
+    "question": "Mục tiêu khoản phải thu cuối quý 3 là gì?",
+    "answer": "Dưới 9,5 tỷ",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "evidence": [
+      "Khoản phải thu",
+      "10,4 tỷ",
+      "Dưới 9,5 tỷ"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "fin-delivery-cost",
+    "question": "Vì sao chi phí giao hàng cao hơn kế hoạch?",
+    "answer": "Tỷ trọng đơn giao nhanh tăng từ 18 lên 27 phần trăm",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "evidence": [
+      "Chi phí giao hàng cao hơn kế hoạch",
+      "từ 18 lên 27 phần trăm"
+    ],
+    "kind": "list_item",
+    "requires": "text"
+  },
+  {
+    "id": "fin-action-owner",
+    "question": "Ai chủ trì thu hồi công nợ và hạn khi nào?",
+    "answer": "Giám đốc Tài chính, 15 tháng 12",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "evidence": [
+      "Thu hồi công nợ",
+      "Giám đốc Tài chính",
+      "15 tháng 12"
+    ],
+    "kind": "table_row",
+    "requires": "text"
+  },
+  {
+    "id": "fin-chart-top-channel",
+    "question": "Theo biểu đồ, kênh nào có doanh thu cao nhất trong tháng 9 và khoảng bao nhiêu?",
+    "answer": "Kênh bán lẻ, khoảng 12 tỷ đồng",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "evidence": [],
+    "kind": "chart",
+    "requires": "vlm"
+  }
+]
