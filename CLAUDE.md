@@ -12,12 +12,19 @@ Planned pipeline (see `README.md`, `specs/project-structure.md`):
 
 `data/` → `ingestion/` (parse, chunk, embed, store in vector DB) → `retrieval/` (hybrid search, rerank later) → `generation/` (build prompt, call LLM) → `api/` (FastAPI) → `ui/` (Streamlit or Chainlit, not chosen yet); `eval/` holds sample questions + expected answers.
 
+- Feature map: `docs/feature-map.md` lists each feature's files, tests and contracts. Read it when a task touches several files or you do not know which feature owns the code, then query `codegraph_explore` with the paths/symbols it names. Update it when adding, removing or renaming files (`tests/test_feature_map.py` checks it).
 - `pyproject.toml` lists packages explicitly (`[tool.setuptools] packages = [...]`). A new top-level package must be added there.
 - `data/` has sample docs (PDF + DOCX) with Vietnamese content; expect Vietnamese text in parsing, chunking, and eval.
 
 ## Conventions
 
 - README and specs are in Vietnamese; keep docs consistent with that.
+- When a feature is finished (tests pass), run the `feature-handoff` skill before reporting it done. It writes `docs/handoff/<date>-<feature>.md` and updates the overview in `handoff.md`.
+
+### Git
+
+- Branch name: `prefix/name-of-branch`. Prefix is the change type (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`); name is kebab-case. Example: `feat/chunking`.
+- Commit message: `prefix(scope): summary`, 1-2 short lines stating the main change. Prefix as in the branch name; scope is the area touched (e.g. `ingestion`, `eval`). Example: `feat(ingestion): add chunking`. No body beyond that, no signature or `Co-Authored-By` trailer.
 
 ### Coding rules
 

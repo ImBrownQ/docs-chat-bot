@@ -1,0 +1,94 @@
+# Feature map
+
+Mục lục: tính năng → file, test, hợp đồng. Đọc khi việc chạm nhiều file hoặc chưa rõ code thuộc tính năng nào; sau đó dùng path/symbol ở đây làm query cho `codegraph_explore` để lấy source. Chỉ ghi file có trong git. Thêm, xoá hay đổi tên file thì cập nhật map (`tests/test_feature_map.py` sẽ báo nếu quên).
+
+## Đọc tài liệu
+
+Đọc PDF, DOCX, PPTX, XLSX bằng Docling + Tesseract, xuất IR dùng chung cho các bước sau. Trạng thái: xong. Handoff: `docs/handoff/2026-12-03-docling-tesseract-ingestion.md`. Chi tiết: `ingestion/README.md`.
+
+- Điểm vào: `parse_document(path, converter)` và `build_converter()`; CLI `python -m ingestion.documents.parser [file ...]`.
+- Hợp đồng với bước sau: `ParsedDocument` (`source`, `title`, `page_count`, `elements`, `empty_pages`, `warnings`) chứa danh sách `Element`; mọi lỗi (đầu vào, convert, kiểm trang, thiếu Tesseract/dữ liệu ngôn ngữ) raise `ParseError`.
+
+| File | Việc |
+|---|---|
+| `ingestion/models.py` | IR: `Element`, `ParsedDocument`, `ParseError` |
+| `ingestion/documents/parser.py` | Luồng chính: kiểm đầu vào → convert → elements → trang trống/rác → warnings |
+| `ingestion/documents/converter.py` | Tạo Docling converter, kiểm Tesseract và dữ liệu `vie`/`eng`/`osd` |
+| `ingestion/documents/elements.py` | Docling document → danh sách `Element` (loại, text, bảng, chú thích, vị trí, heading) |
+| `ingestion/documents/file_type.py` | Nhận diện định dạng theo nội dung, báo lỗi đuôi sai / file có mật khẩu |
+| `ingestion/documents/pages.py` | Tìm trang PDF không trắng nhưng mất chữ hoặc chữ rác |
+| `ingestion/documents/diagnostics.py` | Gom cảnh báo của Docling vào `warnings` |
+
+Test: `tests/test_document_parser.py`, `tests/test_converter.py`, `tests/test_elements.py`, `tests/test_file_type.py`, `tests/test_pages.py`, `tests/test_diagnostics.py`.
+
+## Eval câu hỏi vàng
+
+Bộ câu hỏi kèm chuỗi bằng chứng; kiểm bằng chứng có trong tài liệu gốc, rồi đo parser của dự án giữ được bao nhiêu bằng chứng trong cùng một đơn vị. Trạng thái: chạy được. Chi tiết: `eval/README.md`.
+
+- Điểm vào: `python -m eval.run` (`build` để sinh lại câu hỏi).
+- Hợp đồng: `Question` (`eval/question.py`); parser nào cũng trả `ParseOutput` (`eval/parsers.py`).
+
+| File | Việc |
+|---|---|
+| `eval/run.py` | CLI: sinh/đọc câu hỏi, kiểm bằng chứng, in độ phủ |
+| `eval/question.py` | `Question`, đọc/ghi file JSON câu hỏi |
+| `eval/golden_builder.py` | Sinh câu hỏi vàng từ manifest dataset |
+| `eval/validation.py` | Kiểm bằng chứng có trong text gốc của tài liệu |
+| `eval/reference_text.py` | Đọc text gốc DOCX/PPTX/XLSX/PDF độc lập với parser |
+| `eval/element_coverage.py` | Đo câu hỏi có đủ bằng chứng trong một đơn vị |
+| `eval/parsers.py` | Bọc các parser về chung `ParseOutput`; parser ngoài chạy qua `eval/library_worker.py` |
+| `eval/markdown_units.py` | Tách markdown thành đơn vị, bỏ định dạng, thống kê đơn vị (`unit_stats`) |
+| `eval/text_match.py` | Chuẩn hoá và so khớp bằng chứng (dùng `ingestion/text_cleaning.py`) |
+| `eval/report.py` | Bảng độ phủ |
+| `eval/golden_questions.json` | Câu hỏi vàng, sinh tự động (đừng sửa tay) |
+| `eval/sample_questions.json` | Câu hỏi viết tay cho 2 PDF mẫu |
+
+Test: `tests/test_golden_builder.py`, `tests/test_validation.py`, `tests/test_reference_text.py`, `tests/test_element_coverage.py`, `tests/test_parsers.py`, `tests/test_markdown_units.py`, `tests/test_text_match.py`.
+
+## Eval so sánh parser
+
+Chạy nhiều parser (dự án, Docling biến thể, MarkItDown, Marker, MinerU, Paddle, Unstructured) trên cùng bộ câu hỏi, lưu kết quả thô và in bảng so sánh. Dùng lại từ mục trên: `eval/parsers.py`, `eval/element_coverage.py`, `eval/run.py`, `eval/question.py`, `eval/markdown_units.py`, `eval/text_match.py`; sửa các file đó thì chạy cả test của mục này.
+
+- Điểm vào: `python -m eval.compare <raw_output.json> [parser ...]`.
+- Parser ngoài chạy trong venv riêng (`.venvs/`, không có trong git) qua `python -m eval.library_worker`.
+
+| File | Việc |
+|---|---|
+| `eval/compare.py` | CLI: chọn parser, chạy, lưu/đọc kết quả thô, in bảng |
+| `eval/summary.py` | Bảng tổng hợp theo định dạng, loại câu hỏi, câu trượt, chi phí |
+| `eval/diagnosis.py` | Phân loại lý do câu trượt |
+| `eval/library_worker.py` | Chạy một thư viện parser trong process riêng |
+| `eval/engine_loaders.py` | Bọc Marker, MinerU, Paddle, Unstructured (chỉ `library_worker` dùng) |
+| `eval/docling_setup.py` | Cấu hình Docling + OCR tiếng Việt cho bench (chỉ `library_worker` dùng) |
+| `eval/bench_requirements.txt` | Dependency của venv bench |
+| `eval/bench_requirements.lock` | Lock venv bench chung |
+| `eval/bench_marker.lock` | Lock venv Marker |
+| `eval/bench_mineru.lock` | Lock venv MinerU |
+| `eval/bench_paddle.lock` | Lock venv Paddle |
+| `eval/bench_unstructured.lock` | Lock venv Unstructured |
+
+Test: `tests/test_compare.py`, `tests/test_summary.py`, `tests/test_diagnosis.py`, `tests/test_library_worker.py`, `tests/test_engine_loaders.py`.
+
+## Dùng chung
+
+| File | Việc |
+|---|---|
+| `ingestion/text_cleaning.py` | Làm sạch text, phát hiện chữ rác; dùng bởi ingestion và eval |
+| `tests/tiny_pdf.py` | Tạo PDF nhỏ cho test |
+| `tests/tiny_docx.py` | Tạo DOCX nhỏ cho test |
+| `tests/test_text_cleaning.py` | Test `ingestion/text_cleaning.py` |
+| `tests/test_dependencies.py` | Cấm PyMuPDF (AGPL): không import, không khai báo, không lock; Python khớp lock |
+| `tests/test_licenses.py` | Kiểm license dependency (không GPL mạnh) |
+| `tests/test_feature_map.py` | Kiểm map này khớp code |
+| `pyproject.toml` | Package và dependency (pin chính xác) |
+| `requirements.lock` | Lock toàn bộ dependency |
+
+## Chưa có code
+
+Thư mục mới chỉ có file init rỗng; vai trò theo `README.md`.
+
+- `retrieval/`: nhận câu hỏi, tìm chunk liên quan (hybrid search, rerank sau).
+- `generation/`: ghép prompt từ câu hỏi + chunk, gọi LLM.
+- `api/`: FastAPI expose pipeline.
+- `ui/`: giao diện chat (Streamlit hoặc Chainlit, chưa chọn).
+- Chunking, embedding, vector DB trong `ingestion/`: chưa bắt đầu.
