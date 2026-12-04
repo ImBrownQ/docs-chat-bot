@@ -11,7 +11,7 @@ Mục lục tính năng → file, test, hợp đồng (`docs/feature-map.md`) đ
 
 ## Git
 
-Nhánh `chore/feature-map` (tách từ `main` tại `a0a1869`), một commit: "chore(docs): add feature map and drift test for agents". Đã merge fast-forward vào `main`, chưa push.
+Nhánh `chore/feature-map` (tách từ `main` tại `a0a1869`), một commit: "chore(docs): add feature map and drift test for agents". Đã merge fast-forward vào `main`, đã push lên `origin/main`.
 Commit gồm `docs/feature-map.md`, `tests/test_feature_map.py`, `CLAUDE.md` (dòng feature map + dòng skill `feature-handoff` có từ trước), `.claude/skills/feature-handoff/SKILL.md` (lần đầu commit), handoff này và `handoff.md`.
 
 ## Cách chạy
@@ -73,7 +73,7 @@ Spec và plan nằm ở `docs/superpowers/`, thư mục này bị git ignore; qu
 
 ## Việc tiếp theo
 
-- Push `main` khi user yêu cầu.
+- Không có việc git còn lại.
 - Mỗi tính năng mới (chunking, retrieval...) thêm một mục vào map, qua skill `feature-handoff`.
 
 ## File chỉ có trên máy
