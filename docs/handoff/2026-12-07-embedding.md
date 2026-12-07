@@ -14,7 +14,8 @@ Biến danh sách text (thường là `embedding_text(chunk)`) thành vector b�
 ## Git
 
 - Nhánh `feat/embedding`, tách từ `main` tại `3f2e408`.
-- **Chưa commit, chưa push.** Thay đổi trong working tree: `ingestion/embedding.py`, `ingestion/settings.py`, `tests/test_embedding.py` (mới); `pyproject.toml`, `docs/feature-map.md`, `handoff.md` (sửa); file handoff này.
+- Commit `447add0 feat(ingestion): add Ollama embedding` và commit handoff này; đã merge fast-forward vào `main`, đã push `main` và `feat/embedding`.
+- Không có thay đổi chưa commit.
 
 ## Cách chạy
 
@@ -90,8 +91,7 @@ Số liệu này **không** chứng minh: vector tìm đúng chunk (chưa đo hi
 
 ## Việc tiếp theo
 
-1. Commit trên `feat/embedding` khi người dùng duyệt, rồi merge vào `main`.
-2. Task 3 `feat/vector-store`: thêm `lancedb==0.42.1`, lưu chunk + vector (1024 chiều), thay chunk theo `source`, dựng FTS.
+1. Task 3 `feat/vector-store`: thêm `lancedb==0.42.1`, lưu chunk + vector (1024 chiều), thay chunk theo `source`, dựng FTS.
 
 ## File chỉ có trên máy
 
