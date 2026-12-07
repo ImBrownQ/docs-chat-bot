@@ -24,3 +24,14 @@ class ParsedDocument:
     elements: list = field(default_factory=list)
     empty_pages: list = field(default_factory=list)       # pages whose content was lost or is garbled
     warnings: list = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Chunk:
+    chunk_id: str               # "<source>#<index>", index counted from 0 within the document
+    source: str
+    title: str
+    heading_path: tuple
+    text: str
+    pages: tuple                # sorted, unique, without None; empty for formats without pages
+    element_kinds: tuple        # kinds of the grouped elements, in order of first appearance

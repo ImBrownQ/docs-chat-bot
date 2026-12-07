@@ -1,0 +1,110 @@
+import unittest
+
+from ingestion.chunking import chunk_document, embedding_text
+from ingestion.models import Element, ParsedDocument
+
+SOURCE = "f.pdf"
+TITLE = "Chính sách"
+TABLE_HEADER = "| Mức | Thời hạn |\n|---|---|"
+DATA_ROW_COUNT = 50
+
+
+def element(text, kind="paragraph", heading_path=("A",), page=1):
+    return Element(SOURCE, page, kind, text, heading_path, None)
+
+
+def document(elements, empty_pages=None):
+    return ParsedDocument(SOURCE, TITLE, 1, list(elements), empty_pages or [], [])
+
+
+def long_table():
+    rows = [f"| mức {number} | {number} ngày |" for number in range(DATA_ROW_COUNT)]
+    return TABLE_HEADER + "\n" + "\n".join(rows)
+
+
+class TestGrouping(unittest.TestCase):
+    def test_groups_elements_with_same_heading_path(self):
+        chunks = chunk_document(document([element("p1"), element("p2")]))
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0].text, "p1\n\np2")
+        self.assertEqual(chunks[0].heading_path, ("A",))
+
+    def test_heading_change_starts_new_chunk(self):
+        chunks = chunk_document(document([element("p1", heading_path=("A",)), element("p2", heading_path=("B",))]))
+        self.assertEqual([chunk.heading_path for chunk in chunks], [("A",), ("B",)])
+
+    def test_heading_elements_are_not_in_text(self):
+        heading = element("A", kind="heading", heading_path=())
+        chunks = chunk_document(document([heading, element("p1")]))
+        self.assertEqual(len(chunks), 1)
+        self.assertNotIn("A", chunks[0].text)
+
+    def test_budget_starts_new_chunk(self):
+        paragraphs = [element("x" * 800) for _ in range(3)]
+        chunks = chunk_document(document(paragraphs), max_chars=1800)
+        self.assertEqual(len(chunks), 2)
+
+    def test_long_single_paragraph_kept_whole(self):
+        chunks = chunk_document(document([element("x" * 5000)]))
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(len(chunks[0].text), 5000)
+
+    def test_no_elements_gives_no_chunks(self):
+        self.assertEqual(chunk_document(document([])), [])
+
+    def test_elements_on_empty_pages_are_kept(self):
+        chunks = chunk_document(document([element("p1", page=2)], empty_pages=[2]))
+        self.assertEqual(chunks[0].text, "p1")
+
+
+class TestTables(unittest.TestCase):
+    def test_table_is_its_own_chunk(self):
+        elements = [element("p1"), element(TABLE_HEADER, kind="table"), element("p2")]
+        chunks = chunk_document(document(elements))
+        self.assertEqual(len(chunks), 3)
+        self.assertEqual(chunks[1].element_kinds, ("table",))
+
+    def test_long_table_split_repeats_header(self):
+        chunks = chunk_document(document([element(long_table(), kind="table")]), max_chars=300)
+        self.assertGreater(len(chunks), 1)
+        data_rows = []
+        for chunk in chunks:
+            self.assertTrue(chunk.text.startswith(TABLE_HEADER + "\n"))
+            data_rows.extend(chunk.text.splitlines()[2:])
+        self.assertEqual(len(data_rows), DATA_ROW_COUNT)
+
+
+class TestMetadata(unittest.TestCase):
+    def test_pages_are_sorted_unique_without_none(self):
+        elements = [element("p1", page=4), element("p2", page=3), element("p3", page=3)]
+        self.assertEqual(chunk_document(document(elements))[0].pages, (3, 4))
+
+    def test_pages_empty_for_formats_without_pages(self):
+        self.assertEqual(chunk_document(document([element("p1", page=None)]))[0].pages, ())
+
+    def test_chunk_ids_are_unique_and_ordered(self):
+        elements = [element("p1", heading_path=("A",)), element("p2", heading_path=("B",))]
+        chunk_ids = [chunk.chunk_id for chunk in chunk_document(document(elements))]
+        self.assertEqual(chunk_ids, ["f.pdf#0", "f.pdf#1"])
+
+    def test_chunk_carries_source_and_title(self):
+        chunk = chunk_document(document([element("p1")]))[0]
+        self.assertEqual((chunk.source, chunk.title), (SOURCE, TITLE))
+
+
+class TestEmbeddingText(unittest.TestCase):
+    def test_prefixes_title_and_heading_path(self):
+        chunk = chunk_document(document([element("p1", heading_path=("A", "B"))]))[0]
+        self.assertEqual(embedding_text(chunk), "Chính sách > A > B\np1")
+
+    def test_title_not_repeated_when_path_starts_with_it(self):
+        chunk = chunk_document(document([element("p1", heading_path=(TITLE, "A"))]))[0]
+        self.assertEqual(embedding_text(chunk), "Chính sách > A\np1")
+
+    def test_empty_path_uses_title(self):
+        chunk = chunk_document(document([element("p1", heading_path=())]))[0]
+        self.assertEqual(embedding_text(chunk), "Chính sách\np1")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,7 +11,7 @@ Mục lục: tính năng → file, test, hợp đồng. Đọc khi việc chạm
 
 | File | Việc |
 |---|---|
-| `ingestion/models.py` | IR: `Element`, `ParsedDocument`, `ParseError` |
+| `ingestion/models.py` | IR: `Element`, `ParsedDocument`, `ParseError`; `Chunk` cho chunking |
 | `ingestion/documents/parser.py` | Luồng chính: kiểm đầu vào → convert → elements → trang trống/rác → warnings |
 | `ingestion/documents/converter.py` | Tạo Docling converter, kiểm Tesseract và dữ liệu `vie`/`eng`/`osd` |
 | `ingestion/documents/elements.py` | Docling document → danh sách `Element` (loại, text, bảng, chú thích, vị trí, heading) |
@@ -69,6 +69,19 @@ Chạy nhiều parser (dự án, Docling biến thể, MarkItDown, Marker, Miner
 
 Test: `tests/test_compare.py`, `tests/test_summary.py`, `tests/test_diagnosis.py`, `tests/test_library_worker.py`, `tests/test_engine_loaders.py`.
 
+## Chunking, index, hỏi đáp
+
+Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu LanceDB, tìm và trả lời có trích dẫn. Trạng thái: chunking xong; embedding, lưu, retrieval, generation, UI chưa có. Plan: `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
+
+- Điểm vào: `chunk_document(document, max_chars)` và `embedding_text(chunk)`.
+- Hợp đồng: `Chunk` (`chunk_id`, `source`, `title`, `heading_path`, `text`, `pages`, `element_kinds`) trong `ingestion/models.py`. Heading không nằm trong `text`; bảng luôn là chunk riêng, bảng dài tách theo hàng và lặp header; `embedding_text` thêm tên tài liệu và đường heading lên đầu.
+
+| File | Việc |
+|---|---|
+| `ingestion/chunking.py` | `ParsedDocument` → `list[Chunk]`, tách bảng dài, text để embed |
+
+Test: `tests/test_chunking.py`.
+
 ## Dùng chung
 
 | File | Việc |
@@ -91,4 +104,4 @@ Thư mục mới chỉ có file init rỗng; vai trò theo `README.md`.
 - `generation/`: ghép prompt từ câu hỏi + chunk, gọi LLM.
 - `api/`: FastAPI expose pipeline.
 - `ui/`: giao diện chat (Streamlit hoặc Chainlit, chưa chọn).
-- Chunking, embedding, vector DB trong `ingestion/`: chưa bắt đầu.
+- Embedding, vector DB trong `ingestion/`: chưa bắt đầu (chunking đã xong, xem mục trên).
