@@ -11,7 +11,7 @@
 | Báo mất nội dung (trang rỗng, chữ rác, ô bảng bị bỏ, chuyển đổi dở dang) | Xong |
 | Báo lỗi rõ cho file hỏng, rỗng, sai đuôi, Office có mật khẩu, thiếu Tesseract | Xong |
 | Gỡ PyMuPDF (AGPL) và parser PDF tự viết | Xong |
-| Sửa ô bảng DOCX định dạng bị lặp thành paragraph (07/12/2026) | Xong; nhánh `fix/docx-table-cell-duplicates`, chưa commit |
+| Sửa ô bảng DOCX định dạng bị lặp thành paragraph (07/12/2026) | Xong; đã merge vào `main`, đã push |
 | Chạy trên Windows | Chưa làm (demo không cần) |
 
 ## Git
@@ -24,7 +24,7 @@
   - Commit handoff này.
 - **Chưa push.** Remote `origin` đang trống.
 - Thay đổi chưa commit, không thuộc tính năng này: `CLAUDE.md`, `.claude/`.
-- Bản sửa 07/12/2026: nhánh `fix/docx-table-cell-duplicates` (tách từ `main` tại `d740360`), chưa commit, chưa push. Đổi `ingestion/documents/elements.py`, `tests/test_elements.py` và file này.
+- Bản sửa 07/12/2026: commit `5c72189` trên nhánh `fix/docx-table-cell-duplicates` (tách từ `main` tại `d740360`), đã merge fast-forward vào `main` rồi xoá nhánh, đã push.
 
 ## Cách chạy
 
