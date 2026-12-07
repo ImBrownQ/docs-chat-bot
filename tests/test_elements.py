@@ -82,6 +82,17 @@ class TestTables(unittest.TestCase):
         self.assertNotIn("<!--", elements[0].text)
 
 
+    def test_rich_cell_text_is_not_repeated_after_table(self):
+        # as Docling builds DOCX tables with formatted cells: the cell text also hangs under the table
+        document = DoclingDocument(name="x")
+        table = document.add_table(data=one_cell_table("Mức"))
+        cell_group = document.add_group(parent=table)
+        document.add_text(label=DocItemLabel.TEXT, text="Mức", parent=cell_group)
+        elements = elements_from_document(document, "a.docx")
+        self.assertEqual([element.kind for element in elements], ["table"])
+        self.assertEqual(all_text(elements).count("Mức"), 1)
+
+
 class TestTableNormalization(unittest.TestCase):
     def test_table_text_is_nfc(self):
         document = DoclingDocument(name="x")

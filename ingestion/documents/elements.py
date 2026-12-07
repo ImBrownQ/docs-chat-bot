@@ -46,6 +46,17 @@ def exported_captions(document):
     return references
 
 
+def inside_table(item, document):
+    """Formatted DOCX cells also hang under their table; the table markdown already has their text."""
+    parent_reference = item.parent
+    while parent_reference is not None:
+        parent = parent_reference.resolve(document)
+        if isinstance(parent, TableItem):
+            return True
+        parent_reference = parent.parent
+    return False
+
+
 def element_text(item, document):
     if isinstance(item, TableItem):
         return clean_table(item.export_to_markdown(document))
@@ -81,7 +92,7 @@ def elements_from_document(document, source):
     skipped = exported_captions(document)
     items = document.iterate_items(traverse_pictures=True, included_content_layers=CONTENT_LAYERS)
     for item, _depth in items:
-        if item.self_ref in skipped:
+        if item.self_ref in skipped or inside_table(item, document):
             continue
         text = element_text(item, document)
         if not text:

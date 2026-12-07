@@ -11,6 +11,7 @@
 | Báo mất nội dung (trang rỗng, chữ rác, ô bảng bị bỏ, chuyển đổi dở dang) | Xong |
 | Báo lỗi rõ cho file hỏng, rỗng, sai đuôi, Office có mật khẩu, thiếu Tesseract | Xong |
 | Gỡ PyMuPDF (AGPL) và parser PDF tự viết | Xong |
+| Sửa ô bảng DOCX định dạng bị lặp thành paragraph (07/12/2026) | Xong; nhánh `fix/docx-table-cell-duplicates`, chưa commit |
 | Chạy trên Windows | Chưa làm (demo không cần) |
 
 ## Git
@@ -23,6 +24,7 @@
   - Commit handoff này.
 - **Chưa push.** Remote `origin` đang trống.
 - Thay đổi chưa commit, không thuộc tính năng này: `CLAUDE.md`, `.claude/`.
+- Bản sửa 07/12/2026: nhánh `fix/docx-table-cell-duplicates` (tách từ `main` tại `d740360`), chưa commit, chưa push. Đổi `ingestion/documents/elements.py`, `tests/test_elements.py` và file này.
 
 ## Cách chạy
 
@@ -86,6 +88,8 @@ Chạy ngày 03/12/2026 trên macOS:
 
 7 câu cần chữ còn trượt: summary `gs_pdf_04`; 3 hàng bảng `gs_pdf_05`; 3 hàng bảng `gs_xlsx_08`. CLI trên 4 file `data/`: chỉ `chinh_sach_lam_viec_linh_hoat_2026.pdf` có cảnh báo (Docling bỏ 6/8 ô một bảng).
 
+Bản sửa ô bảng DOCX, chạy ngày 07/12/2026: `python -m eval.run` trước/sau giống hệt (golden 189/210, 380 khối; mẫu 10/11); 30 file Office golden vẫn 273 element, tức bộ golden không có ô định dạng. Trên `data/`: `quy_trinh_xu_ly_khieu_nai_khach_hang.docx` 66 → 39 element (paragraph 33 → 6), `de_xuat_trien_khai_he_thong_quan_ly_tai_lieu.docx` 56 → 28 (paragraph 36 → 8); markdown bảng giữ nguyên; cả 55/55 đoạn bị bỏ đều có trong text bảng (so sau `normalize_for_match`, bỏ `**`). `python -m unittest discover -s tests`: 127 test OK.
+
 Số liệu này **không** chứng minh:
 - Truy hồi tốt: "độ phủ khối" chỉ đếm câu có đủ bằng chứng trong **một** element, không phải hit rate.
 - Chất lượng trên file thật: bộ golden toàn file hư cấu, mỗi định dạng 10 file.
@@ -102,6 +106,7 @@ Số liệu này **không** chứng minh:
 - **Không làm:**
   - Hỗ trợ mật khẩu: file có mật khẩu chỉ báo lỗi rõ.
   - Lọc đốm trong ảnh scan: lọc sẽ ăn mất nét chữ mảnh khi render ở 72 dpi.
+- **Bỏ item nằm trong bảng (07/12/2026):** Docling DOCX treo text của ô có định dạng (vd. chữ đậm) dưới bảng (`TableItem` → `GroupItem` → text), và `iterate_items()` trả lại chúng sau bảng thành paragraph thừa (vd. `Mức`, `Tiêu chí`...), làm thành chunk chỉ có tên cột. `inside_table()` bỏ mọi item có tổ tiên là `TableItem`; markdown của bảng đã có chữ đó. Không bỏ con của ảnh (chữ trong trang scan vẫn cần). Sửa ở parser, không lọc ở chunking, để eval và mọi bước sau cùng sạch.
 - **Phát hiện trang trắng:** bỏ 5% lề mỗi cạnh, so mỗi điểm ảnh với nền làm mờ xung quanh nó.
 
 ## Giới hạn đã biết
