@@ -6,6 +6,6 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 |---|---|---|
 | Đọc tài liệu (PDF, DOCX, PPTX, XLSX) bằng Docling + Tesseract | Xong; đã merge vào `main`, đã push (gồm bản sửa ô bảng DOCX 07/12/2026) | [docs/handoff/2026-12-03-docling-tesseract-ingestion.md](docs/handoff/2026-12-03-docling-tesseract-ingestion.md) |
 | Feature map (tính năng → file, test) cho agent, dùng cùng codegraph | Xong; đã merge vào `main` từ nhánh `chore/feature-map`, đã push | [docs/handoff/2026-12-04-feature-map.md](docs/handoff/2026-12-04-feature-map.md) |
-| Chunking (`Element` → `Chunk` theo heading) | Xong; nhánh `feat/rag-mvp`, đã push, chưa merge vào `main` | [docs/handoff/2026-12-05-chunking.md](docs/handoff/2026-12-05-chunking.md) |
+| Chunking (`Element` → `Chunk` theo heading) | Xong; nhánh `feat/chunking`, đã push, chưa merge vào `main` | [docs/handoff/2026-12-05-chunking.md](docs/handoff/2026-12-05-chunking.md) |
 | Embedding, vector DB | Chưa bắt đầu | Không có |
 | Retrieval, generation, API, UI | Chưa bắt đầu (thư mục rỗng) | Không có |
