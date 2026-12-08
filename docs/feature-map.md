@@ -71,18 +71,19 @@ Test: `tests/test_compare.py`, `tests/test_summary.py`, `tests/test_diagnosis.py
 
 ## Chunking, index, hỏi đáp
 
-Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu LanceDB, tìm và trả lời có trích dẫn. Trạng thái: chunking, embedding xong; lưu, retrieval, generation, UI chưa có. Plan: `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
+Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu LanceDB, tìm và trả lời có trích dẫn. Trạng thái: chunking, embedding, lưu LanceDB xong; retrieval, generation, UI chưa có. Plan: `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
 
-- Điểm vào: `chunk_document(document, max_chars)`, `embedding_text(chunk)`, `OllamaEmbedder(ollama_client()).embed(texts)`.
-- Hợp đồng: `Chunk` (`chunk_id`, `source`, `title`, `heading_path`, `text`, `pages`, `element_kinds`) trong `ingestion/models.py`. Heading không nằm trong `text`; bảng luôn là chunk riêng, bảng dài tách theo hàng và lặp header; `embedding_text` thêm tên tài liệu và đường heading lên đầu. `embed` trả mỗi text một vector 1024 số (`bge-m3`, độ dài 1), đúng thứ tự; mọi lỗi Ollama thành `OllamaError` có cách sửa.
+- Điểm vào: `chunk_document(document, max_chars)`, `embedding_text(chunk)`, `OllamaEmbedder(ollama_client()).embed(texts)`, `open_table(DB_PATH)`, `replace_source(table, chunks, vectors)`.
+- Hợp đồng: `Chunk` (`chunk_id`, `source`, `title`, `heading_path`, `text`, `pages`, `element_kinds`) trong `ingestion/models.py`. Heading không nằm trong `text`; bảng luôn là chunk riêng, bảng dài tách theo hàng và lặp header; `embedding_text` thêm tên tài liệu và đường heading lên đầu. `embed` trả mỗi text một vector 1024 số (`bge-m3`, độ dài 1), đúng thứ tự; mọi lỗi Ollama thành `OllamaError` có cách sửa. Bảng LanceDB `chunks` (thư mục `.lancedb/`, không có trong git): các trường của `Chunk` + `vector` 1024 float32; `replace_source` xoá mọi hàng cùng `source` rồi thêm, sau đó dựng lại FTS trên `text` (giữ dấu, không stem); `row_to_chunk` đổi hàng (kể cả hàng kết quả tìm kiếm) về `Chunk`.
 
 | File | Việc |
 |---|---|
 | `ingestion/chunking.py` | `ParsedDocument` → `list[Chunk]`, tách bảng dài, text để embed |
 | `ingestion/embedding.py` | `OllamaEmbedder` gọi `/api/embed` theo lô 32, `OllamaError`, `ollama_client()` |
-| `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL` |
+| `ingestion/store.py` | Mở/tạo bảng LanceDB, thay chunk theo `source`, dựng FTS, `row_to_chunk`, `count_rows`, `list_sources` |
+| `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL`, `DB_PATH`, `TABLE_NAME`, `EMBED_DIMENSIONS` |
 
-Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `httpx.MockTransport`).
+Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `httpx.MockTransport`), `tests/test_store.py` (LanceDB thật trong thư mục tạm).
 
 ## Dùng chung
 
@@ -106,4 +107,3 @@ Thư mục mới chỉ có file init rỗng; vai trò theo `README.md`.
 - `generation/`: ghép prompt từ câu hỏi + chunk, gọi LLM.
 - `api/`: FastAPI expose pipeline.
 - `ui/`: giao diện chat (Streamlit hoặc Chainlit, chưa chọn).
-- Vector DB trong `ingestion/`: chưa bắt đầu (chunking, embedding đã xong, xem mục trên).
