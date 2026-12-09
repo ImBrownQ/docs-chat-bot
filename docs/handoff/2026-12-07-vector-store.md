@@ -17,7 +17,7 @@ Lưu `Chunk` cùng vector vào bảng LanceDB `chunks` trên đĩa, nạp lại 
 
 - Nhánh `feat/vector-store`, tách từ `main` tại `ea6eb1d`.
 - Commit `feat(ingestion): add LanceDB vector store` gồm `.gitignore` (thêm `.lancedb/`), `docs/feature-map.md`, `ingestion/settings.py`, `pyproject.toml`, `requirements.lock`, `ingestion/store.py`, `tests/test_store.py`, file handoff này, `handoff.md`.
-- Chưa merge, chưa push.
+- Đã push nhánh `feat/vector-store`; đã merge (fast-forward) vào `main` và push.
 
 ## Cách chạy
 
