@@ -9,4 +9,5 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Chunking (`Element` → `Chunk` theo heading) | Xong; đã merge vào `main` từ nhánh `feat/chunking`, đã push | [docs/handoff/2026-12-05-chunking.md](docs/handoff/2026-12-05-chunking.md) |
 | Embedding qua Ollama (`bge-m3`) | Xong; đã merge vào `main` từ nhánh `feat/embedding`, đã push | [docs/handoff/2026-12-07-embedding.md](docs/handoff/2026-12-07-embedding.md) |
 | Lưu trữ vector LanceDB (chunk + vector + FTS) | Xong; đã merge vào `main` từ nhánh `feat/vector-store`, đã push | [docs/handoff/2026-12-07-vector-store.md](docs/handoff/2026-12-07-vector-store.md) |
+| CLI nạp tài liệu (`python -m ingestion.index`) | Xong; đã merge vào `main` từ nhánh `feat/index-cli`, đã push | [docs/handoff/2026-12-09-index-cli.md](docs/handoff/2026-12-09-index-cli.md) |
 | Retrieval, generation, API, UI | Chưa bắt đầu (thư mục rỗng) | Không có |
