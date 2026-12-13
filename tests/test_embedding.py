@@ -62,7 +62,8 @@ class TestErrors(unittest.TestCase):
 
         with self.assertRaises(OllamaError) as caught:
             embedder_with(handler).embed(["a"])
-        self.assertIn("ollama serve", str(caught.exception))
+        self.assertEqual(str(caught.exception), "Không kết nối được Ollama.")
+        self.assertEqual(caught.exception.hint, "ollama serve")
 
     def test_missing_model_raises_ollama_error(self):
         def handler(request):
@@ -70,7 +71,8 @@ class TestErrors(unittest.TestCase):
 
         with self.assertRaises(OllamaError) as caught:
             embedder_with(handler).embed(["a"])
-        self.assertIn("ollama pull bge-m3", str(caught.exception))
+        self.assertEqual(str(caught.exception), "Chưa có model bge-m3.")
+        self.assertEqual(caught.exception.hint, "ollama pull bge-m3")
 
     def test_server_error_raises_ollama_error_with_its_message(self):
         def handler(request):
@@ -79,6 +81,7 @@ class TestErrors(unittest.TestCase):
         with self.assertRaises(OllamaError) as caught:
             embedder_with(handler).embed(["a"])
         self.assertIn("out of memory", str(caught.exception))
+        self.assertEqual(caught.exception.hint, "")
 
 
 if __name__ == "__main__":

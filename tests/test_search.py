@@ -103,6 +103,7 @@ class SearchTest(unittest.TestCase):
             search("câu hỏi", table, embedder)
 
         self.assertEqual(str(caught.exception), "Chưa có tài liệu nào để hỏi.")
+        self.assertEqual(caught.exception.hint, "python -m ingestion.index")
         self.assertEqual(embedder.calls, 0)
 
     def test_unknown_mode_is_rejected(self):

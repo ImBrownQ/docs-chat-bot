@@ -10,12 +10,15 @@ MODES = (HYBRID, VECTOR)
 VECTOR_COLUMN = "vector"
 # Shown to users as is: no command here; the ask CLI adds the indexing hint for the terminal.
 EMPTY_INDEX_MESSAGE = "Chưa có tài liệu nào để hỏi."
+INDEX_COMMAND = "python -m ingestion.index"
 
 
 class EmptyIndexError(Exception):
-    """An empty store is not 'no answer in the documents': nothing has been indexed yet."""
+    """An empty store is not 'no answer in the documents': nothing has been indexed yet.
+    Like OllamaError, the command that fixes it is in hint, printed by the CLIs only."""
     def __init__(self):
         super().__init__(EMPTY_INDEX_MESSAGE)
+        self.hint = INDEX_COMMAND
 
 
 def fts_safe(question):

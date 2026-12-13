@@ -98,7 +98,7 @@ Hợp đồng cho Task 6:
 ## Việc tiếp theo
 
 - Task 6: generation (`generation/answer.py` gọi `search`, bắt `EmptyIndexError`/`OllamaError` ở CLI hỏi).
-- Task 6: áp luật "không lệnh trên UI" cho `OllamaError` (chốt 11/12): message tiếng Việt không lệnh, lệnh sửa vào `OllamaError.hint`, CLI nạp và CLI hỏi in `Cách sửa: <hint>`. Hiện `ingestion/embedding.py` vẫn để lệnh trong message (tiếng Anh).
+- Task 6: áp luật "không lệnh trên UI" cho `OllamaError`: đã làm trên nhánh `feat/generation` (xem `docs/handoff/2026-12-13-generation.md`); `EmptyIndexError` cũng có `hint`.
 - Sau MVP: stop word phía truy vấn FTS (có tách từ), đo bằng câu hỏi thật.
 
 ## File chỉ có trên máy

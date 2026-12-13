@@ -18,6 +18,7 @@ EXIT_OK = 0
 EXIT_OLLAMA_DOWN = 1            # every later file would fail the same way, so the run stops
 EXIT_SOME_FILES_FAILED = 2      # the other files were indexed
 FAILURE_MARK = "!!!"
+FIX_HINT_LABEL = "Cách sửa:"
 NO_TEXT_REASON = "no text extracted; the store keeps what it had for this file"
 
 
@@ -92,6 +93,8 @@ def run(paths, converter, embedder, table, root=PROJECT_ROOT):
             continue
         except OllamaError as failure:
             print(f"{FAILURE_MARK} {failure}")
+            if failure.hint:
+                print(f"{FIX_HINT_LABEL} {failure.hint}")
             return EXIT_OLLAMA_DOWN
         print_result(result)
         chunk_count += result.chunk_count

@@ -179,11 +179,17 @@ class TestRun(IndexTestCase):
     def test_ollama_error_stops_with_exit_1(self):
         paths = [self.docx("a.docx"), self.docx("b.docx")]
         converter = CountingConverter(two_section_document())
-        embedder = FakeEmbedder(failure=OllamaError("Cannot reach Ollama: start it with `ollama serve`"))
+        embedder = FakeEmbedder(failure=OllamaError("Không kết nối được Ollama.", hint="ollama serve"))
         exit_code, output = self.run_quietly(paths, converter, embedder)
         self.assertEqual(exit_code, 1)
-        self.assertIn("ollama serve", output)
+        self.assertIn("!!! Không kết nối được Ollama.\nCách sửa: ollama serve", output)
         self.assertEqual(converter.converted, ["a.docx"])
+
+    def test_ollama_error_without_hint_prints_no_fix_line(self):
+        embedder = FakeEmbedder(failure=OllamaError("Ollama báo lỗi 500: out of memory"))
+        exit_code, output = self.run_quietly([self.docx("a.docx")], CountingConverter(two_section_document()), embedder)
+        self.assertEqual(exit_code, 1)
+        self.assertNotIn("Cách sửa", output)
 
 
 if __name__ == "__main__":
