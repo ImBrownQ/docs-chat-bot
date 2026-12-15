@@ -10,7 +10,7 @@ docs-chat-bot/
 ├── retrieval/   # tìm kiếm (hybrid, rerank sau này)
 ├── generation/  # ghép prompt, gọi LLM
 ├── api/         # FastAPI
-├── ui/          # Streamlit/Chainlit
+├── ui/          # Streamlit
 ├── eval/        # bộ câu hỏi mẫu + đáp án
 ├── data/        # tài liệu mẫu
 └── specs/       # tài liệu đặc tả (project-structure.md)
@@ -22,17 +22,39 @@ docs-chat-bot/
 | `retrieval/` | Nhận câu hỏi, tìm chunk liên quan. Hybrid search và rerank thêm sau |
 | `generation/` | Ghép prompt từ câu hỏi + chunk, gọi LLM, trả câu trả lời |
 | `api/` | FastAPI expose pipeline qua HTTP |
-| `ui/` | Giao diện chat (Streamlit hoặc Chainlit, chưa chọn) |
+| `ui/` | Giao diện chat Streamlit |
 | `eval/` | Bộ câu hỏi mẫu + đáp án để đo chất lượng |
 | `data/` | Tài liệu mẫu để thử nghiệm |
 
 ## Luồng xử lý
 
-`data/` → `ingestion/` → vector DB → `retrieval/` → `generation/` → `api/` → `ui/`
+`data/` → `ingestion/` → vector DB → `retrieval/` → `generation/` → `ui/` (MVP gọi thẳng pipeline; `api/` để sau)
 
 ## Trạng thái
 
-Đã có phần đọc tài liệu (PDF, DOCX, PPTX, XLSX) bằng Docling + Tesseract, xem `ingestion/README.md`. License: `ingestion/LICENSES.md`.
+MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
+
+Chưa có: API (`api/`), tải tài liệu lên từ giao diện, hội thoại nhiều lượt.
+
+## Chạy
+
+Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull qwen3.5:9b-mlx`.
+
+```bash
+source .venv/bin/activate
+export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
+python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...)
+python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"   # hỏi một câu ở terminal
+streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
+```
+
+## Test
+
+```bash
+python -m unittest discover -s tests              # unit + giao diện (AppTest), không cần Ollama
+python -m playwright install chromium             # một lần: tải Chromium (~100 MB); gói playwright đã có trong requirements.lock
+RUN_E2E=1 python -m unittest tests.test_e2e -v    # E2E: app thật trên Chromium; cần Ollama và kho đã nạp
+```
 
 ## Cài đặt
 

@@ -48,3 +48,9 @@ def cited_chunks(text, chunks):
         if 1 <= number <= len(chunks):
             citations.append((number, chunks[number - 1]))
     return citations
+
+
+def excerpt(text, max_chars):
+    """The start of a chunk on one line, for a short preview under its source."""
+    one_line = " ".join(text.split())
+    return one_line[:max_chars].strip()

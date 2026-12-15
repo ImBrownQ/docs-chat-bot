@@ -90,6 +90,14 @@ class TestReplaceSource(StoreTestCase):
         self.assertEqual(count_rows(self.table), 1)
 
 
+class TestOpenTable(StoreTestCase):
+    def test_open_handle_sees_rows_written_through_another_handle(self):
+        # the UI keeps one handle open while the indexing CLI writes through its own
+        writer = open_table(self.folder.name, dimensions=DIMENSIONS)
+        store(writer, [make_chunk("a.pdf", 0)])
+        self.assertEqual(count_rows(self.table), 1)
+
+
 class TestListSources(StoreTestCase):
     def test_list_sources(self):
         store(self.table, [make_chunk("b.pdf", 0), make_chunk("b.pdf", 1)])

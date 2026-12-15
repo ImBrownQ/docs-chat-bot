@@ -71,10 +71,10 @@ Test: `tests/test_compare.py`, `tests/test_summary.py`, `tests/test_diagnosis.py
 
 ## Chunking, index, hỏi đáp
 
-Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu LanceDB, tìm và trả lời có trích dẫn. Trạng thái: chunking, embedding, lưu LanceDB, CLI nạp tài liệu, retrieval, generation (CLI hỏi) xong; UI chưa có. Plan: `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
+Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu LanceDB, tìm và trả lời có trích dẫn. Trạng thái: chunking, embedding, lưu LanceDB, CLI nạp tài liệu, retrieval, generation (CLI hỏi) xong; UI ở mục "Giao diện chat". Plan: `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
 
 - Điểm vào: `python -m generation.ask "câu hỏi"` (mã thoát 0 trả lời, 1 kho rỗng/Ollama lỗi, 2 thiếu câu hỏi), `answer_question(question, table, embedder, chat)`, `python -m ingestion.index [file|thư mục ...]` (mặc định `data/` của dự án; mã thoát 0 xong, 1 Ollama lỗi, 2 có file lỗi), `chunk_document(document, max_chars)`, `embedding_text(chunk)`, `OllamaEmbedder(ollama_client()).embed(texts)`, `open_table(DB_PATH)`, `replace_source(table, chunks, vectors)`, `search(question, table, embedder, top_k=5, mode="hybrid")`.
-- Hợp đồng: `Chunk` (`chunk_id`, `source`, `title`, `heading_path`, `text`, `pages`, `element_kinds`) trong `ingestion/models.py`. Heading không nằm trong `text`; bảng luôn là chunk riêng, bảng dài tách theo hàng và lặp header; `embedding_text` thêm tên tài liệu và đường heading lên đầu. `embed` trả mỗi text một vector 1024 số (`bge-m3`, độ dài 1), đúng thứ tự; mọi lỗi Ollama thành `OllamaError` có cách sửa. Bảng LanceDB `chunks` (thư mục `.lancedb/`, không có trong git): các trường của `Chunk` + `vector` 1024 float32; `replace_source` xoá mọi hàng cùng `source` rồi thêm, sau đó dựng lại FTS trên `text` (giữ dấu, không stem); `row_to_chunk` đổi hàng (kể cả hàng kết quả tìm kiếm) về `Chunk`. `source` do `source_name` chuẩn hoá: tương đối so với thư mục dự án (`data/x.pdf`), tuyệt đối nếu nằm ngoài. File lỗi parse hoặc ra 0 chunk: in `!!!`, giữ nguyên hàng cũ. `search` trả `list[Chunk]` (không kèm điểm): hybrid trộn vector + FTS bằng RRF (`RRFReranker`, K=60), `mode="vector"` để so; `top_k` cũng là số ứng viên mỗi bên lấy trước khi trộn; câu hỏi đưa vào FTS qua `fts_safe` (ký tự không phải chữ/số/khoảng trắng thành khoảng trắng); kho rỗng raise `EmptyIndexError` trước khi gọi embedder; `OllamaError` đi thẳng lên. `OllamaError` và `EmptyIndexError`: `str(error)` hiện cho người dùng, không chứa lệnh; lệnh sửa ở `error.hint`, chỉ CLI in (`Cách sửa: …`). `answer_question` trả `Answer(text, citations, cited, not_found)`: `citations` là tuple `(n, Chunk)` giữ đúng số `[n]` của model, bỏ số ngoài khoảng; `cited` = có trích dẫn hợp lệ hoặc `not_found`; câu trả lời chứa `NOT_FOUND` thì `text` chỉ còn đúng câu đó, `citations = ()`. Chat gửi `think: false`, `stream: false`, `num_ctx: 8192`, `temperature: 0`, `keep_alive: "10m"`.
+- Hợp đồng: `Chunk` (`chunk_id`, `source`, `title`, `heading_path`, `text`, `pages`, `element_kinds`) trong `ingestion/models.py`. Heading không nằm trong `text`; bảng luôn là chunk riêng, bảng dài tách theo hàng và lặp header; `embedding_text` thêm tên tài liệu và đường heading lên đầu. `embed` trả mỗi text một vector 1024 số (`bge-m3`, độ dài 1), đúng thứ tự; mọi lỗi Ollama thành `OllamaError` có cách sửa. Bảng LanceDB `chunks` (thư mục `.lancedb/`, không có trong git): các trường của `Chunk` + `vector` 1024 float32; `open_table` mở với `read_consistency_interval=0`: handle giữ lâu (UI) thấy dữ liệu process khác (CLI nạp) vừa ghi; `replace_source` xoá mọi hàng cùng `source` rồi thêm, sau đó dựng lại FTS trên `text` (giữ dấu, không stem); `row_to_chunk` đổi hàng (kể cả hàng kết quả tìm kiếm) về `Chunk`. `source` do `source_name` chuẩn hoá: tương đối so với thư mục dự án (`data/x.pdf`), tuyệt đối nếu nằm ngoài. File lỗi parse hoặc ra 0 chunk: in `!!!`, giữ nguyên hàng cũ. `search` trả `list[Chunk]` (không kèm điểm): hybrid trộn vector + FTS bằng RRF (`RRFReranker`, K=60), `mode="vector"` để so; `top_k` cũng là số ứng viên mỗi bên lấy trước khi trộn; câu hỏi đưa vào FTS qua `fts_safe` (ký tự không phải chữ/số/khoảng trắng thành khoảng trắng); kho rỗng raise `EmptyIndexError` trước khi gọi embedder; `OllamaError` đi thẳng lên. `OllamaError` và `EmptyIndexError`: `str(error)` hiện cho người dùng, không chứa lệnh; lệnh sửa ở `error.hint`, chỉ CLI in (`Cách sửa: …`). `answer_question` trả `Answer(text, citations, cited, not_found)`: `citations` là tuple `(n, Chunk)` giữ đúng số `[n]` của model, bỏ số ngoài khoảng; `cited` = có trích dẫn hợp lệ hoặc `not_found`; câu trả lời chứa `NOT_FOUND` thì `text` chỉ còn đúng câu đó, `citations = ()`. Chat gửi `think: false`, `stream: false`, `num_ctx: 8192`, `temperature: 0`, `keep_alive: "10m"`.
 
 | File | Việc |
 |---|---|
@@ -85,13 +85,30 @@ Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu Lan
 | `ingestion/store.py` | Mở/tạo bảng LanceDB, thay chunk theo `source`, dựng FTS, `row_to_chunk`, `count_rows`, `list_sources` |
 | `retrieval/search.py` | `search` hybrid/vector, `fts_safe`, `EmptyIndexError`, `TOP_K` |
 | `generation/prompt.py` | `SYSTEM_PROMPT`, `NOT_FOUND`, `build_messages` (system + chunk đánh số `[n] (nhãn)` + câu hỏi cuối) |
-| `generation/citations.py` | `source_label` (file · trang · heading), `cited_numbers`, `cited_chunks` |
+| `generation/citations.py` | `source_label` (file · trang · heading), `cited_numbers`, `cited_chunks`, `excerpt` (đầu chunk trên một dòng; CLI và UI dùng) |
 | `generation/ollama_chat.py` | `OllamaChat.complete` gọi `/api/chat` |
 | `generation/answer.py` | `Answer`, `answer_question` (search → prompt → chat → trích dẫn) |
 | `generation/ask.py` | CLI hỏi một câu: câu trả lời, nguồn, cảnh báo thiếu trích dẫn, lỗi kèm `Cách sửa` |
 | `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL`, `CHAT_MODEL` (biến môi trường, mặc định `qwen3.5:9b-mlx`), `PROJECT_ROOT`, `DB_PATH` (tuyệt đối, `<dự án>/.lancedb`), `TABLE_NAME`, `EMBED_DIMENSIONS` |
 
 Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `httpx.MockTransport`), `tests/test_store.py` (LanceDB thật trong thư mục tạm), `tests/test_index.py` (converter, embedder giả; LanceDB thật), `tests/test_settings.py`, `tests/test_search.py` (embedder giả, LanceDB thật), `tests/test_citations.py`, `tests/test_prompt.py`, `tests/test_ollama_chat.py` (`httpx.MockTransport`), `tests/test_answer.py` và `tests/test_ask.py` (chat giả, LanceDB thật).
+
+## Giao diện chat (Streamlit)
+
+Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/đoạn, lịch sử hỏi đáp, nguồn trích dẫn, trạng thái không tìm thấy/thiếu trích dẫn, lỗi Ollama, trạng thái trống khi kho rỗng. Trạng thái: xong (MVP U1–U5 của UI map). Handoff: `docs/handoff/2026-12-14-chat-ui.md`.
+
+- Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_page(table, embedder, chat)` cho test.
+- Hợp đồng: `ui/app.py` chỉ nối (client Ollama và bảng dựng một lần bằng `st.cache_resource`, chung mọi session). Lịch sử là list `Exchange(question, answer, error, notice)` trong `st.session_state["history"]`, chỉ để hiển thị, không đưa vào prompt. `OllamaError` → `st.error(str(error))` (không hiện `hint`); `EmptyIndexError` lúc hỏi → `st.info`; lỗi khác → `st.error(UNEXPECTED_ERROR)` + traceback ra log. Kho rỗng lúc mở → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá. `chat_input(submit_mode="disable")`: không gửi câu mới khi câu trước chưa xong. `.streamlit/config.toml`: không gửi thống kê sử dụng, headless.
+
+| File | Việc |
+|---|---|
+| `ui/app.py` | Entry point: `cache_resource` cho client Ollama và bảng, gọi `render_page` |
+| `ui/chat_page.py` | `render_page`, `Exchange`, `ask` (bắt lỗi thành thứ hiển thị), vẽ câu trả lời, nguồn, thanh bên |
+| `.streamlit/config.toml` | Tắt gửi thống kê, chạy headless |
+
+Test: `tests/test_chat_page.py` (`streamlit.testing.v1.AppTest`, chat/embedder giả, LanceDB thật; không cần Ollama).
+
+E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, kho `.lancedb/` và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy".
 
 ## Dùng chung
 
@@ -111,5 +128,4 @@ Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `
 
 Thư mục mới chỉ có file init rỗng; vai trò theo `README.md`.
 
-- `api/`: FastAPI expose pipeline.
-- `ui/`: giao diện chat (Streamlit hoặc Chainlit, chưa chọn).
+- `api/`: FastAPI expose pipeline (ngoài MVP; UI gọi thẳng pipeline).

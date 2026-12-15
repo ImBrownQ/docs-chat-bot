@@ -1,0 +1,138 @@
+"""End-to-end: the real app in a real browser, with the real store and Ollama.
+
+Off by default (needs Ollama, an indexed store and Chromium). Run:
+    RUN_E2E=1 python -m unittest tests.test_e2e -v
+"""
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+import httpx
+
+from generation.prompt import NOT_FOUND
+from ingestion.settings import DB_PATH
+from ingestion.store import count_rows, list_sources, open_table
+from ui.chat_page import PLACEHOLDER
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:                     # the e2e extra is not installed
+    sync_playwright = None
+
+RUN_E2E = os.environ.get("RUN_E2E") == "1"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP = os.path.join(REPO_ROOT, "ui", "app.py")
+HEALTH_PATH = "/_stcore/health"
+SERVER_START_SECONDS = 60
+PAGE_LOAD_MS = 30_000
+ANSWER_MS = 120_000                     # cold model load + reading the prompt
+CITED_QUESTION = "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"
+CITED_SOURCE = "chinh_sach_lam_viec_linh_hoat_2026.pdf"
+OUT_OF_SCOPE_QUESTION = "Giá vé máy bay đi Đà Nẵng là bao nhiêu?"
+
+
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("localhost", 0))
+        return probe.getsockname()[1]
+
+
+def wait_until_healthy(server, url, log):
+    deadline = time.monotonic() + SERVER_START_SECONDS
+    while time.monotonic() < deadline:
+        if server.poll() is not None:
+            log.seek(0)
+            raise RuntimeError(f"Streamlit exited:\n{log.read()}")
+        try:
+            if httpx.get(url + HEALTH_PATH).status_code == 200:
+                return
+        except httpx.TransportError:
+            pass                        # not listening yet
+        time.sleep(0.5)
+    raise RuntimeError(f"Streamlit not healthy after {SERVER_START_SECONDS} s")
+
+
+@unittest.skipUnless(RUN_E2E and sync_playwright, "set RUN_E2E=1 and install the e2e extra")
+class ChatEndToEndTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        table = open_table(DB_PATH)
+        if count_rows(table) == 0:
+            raise RuntimeError("Empty store: run python -m ingestion.index first")
+        cls.source_count = len(list_sources(table))
+        cls.url = f"http://localhost:{free_port()}"
+        cls.log = tempfile.TemporaryFile(mode="w+")
+        command = [sys.executable, "-m", "streamlit", "run", APP,
+                   "--server.port", cls.url.rsplit(":", 1)[1], "--server.headless", "true"]
+        # Streamlit reads .streamlit/config.toml (no usage stats) from the working directory
+        cls.server = subprocess.Popen(command, cwd=REPO_ROOT, stdout=cls.log, stderr=subprocess.STDOUT)
+        cls.addClassCleanup(cls.stop_server)
+        wait_until_healthy(cls.server, cls.url, cls.log)
+        cls.playwright = sync_playwright().start()
+        cls.addClassCleanup(cls.playwright.stop)
+        cls.browser = cls.playwright.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    @classmethod
+    def stop_server(cls):
+        cls.server.terminate()          # only the server this test started
+        try:
+            cls.server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            cls.server.kill()
+        cls.log.close()
+
+    def setUp(self):
+        self.page = self.browser.new_page()     # a new page is a new Streamlit session
+        self.addCleanup(self.page.close)
+        self.page.goto(self.url)
+        expect(self.page.get_by_placeholder(PLACEHOLDER)).to_be_enabled(timeout=PAGE_LOAD_MS)
+
+    def ask(self, question):
+        box = self.page.get_by_placeholder(PLACEHOLDER)
+        box.fill(question)
+        box.press("Enter")
+
+    def assistant_messages(self):
+        return self.page.get_by_test_id("stChatMessage").filter(
+            has=self.page.get_by_test_id("stChatMessageAvatarAssistant"))
+
+    def wait_for_reply(self, reply):
+        """Sources or an alert (info, warning, error): stop waiting as soon as either shows."""
+        finished = reply.get_by_test_id("stExpander").or_(reply.get_by_test_id("stAlertContainer"))
+        expect(finished.first).to_be_visible(timeout=ANSWER_MS)
+
+    def test_sidebar_shows_the_store(self):
+        sidebar = self.page.get_by_test_id("stSidebar")
+        expect(sidebar.get_by_test_id("stMetricValue").first).to_have_text(str(self.source_count))
+
+    def test_question_is_answered_with_its_source(self):
+        self.ask(CITED_QUESTION)
+
+        reply = self.assistant_messages().first
+        self.wait_for_reply(reply)
+        expect(self.page.get_by_test_id("stAlertContentError")).to_have_count(0)
+        sources = reply.get_by_test_id("stExpander")
+        expect(sources).to_contain_text("Nguồn (")
+        sources.get_by_text("Nguồn (").click()
+        expect(sources).to_contain_text(CITED_SOURCE)
+        expect(self.page.get_by_test_id("stException")).to_have_count(0)
+
+    def test_second_question_keeps_the_first_and_says_not_found(self):
+        self.ask(CITED_QUESTION)
+        self.wait_for_reply(self.assistant_messages().first)
+        self.ask(OUT_OF_SCOPE_QUESTION)
+
+        expect(self.assistant_messages()).to_have_count(2)
+        second = self.assistant_messages().nth(1)
+        self.wait_for_reply(second)
+        expect(second.get_by_test_id("stAlertContentInfo")).to_have_text(NOT_FOUND)
+        expect(self.assistant_messages().first.get_by_test_id("stExpander")).to_be_visible()
+
+
+if __name__ == "__main__":
+    unittest.main()

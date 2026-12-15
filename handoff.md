@@ -12,4 +12,5 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | CLI nạp tài liệu (`python -m ingestion.index`) | Xong; đã merge vào `main` từ nhánh `feat/index-cli`, đã push | [docs/handoff/2026-12-09-index-cli.md](docs/handoff/2026-12-09-index-cli.md) |
 | Retrieval (hybrid vector + FTS, RRF) | Xong; đã merge vào `main` từ nhánh `feat/retrieval`, đã push | [docs/handoff/2026-12-11-retrieval.md](docs/handoff/2026-12-11-retrieval.md) |
 | Generation + CLI hỏi (`python -m generation.ask`), trích dẫn `[n]` | Xong; đã merge vào `main` từ nhánh `feat/generation`, đã push | [docs/handoff/2026-12-13-generation.md](docs/handoff/2026-12-13-generation.md) |
-| API, UI | Chưa bắt đầu (thư mục rỗng) | Không có |
+| Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
+| API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |

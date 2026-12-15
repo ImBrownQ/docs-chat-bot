@@ -1,4 +1,6 @@
 """Keep chunks and their vectors in a LanceDB table, with a full-text index on the text."""
+from datetime import timedelta
+
 import lancedb
 import pyarrow as pa
 from lancedb.index import FTS
@@ -7,6 +9,7 @@ from ingestion.models import Chunk
 from ingestion.settings import EMBED_DIMENSIONS, TABLE_NAME
 
 TEXT_COLUMN = "text"
+ALWAYS_CHECK_LATEST = timedelta(0)
 SOURCE_COLUMN = "source"
 
 
@@ -24,8 +27,12 @@ def chunk_schema(dimensions):
 
 
 def open_table(db_path, dimensions=EMBED_DIMENSIONS):
-    """Create the table on first use, open it afterwards."""
-    database = lancedb.connect(db_path)
+    """Create the table on first use, open it afterwards.
+
+    Every read checks for a newer table version, so a handle kept open (the UI) sees what
+    another handle or process (the indexing CLI) wrote; the default keeps the version it opened.
+    """
+    database = lancedb.connect(db_path, read_consistency_interval=ALWAYS_CHECK_LATEST)
     return database.create_table(TABLE_NAME, schema=chunk_schema(dimensions), exist_ok=True)
 
 
@@ -97,5 +104,7 @@ def count_rows(table):
 
 
 def list_sources(table):
-    sources = table.to_arrow().column(SOURCE_COLUMN).to_pylist()
+    # Only the source column is read; to_arrow() would also read every vector.
+    source_rows = table.search().select([SOURCE_COLUMN]).limit(None).to_arrow()
+    sources = source_rows.column(SOURCE_COLUMN).to_pylist()
     return sorted(set(sources))

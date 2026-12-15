@@ -2,7 +2,7 @@
 import sys
 
 from generation.answer import answer_question
-from generation.citations import source_label
+from generation.citations import excerpt, source_label
 from generation.ollama_chat import OllamaChat
 from ingestion.embedding import OllamaEmbedder
 from ingestion.ollama import OllamaError, ollama_client
@@ -20,11 +20,6 @@ EXCERPT_CHARS = 120
 EXCERPT_INDENT = "    "
 
 
-def excerpt(text):
-    one_line = " ".join(text.split())
-    return one_line[:EXCERPT_CHARS].strip()
-
-
 def print_answer(answer):
     print(answer.text)
     if answer.citations:
@@ -32,7 +27,7 @@ def print_answer(answer):
         print("Nguồn:")
     for number, chunk in answer.citations:
         print(f"[{number}] {source_label(chunk)}")
-        print(f"{EXCERPT_INDENT}{excerpt(chunk.text)}")
+        print(f"{EXCERPT_INDENT}{excerpt(chunk.text, EXCERPT_CHARS)}")
     if not answer.cited:
         print()
         print(NO_CITATION_WARNING)
