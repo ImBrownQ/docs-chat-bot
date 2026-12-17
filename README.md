@@ -56,6 +56,7 @@ Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào 
 python -m unittest discover -s tests              # unit + giao diện (AppTest), không cần Ollama
 python -m playwright install chromium             # một lần: tải Chromium (~100 MB); gói playwright đã có trong requirements.lock
 RUN_E2E=1 python -m unittest tests.test_e2e -v    # E2E: app thật trên Chromium; cần Ollama và kho đã nạp
+python -m eval.answers --limit 20                 # đo chất lượng trả lời (bỏ --limit: 231 câu, ~30 phút); cần Ollama và kho đã nạp
 ```
 
 ## Cài đặt

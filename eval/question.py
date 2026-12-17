@@ -1,6 +1,10 @@
 import json
 from dataclasses import asdict, dataclass
 
+DATA_DIRECTORY = "data"                             # question sources are relative to it
+GOLDEN_QUESTIONS = "eval/golden_questions.json"
+SAMPLE_QUESTIONS = "eval/sample_questions.json"
+
 
 @dataclass
 class Question:

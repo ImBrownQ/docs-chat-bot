@@ -64,6 +64,15 @@ class AnswerQuestionTest(unittest.TestCase):
 
         self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", chat.sent[0][1]["content"])
 
+    def test_answer_keeps_every_found_chunk(self):
+        answer = ask("Nhân viên làm tại nhà hai ngày [1].")
+
+        self.assertEqual(len(answer.chunks), 5)
+        self.assertEqual(answer.chunks[0].chunk_id, "data/a.pdf#0")
+
+    def test_not_found_keeps_found_chunks(self):
+        self.assertEqual(len(ask(NOT_FOUND).chunks), 5)
+
     def test_empty_index_propagates_without_calling_chat(self):
         chat = FixedChat("ok")
         table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)

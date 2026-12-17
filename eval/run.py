@@ -8,14 +8,11 @@ from eval.element_coverage import measure_coverage, parse_sources, units_of
 from eval.golden_builder import build_questions
 from eval.markdown_units import unit_stats
 from eval.parsers import LOCAL_PARSERS
-from eval.question import load_questions, save_questions
+from eval.question import DATA_DIRECTORY, GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, load_questions, save_questions
 from eval.report import coverage_table
 from eval.validation import find_unsupported
 
-DATA_DIRECTORY = "data"
 GOLDEN_FOLDER = "golden_enterprise"
-GOLDEN_QUESTIONS = "eval/golden_questions.json"
-SAMPLE_QUESTIONS = "eval/sample_questions.json"
 
 
 def build_golden():

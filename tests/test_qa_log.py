@@ -17,7 +17,8 @@ def read_lines(path):
 class AnswerRecordTest(unittest.TestCase):
     def test_answer_fields_and_citations_without_text(self):
         chunk = make_chunk(0, "Nhân viên làm việc tại nhà hai ngày mỗi tuần.")
-        answer = Answer(text="Hai ngày [1].", citations=((1, chunk),), cited=True, not_found=False)
+        answer = Answer(text="Hai ngày [1].", citations=((1, chunk),), cited=True, not_found=False,
+                        chunks=(chunk,))
 
         record = answer_record("Làm tại nhà mấy ngày?", "ui", answer=answer)
 

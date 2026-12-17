@@ -12,13 +12,14 @@ class Answer:
     citations: tuple    # (n, Chunk) pairs, n as the model wrote it
     cited: bool         # has a valid citation, or says not found; False means warn the user
     not_found: bool
+    chunks: tuple       # every chunk the search found, cited or not, best first
 
 
 def answer_question(question, table, embedder, chat):
-    chunks = search(question, table, embedder)
+    chunks = tuple(search(question, table, embedder))
     text = chat.complete(build_messages(question, chunks))
     if NOT_FOUND in text:
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
-        return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True)
+        return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks)
     citations = tuple(cited_chunks(text, chunks))
-    return Answer(text=text, citations=citations, cited=bool(citations), not_found=False)
+    return Answer(text=text, citations=citations, cited=bool(citations), not_found=False, chunks=chunks)

@@ -14,6 +14,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Generation + CLI hỏi (`python -m generation.ask`), trích dẫn `[n]` | Xong; đã merge vào `main` từ nhánh `feat/generation`, đã push | [docs/handoff/2026-12-13-generation.md](docs/handoff/2026-12-13-generation.md) |
 | Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
 | Log hỏi đáp `logs/qa.jsonl` (UI + CLI) và 👍/👎 trên UI (U9) | Xong; đã merge vào `main` từ nhánh `feat/qa-log`, đã push | [docs/handoff/2026-12-17-qa-log.md](docs/handoff/2026-12-17-qa-log.md) |
+| Eval chất lượng trả lời (`python -m eval.answers`) | Xong trên nhánh `feat/answer-eval`; chưa push, chưa merge | [docs/handoff/2026-12-17-answer-eval.md](docs/handoff/2026-12-17-answer-eval.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -40,7 +41,7 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 
 ## Việc tiếp theo (ưu tiên)
 
-1. Eval chất lượng trả lời trên `eval/golden_questions.json` (hiện chỉ đo retrieval hit rate); thêm câu hỏi thật và câu bị 👎 từ `logs/qa.jsonl`.
+1. Dùng `python -m eval.answers` để thử đổi prompt: 4/20 câu đọc tay trả lời "không tìm thấy" dù đã tìm ra đoạn đúng. Thêm `answer_evidence` cho câu bảng để số đo sát độ đúng hơn.
 2. U11 cảnh báo file nạp lỗi + bảng `files` + cache hash (làm cùng lúc).
 3. U6 xem đoạn nguồn đầy đủ; U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
 4. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.

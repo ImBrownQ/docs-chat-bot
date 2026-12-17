@@ -1,0 +1,92 @@
+[
+  {
+    "id": "oos-flight-price",
+    "question": "Giá vé máy bay đi Đà Nẵng là bao nhiêu?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-weather",
+    "question": "Thời tiết Hà Nội ngày mai thế nào?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-world-cup",
+    "question": "Đội nào vô địch World Cup 2022?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-pho-recipe",
+    "question": "Cách nấu phở bò như thế nào?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-australia-capital",
+    "question": "Thủ đô của Úc là thành phố nào?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-usd-rate",
+    "question": "Tỷ giá đô la Mỹ hôm nay là bao nhiêu?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-office-wifi",
+    "question": "Mật khẩu wifi của văn phòng là gì?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-share-price",
+    "question": "Giá cổ phiếu của công ty hôm nay là bao nhiêu?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-company-trip",
+    "question": "Công ty tổ chức du lịch nghỉ mát năm nay ở đâu?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  },
+  {
+    "id": "oos-install-python",
+    "question": "Làm sao cài đặt Python trên Windows?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  }
+]

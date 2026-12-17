@@ -31,7 +31,7 @@ Bộ câu hỏi kèm chuỗi bằng chứng; kiểm bằng chứng có trong tà
 | File | Việc |
 |---|---|
 | `eval/run.py` | CLI: sinh/đọc câu hỏi, kiểm bằng chứng, in độ phủ |
-| `eval/question.py` | `Question`, đọc/ghi file JSON câu hỏi |
+| `eval/question.py` | `Question`, đọc/ghi file JSON câu hỏi; `DATA_DIRECTORY`, `GOLDEN_QUESTIONS`, `SAMPLE_QUESTIONS` dùng chung |
 | `eval/golden_builder.py` | Sinh câu hỏi vàng từ manifest dataset |
 | `eval/validation.py` | Kiểm bằng chứng có trong text gốc của tài liệu |
 | `eval/reference_text.py` | Đọc text gốc DOCX/PPTX/XLSX/PDF độc lập với parser |
@@ -44,6 +44,22 @@ Bộ câu hỏi kèm chuỗi bằng chứng; kiểm bằng chứng có trong tà
 | `eval/sample_questions.json` | Câu hỏi viết tay cho 2 PDF mẫu |
 
 Test: `tests/test_golden_builder.py`, `tests/test_validation.py`, `tests/test_reference_text.py`, `tests/test_element_coverage.py`, `tests/test_parsers.py`, `tests/test_markdown_units.py`, `tests/test_text_match.py`.
+
+## Eval chất lượng trả lời
+
+Chạy pipeline thật (search → LLM) trên câu hỏi vàng + câu mẫu + câu ngoài tài liệu, chấm bằng so khớp chuỗi (không dùng LLM chấm). Trạng thái: chạy được. Handoff: `docs/handoff/2026-12-17-answer-eval.md`.
+
+- Điểm vào: `python -m eval.answers [--limit N] [--questions file.json ...]` (cần Ollama, kho đã nạp). Kết quả từng câu: `eval/reports/answers-<thời điểm>.jsonl` (gitignore); bảng tổng hợp in ra terminal.
+- Hợp đồng: `Answer.chunks` (`generation/answer.py`) giữ mọi chunk đã tìm, kể cả không được trích. Số đo từng câu (so khớp bỏ qua hoa/thường): `retrieved` (top-k chứa đủ bằng chứng), `answer_evidence` (tỉ lệ bằng chứng có trong câu trả lời), `answer_correct` (cột "đủ bằng chứng": câu trả lời lặp lại mọi chuỗi bằng chứng; câu `out_of_scope` thì là ra "không tìm thấy"), `cited_right_source` (trích `data/<source>`), `cited` (`None` khi "không tìm thấy"), `not_found`, `seconds`, `error`; số đo không áp dụng là `None`, không tính vào tỉ lệ. Giới hạn: bằng chứng viết cho chunk (có cả nhãn cột/trường), nên câu đúng mà diễn đạt khác vẫn bị tính "thiếu". Lỗi có `hint` (Ollama tắt, thiếu model, kho rỗng) dừng cả lần chạy; lỗi khác (timeout, Ollama 500) chỉ hỏng câu đó.
+
+| File | Việc |
+|---|---|
+| `eval/answers.py` | CLI: đọc câu hỏi, gọi `answer_question` từng câu, ghi JSONL, in bảng |
+| `eval/answer_metrics.py` | `measure`, `failed_row`, `evidence_share`, `OUT_OF_SCOPE` |
+| `eval/answer_summary.py` | Bảng theo nhóm (`requires`, `kind`) và bảng chéo tìm ra × đúng |
+| `eval/out_of_scope_questions.json` | 10 câu không có trong tài liệu (`kind: out_of_scope`, `evidence` rỗng) |
+
+Test: `tests/test_answer_metrics.py`, `tests/test_answer_summary.py`, `tests/test_answers.py` (chat/embedder giả, LanceDB thật).
 
 ## Eval so sánh parser
 
@@ -87,7 +103,7 @@ Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu Lan
 | `generation/prompt.py` | `SYSTEM_PROMPT`, `NOT_FOUND`, `build_messages` (system + chunk đánh số `[n] (nhãn)` + câu hỏi cuối) |
 | `generation/citations.py` | `source_label` (file · trang · heading), `cited_numbers`, `cited_chunks`, `excerpt` (đầu chunk trên một dòng; CLI và UI dùng) |
 | `generation/ollama_chat.py` | `OllamaChat.complete` gọi `/api/chat` |
-| `generation/answer.py` | `Answer`, `answer_question` (search → prompt → chat → trích dẫn) |
+| `generation/answer.py` | `Answer` (kèm `chunks`: mọi chunk đã tìm), `answer_question` (search → prompt → chat → trích dẫn) |
 | `generation/ask.py` | CLI hỏi một câu: câu trả lời, nguồn, cảnh báo thiếu trích dẫn, lỗi kèm `Cách sửa`; ghi log hỏi đáp (`channel` `cli`) |
 | `generation/qa_log.py` | Log hỏi đáp JSONL (chỉ ghi thêm): `answer_record` (câu hỏi, trả lời/lỗi, trích dẫn không kèm `text`, `id`), `rating_record` (`up`/`down`/`None`, cùng `id`), `append_record` (ghi lỗi thì log, không raise). UI và CLI dùng |
 | `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL`, `CHAT_MODEL` (biến môi trường, mặc định `qwen3.5:9b-mlx`), `PROJECT_ROOT`, `DB_PATH` (tuyệt đối, `<dự án>/.lancedb`), `TABLE_NAME`, `EMBED_DIMENSIONS`, `QA_LOG_PATH` (biến môi trường, mặc định `<dự án>/logs/qa.jsonl`, gitignore) |

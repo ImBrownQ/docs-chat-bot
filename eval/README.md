@@ -18,6 +18,7 @@ Bộ câu hỏi mẫu kèm bằng chứng, dùng để đo parser (và sau này 
 
 - `golden_questions.json`: sinh từ `data/golden_enterprise/manifest.json` (đừng sửa tay).
 - `sample_questions.json`: viết tay cho 2 PDF mẫu trong `data/`.
+- `out_of_scope_questions.json`: viết tay, câu không có trong tài liệu (`kind: out_of_scope`); đúng khi bot trả lời "không tìm thấy". Chỉ `eval.answers` dùng.
 
 Dataset không được commit; chép vào `data/` trước khi chạy.
 
@@ -29,6 +30,7 @@ python -m eval.run          # kiểm tra bằng chứng và đo parser của d�
 python -m eval.run build    # sinh lại golden_questions.json rồi đo
 python -m unittest discover -s tests
 python -m eval.compare /tmp/ket_qua.json    # so thêm MarkItDown, Docling (cần bench venv)
+python -m eval.answers --limit 20           # đo câu trả lời bằng pipeline thật (cần Ollama, kho đã nạp)
 ```
 
 MarkItDown và Docling chỉ dùng để so sánh, không phải dependency của dự án, nên cài ở venv riêng:
