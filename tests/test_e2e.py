@@ -59,6 +59,33 @@ def wait_until_healthy(server, url, log):
     raise RuntimeError(f"Streamlit not healthy after {SERVER_START_SECONDS} s")
 
 
+def stop_server(server, log):
+    server.terminate()          # only the server this test started
+    try:
+        server.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        server.kill()
+    log.close()
+
+
+def start_app(test_class, settings):
+    """Starts the app with these environment settings (QA_LOG_PATH, DB_PATH…) and a browser;
+    sets url and browser on the test class and registers their cleanup."""
+    test_class.url = f"http://localhost:{free_port()}"
+    log = tempfile.TemporaryFile(mode="w+")
+    environment = {**os.environ, **settings}
+    command = [sys.executable, "-m", "streamlit", "run", APP,
+               "--server.port", test_class.url.rsplit(":", 1)[1], "--server.headless", "true"]
+    # Streamlit reads .streamlit/config.toml (no usage stats) from the working directory
+    server = subprocess.Popen(command, cwd=REPO_ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT)
+    test_class.addClassCleanup(stop_server, server, log)
+    wait_until_healthy(server, test_class.url, log)
+    playwright = sync_playwright().start()
+    test_class.addClassCleanup(playwright.stop)
+    test_class.browser = playwright.chromium.launch()
+    test_class.addClassCleanup(test_class.browser.close)
+
+
 @unittest.skipUnless(RUN_E2E and sync_playwright, "set RUN_E2E=1 and install the e2e extra")
 class ChatEndToEndTest(unittest.TestCase):
     @classmethod
@@ -67,30 +94,8 @@ class ChatEndToEndTest(unittest.TestCase):
         if count_rows(table) == 0:
             raise RuntimeError("Empty store: run python -m ingestion.index first")
         cls.source_count = len(list_sources(table))
-        cls.url = f"http://localhost:{free_port()}"
-        cls.log = tempfile.TemporaryFile(mode="w+")
         cls.qa_log_path = Path(tempfile.mkdtemp()) / "qa.jsonl"     # keep test questions out of logs/
-        environment = {**os.environ, "QA_LOG_PATH": str(cls.qa_log_path)}
-        command = [sys.executable, "-m", "streamlit", "run", APP,
-                   "--server.port", cls.url.rsplit(":", 1)[1], "--server.headless", "true"]
-        # Streamlit reads .streamlit/config.toml (no usage stats) from the working directory
-        cls.server = subprocess.Popen(command, cwd=REPO_ROOT, env=environment,
-                                      stdout=cls.log, stderr=subprocess.STDOUT)
-        cls.addClassCleanup(cls.stop_server)
-        wait_until_healthy(cls.server, cls.url, cls.log)
-        cls.playwright = sync_playwright().start()
-        cls.addClassCleanup(cls.playwright.stop)
-        cls.browser = cls.playwright.chromium.launch()
-        cls.addClassCleanup(cls.browser.close)
-
-    @classmethod
-    def stop_server(cls):
-        cls.server.terminate()          # only the server this test started
-        try:
-            cls.server.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            cls.server.kill()
-        cls.log.close()
+        start_app(cls, {"QA_LOG_PATH": str(cls.qa_log_path)})
 
     def setUp(self):
         self.page = self.browser.new_page()     # a new page is a new Streamlit session

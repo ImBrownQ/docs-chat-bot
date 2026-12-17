@@ -7,6 +7,7 @@ after changing those."""
 import hashlib
 from importlib import metadata
 
+from ingestion.ollama import model_digest
 from ingestion.settings import EMBED_DIMENSIONS, EMBED_MODEL, PROJECT_ROOT
 
 INGESTION_FOLDER = PROJECT_ROOT / "ingestion"
@@ -48,3 +49,8 @@ def pipeline_key(embed_model_digest, files=None, versions=None, root=INGESTION_F
         digest.update(f"{package}=={versions[package]}".encode())
     digest.update(f"{EMBED_MODEL}@{embed_model_digest}/{EMBED_DIMENSIONS}".encode())
     return digest.hexdigest()
+
+
+def current_pipeline_key(client):
+    """Asks Ollama for the embedding model digest: raises OllamaError when it is down or the model is missing."""
+    return pipeline_key(model_digest(client, EMBED_MODEL))

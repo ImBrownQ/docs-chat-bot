@@ -15,10 +15,9 @@ from ingestion.documents.parser import SUPPORTED_SUFFIXES, parse_document
 from ingestion.embedding import OllamaEmbedder, OllamaError, ollama_client
 from ingestion.file_status import (NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status,
                                    open_files_table, save_status)
-from ingestion.fingerprint import content_hash, pipeline_key
+from ingestion.fingerprint import content_hash, current_pipeline_key
 from ingestion.models import ParseError
-from ingestion.ollama import model_digest
-from ingestion.settings import DB_PATH, EMBED_MODEL, PROJECT_ROOT
+from ingestion.settings import DB_PATH, PROJECT_ROOT
 from ingestion.store import has_source, open_table, replace_source
 
 DEFAULT_FOLDER = PROJECT_ROOT / "data"
@@ -184,7 +183,7 @@ def main(arguments):
     paths = find_documents(options.paths or [str(DEFAULT_FOLDER)])
     client = ollama_client()
     try:
-        key = pipeline_key(model_digest(client, EMBED_MODEL))
+        key = current_pipeline_key(client)
     except OllamaError as failure:
         print_ollama_error(failure)
         return EXIT_OLLAMA_DOWN

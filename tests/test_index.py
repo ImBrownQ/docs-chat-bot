@@ -22,13 +22,15 @@ DIMENSIONS = 4
 
 
 class FakeEmbedder:
-    def __init__(self, failure=None):
+    def __init__(self, failure=None, fail_on_call=1):
+        """With a failure, raises it from call number fail_on_call on."""
         self.calls = 0
         self.failure = failure
+        self.fail_on_call = fail_on_call
 
     def embed(self, texts):
         self.calls += 1
-        if self.failure:
+        if self.failure and self.calls >= self.fail_on_call:
             raise self.failure
         return [[0.1] * DIMENSIONS for _text in texts]
 

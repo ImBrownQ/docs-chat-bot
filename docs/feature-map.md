@@ -121,7 +121,7 @@ Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/
 
 | File | Việc |
 |---|---|
-| `ui/app.py` | Entry point: `cache_resource` cho client Ollama, bảng `chunks` và bảng `files`, gọi `render_page` |
+| `ui/app.py` | Entry point: `cache_resource` cho client Ollama, bảng `chunks` và bảng `files`, converter, khoá tải lên; `st.navigation` hai trang (chat, tải lên) |
 | `ui/file_warnings.py` | U11: `render_file_warnings`, `describe` (một dòng cho một file cần kiểm tra) |
 | `ui/chat_page.py` | `render_page`, `Exchange`, `ask` (bắt lỗi thành thứ hiển thị, ghi log), `render_rating`/`save_rating` (👍/👎), vẽ câu trả lời, nguồn (`show_full_source`: dialog đoạn đầy đủ), thanh bên |
 | `.streamlit/config.toml` | Tắt gửi thống kê, chạy headless |
@@ -129,6 +129,22 @@ Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/
 Test: `tests/test_chat_page.py` (`streamlit.testing.v1.AppTest`, chat/embedder giả, LanceDB thật; không cần Ollama), `tests/test_file_warnings.py`.
 
 E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, kho `.lancedb/` và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy", bấm 👍 ghi dòng `rating`, "Xem đầy đủ" mở dialog có tên file nguồn (app chạy với `QA_LOG_PATH` tạm, không ghi vào `logs/`).
+
+## Tải tài liệu lên (U7)
+
+Trang thứ hai của app: chọn file, bấm "Nạp vào kho", file được lưu vào `data/uploads/` rồi nạp như CLI (cùng cache hash, cùng bảng `files`). Trạng thái: xong. Handoff: `docs/handoff/2026-12-17-upload.md`.
+
+- Điểm vào: trang "Tải tài liệu lên" (`/upload_view`) trong `streamlit run ui/app.py`; `render_upload_page(table, files_table, client, embedder, converter, lock, folder)` cho test; `index_uploads(paths, converter, embedder, table, files_table, key, root)` cho code.
+- Hợp đồng: `safe_file_name` chỉ giữ phần tên cuối (bỏ thư mục, cả `\`), chuẩn hoá NFC, chỉ nhận đuôi trong `SUPPORTED_SUFFIXES`, cần có phần tên; sai → `UploadError`. File trùng tên bị ghi đè; cache hash quyết định có nạp lại không. `UploadResult(source, status, chunk_count, detail)`: `status` là trạng thái của bảng `files` hoặc `skipped`. Một khoá (`threading.Lock`, `cache_resource`) cho cả app: chỉ một lượt nạp chạy một lúc, lượt khác nhận `BUSY_MESSAGE` ngay. Hỏi đáp không bị khoá. `OllamaError` → `st.error`, không traceback. Converter Docling dựng ở lần mở trang tải lên đầu tiên; thiếu Tesseract → `st.error`. `DB_PATH` và `UPLOAD_FOLDER` đổi được bằng biến môi trường (E2E dùng kho tạm).
+
+| File | Việc |
+|---|---|
+| `ingestion/upload.py` | `safe_file_name`, `save_upload`, `index_uploads`, `UploadResult`, `UploadError` |
+| `ui/upload_page.py` | `render_upload_page`, `save_all`, `render_result`, `index_with_progress` |
+
+Test: `tests/test_upload.py` (tên an toàn, ghi đè, nạp/bỏ qua/lỗi đọc), `tests/test_upload_page.py` (AppTest: nút khoá khi chưa chọn file, nạp thành công, lỗi đọc, Ollama tắt, lỗi embed, đang có lượt khác).
+
+E2E: `tests/test_e2e_upload.py` (`RUN_E2E=1`): app thật trên kho tạm rỗng, tải một DOCX, hỏi về nó ở trang chat, nguồn đúng file.
 
 ## Dùng chung
 

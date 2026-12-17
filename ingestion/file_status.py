@@ -72,15 +72,21 @@ def status_source(status):
     return status.source
 
 
+def find_status(table, source):
+    rows = table.search().where(f"{SOURCE_COLUMN} = {sql_string(source)}").limit(1).to_list()
+    if not rows:
+        return None
+    return row_to_status(rows[0])
+
+
 def cached_status(table, source, content_hash, pipeline_key):
     """The saved status when this exact content was indexed by this exact pipeline; else None.
     An empty hash (the file could not be read) never matches."""
     if not content_hash:
         return None
-    rows = table.search().where(f"{SOURCE_COLUMN} = {sql_string(source)}").limit(1).to_list()
-    if not rows:
+    status = find_status(table, source)
+    if status is None:
         return None
-    status = row_to_status(rows[0])
     if status.status not in INDEXED_STATUSES:
         return None
     if (status.content_hash, status.pipeline_key) != (content_hash, pipeline_key):

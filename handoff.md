@@ -17,6 +17,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Eval chất lượng trả lời (`python -m eval.answers`) | Xong trên nhánh `feat/answer-eval`; chưa push, chưa merge | [docs/handoff/2026-12-17-answer-eval.md](docs/handoff/2026-12-17-answer-eval.md) |
 | Trạng thái nạp từng file (bảng `files`), cảnh báo trên UI (U11), bỏ qua file không đổi (`--force`) | Xong trên nhánh `feat/index-status`; chưa push, chưa merge | [docs/handoff/2026-12-17-index-status.md](docs/handoff/2026-12-17-index-status.md) |
 | Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong trên nhánh `feat/source-view`; chưa push, chưa merge | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
+| Tải tài liệu lên từ UI (U7) | Xong trên nhánh `feat/upload` (tách từ `feat/index-status`); chưa push, chưa merge | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -45,7 +46,7 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 
 1. Dùng `python -m eval.answers` để thử đổi prompt: 4/20 câu đọc tay trả lời "không tìm thấy" dù đã tìm ra đoạn đúng. Thêm `answer_evidence` cho câu bảng để số đo sát độ đúng hơn.
 2. Dọn hàng của file đã xoá (`--prune` hoặc UI chỉ hiện file còn trên đĩa).
-3. U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
+3. Khoá file giữa UI tải lên và CLI nạp; xoá tài liệu từ UI.
 4. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.
 
 ## Tài liệu chỉ có trên máy (gitignore)
