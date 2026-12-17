@@ -43,10 +43,12 @@ Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải 
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
-python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...)
+python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...); file không đổi được bỏ qua, --force để nạp lại hết
 python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"   # hỏi một câu ở terminal
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
+
+Kết quả nạp từng file lưu ở bảng `files` trong `.lancedb/`; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N file cần kiểm tra"). Kho tạo trước bản này chưa có bảng `files`: lần nạp đầu sẽ nạp lại mọi file. Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 

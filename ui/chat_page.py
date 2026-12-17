@@ -13,6 +13,7 @@ from ingestion.ollama import OllamaError
 from ingestion.settings import CHAT_MODEL
 from ingestion.store import count_rows, list_sources
 from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from ui.file_warnings import render_file_warnings
 
 TITLE = "Hỏi đáp tài liệu nội bộ"
 PLACEHOLDER = "Nhập câu hỏi…"
@@ -107,7 +108,7 @@ def render_exchange(exchange, log_path):
         render_rating(exchange, log_path)
 
 
-def render_sidebar(table, chunk_count):
+def render_sidebar(table, files_table, chunk_count):
     sources = list_sources(table)
     with st.sidebar:
         st.metric("Tài liệu", len(sources))
@@ -116,12 +117,13 @@ def render_sidebar(table, chunk_count):
         with st.expander("Danh sách tài liệu"):
             for source in sources:
                 st.caption(source)
+        render_file_warnings(files_table)
 
 
-def render_page(table, embedder, chat, log_path):
+def render_page(table, files_table, embedder, chat, log_path):
     st.title(TITLE)
     chunk_count = count_rows(table)      # read on every run: the indexing CLI may have added files
-    render_sidebar(table, chunk_count)
+    render_sidebar(table, files_table, chunk_count)
     if chunk_count == 0:
         st.info(EMPTY_INDEX_MESSAGE)
     history = st.session_state.setdefault(HISTORY_KEY, [])

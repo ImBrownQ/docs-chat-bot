@@ -5,11 +5,13 @@ from streamlit.testing.v1 import AppTest
 
 from generation.citations import source_label
 from generation.prompt import NOT_FOUND
+from ingestion.file_status import open_files_table, save_status
 from ingestion.ollama import OllamaError
 from ingestion.store import open_table
 from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
+from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
 from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table
 from ui.chat_page import NO_CITATION_WARNING, UNEXPECTED_ERROR
@@ -17,18 +19,20 @@ from ui.chat_page import NO_CITATION_WARNING, UNEXPECTED_ERROR
 QUESTION = "Làm tại nhà mấy ngày?"
 
 
-def page(table, embedder, chat, log_path):
+def page(table, files_table, embedder, chat, log_path):
     # AppTest runs this function's source as a script, so imports live inside it
     from ui.chat_page import render_page
-    render_page(table, embedder, chat, log_path)
+    render_page(table, files_table, embedder, chat, log_path)
 
 
-def open_page(chat, table=None, log_path=None):
+def open_page(chat, table=None, log_path=None, files_table=None):
     if table is None:           # an empty LanceDB table is falsy
         table = stored_table()
     if log_path is None:
         log_path = temporary_log_path()
-    return AppTest.from_function(page, args=(table, QuestionEmbedder(), chat, log_path)).run()
+    if files_table is None:
+        files_table = open_files_table(tempfile.mkdtemp())
+    return AppTest.from_function(page, args=(table, files_table, QuestionEmbedder(), chat, log_path)).run()
 
 
 def ask(app, question=QUESTION):
@@ -193,6 +197,23 @@ class StoreTest(unittest.TestCase):
 
         metrics = {metric.label: metric.value for metric in app.sidebar.metric}
         self.assertEqual(metrics, {"Tài liệu": "1", "Đoạn": "6"})
+
+    def test_no_file_to_check_shows_no_warning(self):
+        app = open_page(FixedChat(""))
+
+        self.assertEqual(len(app.sidebar.warning), 0)
+
+    def test_files_to_check_are_listed_in_the_sidebar(self):
+        files_table = open_files_table(tempfile.mkdtemp())
+        save_status(files_table, make_status(source="data/a.pdf", status="ok"))
+        save_status(files_table, make_status(source="data/b.pdf", status="no_text", reason="không có chữ"))
+
+        app = open_page(FixedChat(""), files_table=files_table)
+
+        self.assertEqual([warning.value for warning in app.sidebar.warning], ["1 file cần kiểm tra"])
+        listed = app.sidebar.expander[-1].markdown[0].value
+        self.assertIn("data/b.pdf", listed)
+        self.assertNotIn("data/a.pdf", listed)
 
     def test_empty_store_is_an_empty_state(self):
         app = open_page(FixedChat(""), table=empty_table())

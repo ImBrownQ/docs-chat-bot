@@ -32,8 +32,15 @@ def open_table(db_path, dimensions=EMBED_DIMENSIONS):
     Every read checks for a newer table version, so a handle kept open (the UI) sees what
     another handle or process (the indexing CLI) wrote; the default keeps the version it opened.
     """
-    database = lancedb.connect(db_path, read_consistency_interval=ALWAYS_CHECK_LATEST)
-    return database.create_table(TABLE_NAME, schema=chunk_schema(dimensions), exist_ok=True)
+    return connect(db_path).create_table(TABLE_NAME, schema=chunk_schema(dimensions), exist_ok=True)
+
+
+def connect(db_path):
+    return lancedb.connect(db_path, read_consistency_interval=ALWAYS_CHECK_LATEST)
+
+
+def has_source(table, source):
+    return table.count_rows(f"{SOURCE_COLUMN} = {sql_string(source)}") > 0
 
 
 def chunk_to_row(chunk, vector):

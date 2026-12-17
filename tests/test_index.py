@@ -4,11 +4,15 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import httpx
 
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 
 from ingestion.embedding import OllamaError
-from ingestion.index import find_documents, index_file, run, source_name
+from ingestion.file_status import load_statuses, open_files_table
+from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
 from ingestion.models import ParseError
 from ingestion.store import count_rows, list_sources, open_table
 from tests.test_document_parser import FakeConverter
@@ -63,21 +67,26 @@ class IndexTestCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()
         self.table = open_table(str(self.folder / "db"), dimensions=DIMENSIONS)
+        self.files_table = open_files_table(str(self.folder / "db"))
 
-    def docx(self, relative_path):
+    def docx(self, relative_path, text="x"):
         path = self.folder / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_tiny_docx(str(path), ["x"])
+        write_tiny_docx(str(path), [text])
         return str(path)
+
+    def statuses(self):
+        return {status.source: status for status in load_statuses(self.files_table)}
 
     def index(self, path, converter, embedder=None):
         embedder = embedder or FakeEmbedder()
         return index_file(path, converter, embedder, self.table, root=self.folder)
 
-    def run_quietly(self, paths, converter, embedder):
+    def run_quietly(self, paths, converter, embedder, key="k1", force=False):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            exit_code = run(paths, converter, embedder, self.table, root=self.folder)
+            exit_code = run(paths, converter, embedder, self.table, self.files_table, key,
+                            force=force, root=self.folder)
         return exit_code, output.getvalue()
 
 
@@ -190,6 +199,154 @@ class TestRun(IndexTestCase):
         exit_code, output = self.run_quietly([self.docx("a.docx")], CountingConverter(two_section_document()), embedder)
         self.assertEqual(exit_code, 1)
         self.assertNotIn("Cách sửa", output)
+
+
+class TestStatusOf(unittest.TestCase):
+    def test_chunks_without_warnings_is_ok(self):
+        self.assertEqual(status_of(IndexResult("a.docx", 2, ())), "ok")
+
+    def test_chunks_with_warnings_is_warning(self):
+        self.assertEqual(status_of(IndexResult("a.docx", 2, ("trang 2 mờ",))), "warning")
+
+    def test_no_chunks_is_no_text(self):
+        self.assertEqual(status_of(IndexResult("a.docx", 0, ("no text was extracted",))), "no_text")
+
+
+class TestFileStatusRecorded(IndexTestCase):
+    def test_indexed_file_is_recorded_with_its_fingerprint(self):
+        self.run_quietly([self.docx("a.docx")], FakeConverter(two_section_document()), FakeEmbedder())
+
+        status = self.statuses()["a.docx"]
+        self.assertEqual((status.status, status.chunk_count, status.in_store), ("ok", 2, True))
+        self.assertEqual(status.pipeline_key, "k1")
+        self.assertEqual(len(status.content_hash), 64)
+
+    def test_parse_error_of_a_new_file_is_recorded_not_in_store(self):
+        converter = CountingConverter(failures={"a.docx": ParseError("hỏng")})     # the parser adds the name
+
+        self.run_quietly([self.docx("a.docx")], converter, FakeEmbedder())
+
+        status = self.statuses()["a.docx"]
+        self.assertEqual((status.status, status.reason, status.in_store), ("parse_error", "a.docx: hỏng", False))
+        self.assertEqual((status.content_hash, status.pipeline_key), ("", ""))
+
+    def test_file_without_text_keeps_old_rows_and_says_so(self):
+        path = self.docx("a.docx")
+        self.run_quietly([path], FakeConverter(two_section_document()), FakeEmbedder())
+
+        self.run_quietly([path], FakeConverter(empty_document()), FakeEmbedder(), force=True)
+
+        status = self.statuses()["a.docx"]
+        self.assertEqual((status.status, status.in_store), ("no_text", True))
+        self.assertIn("no text was extracted", " ".join(status.warnings))
+
+    def test_missing_file_is_recorded_as_parse_error(self):
+        self.run_quietly([str(self.folder / "khong_co.docx")], FakeConverter(two_section_document()),
+                         FakeEmbedder())
+
+        self.assertEqual(self.statuses()["khong_co.docx"].status, "parse_error")
+
+
+class TestCache(IndexTestCase):
+    def test_unchanged_file_is_skipped(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        embedder = FakeEmbedder()
+        self.run_quietly([path], converter, embedder)
+
+        exit_code, output = self.run_quietly([path], converter, embedder)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(converter.converted, ["a.docx"])
+        self.assertEqual(embedder.calls, 1)
+        self.assertIn("= a.docx: không đổi, bỏ qua", output)
+        self.assertIn("skipped: 1", output)
+        self.assertEqual(count_rows(self.table), 2)
+
+    def test_changed_content_is_indexed_again(self):
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([self.docx("a.docx", text="một")], converter, FakeEmbedder())
+
+        self.run_quietly([self.docx("a.docx", text="hai")], converter, FakeEmbedder())
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+
+    def test_changed_pipeline_is_indexed_again(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([path], converter, FakeEmbedder(), key="k1")
+
+        self.run_quietly([path], converter, FakeEmbedder(), key="k2")
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+
+    def test_failed_file_is_tried_again(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document(), failures={"a.docx": ParseError("a.docx: hỏng")})
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+
+    def test_force_indexes_unchanged_files(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.run_quietly([path], converter, FakeEmbedder(), force=True)
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+
+    def test_file_whose_chunks_are_gone_is_indexed_again(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([path], converter, FakeEmbedder())
+        self.table.delete("source = 'a.docx'")          # e.g. a --force run died between delete and add
+
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+        self.assertEqual(count_rows(self.table), 2)
+
+    def test_chunks_stored_without_a_status_row_are_indexed_again(self):
+        path = self.docx("a.docx")
+        self.index(path, FakeConverter(two_section_document()))     # as if the run died before the status
+        converter = CountingConverter(two_section_document())
+
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.assertEqual(converter.converted, ["a.docx"])
+
+
+def refuse_connection(request):
+    raise httpx.ConnectError("refused")
+
+
+class TestMain(unittest.TestCase):
+    def test_force_and_paths_are_parsed(self):
+        options = parse_arguments(["--force", "a.pdf", "b"])
+
+        self.assertTrue(options.force)
+        self.assertEqual(options.paths, ["a.pdf", "b"])
+
+    def test_no_arguments_means_no_force_and_the_default_folder(self):
+        options = parse_arguments([])
+
+        self.assertFalse(options.force)
+        self.assertEqual(options.paths, [])
+
+    def test_ollama_down_stops_before_building_the_converter(self):
+        down = httpx.Client(base_url="http://ollama.test", transport=httpx.MockTransport(refuse_connection))
+        output = io.StringIO()
+        with mock.patch("ingestion.index.ollama_client", return_value=down), \
+                mock.patch("ingestion.index.build_converter") as build_converter, \
+                contextlib.redirect_stdout(output):
+            exit_code = main([str(Path(tempfile.mkdtemp()))])
+
+        self.assertEqual(exit_code, 1)
+        build_converter.assert_not_called()
+        self.assertIn("Cách sửa: ollama serve", output.getvalue())
 
 
 if __name__ == "__main__":

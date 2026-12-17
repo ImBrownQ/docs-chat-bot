@@ -18,15 +18,42 @@ def ollama_client(url=OLLAMA_URL, timeout=300):
     return httpx.Client(base_url=url, timeout=timeout)
 
 
+TAGS_PATH = "/api/tags"
+LATEST_TAG = ":latest"
+
+
+def connection_error():
+    return OllamaError("Không kết nối được Ollama.", hint="ollama serve")
+
+
+def missing_model_error(model):
+    return OllamaError(f"Chưa có model {model}.", hint=f"ollama pull {model}")
+
+
 def post_json(client, path, body):
     """POST to Ollama and return the JSON answer; every failure becomes an OllamaError."""
     model = body["model"]
     try:
         response = client.post(path, json=body)
     except httpx.ConnectError as error:
-        raise OllamaError("Không kết nối được Ollama.", hint="ollama serve") from error
+        raise connection_error() from error
     if response.status_code == NOT_FOUND:
-        raise OllamaError(f"Chưa có model {model}.", hint=f"ollama pull {model}")
+        raise missing_model_error(model)
     if response.is_error:
         raise OllamaError(f"Ollama báo lỗi {response.status_code}: {response.text}")
     return response.json()
+
+
+def model_digest(client, model):
+    """The digest of the pulled model: it changes when `ollama pull` brings a new version."""
+    try:
+        response = client.get(TAGS_PATH)
+    except httpx.ConnectError as error:
+        raise connection_error() from error
+    if response.is_error:
+        raise OllamaError(f"Ollama báo lỗi {response.status_code}: {response.text}")
+    wanted_names = {model, model + LATEST_TAG}
+    for listed in response.json()["models"]:
+        if listed["name"] in wanted_names:
+            return listed["digest"]
+    raise missing_model_error(model)

@@ -1,0 +1,50 @@
+"""Fingerprints that tell whether a file must be indexed again: its content, and the pipeline that indexed it.
+
+The pipeline key is derived at run time, not bumped by hand, so it cannot be forgotten: it changes with
+the parsing/chunking/embedding code (constants included), the Docling versions and the embedding model.
+It misses Tesseract, its language data and the model weights in the Hugging Face cache: use --force
+after changing those."""
+import hashlib
+from importlib import metadata
+
+from ingestion.settings import EMBED_DIMENSIONS, EMBED_MODEL, PROJECT_ROOT
+
+INGESTION_FOLDER = PROJECT_ROOT / "ingestion"
+PIPELINE_MODULES = ("chunking.py", "embedding.py", "models.py", "text_cleaning.py")
+PIPELINE_PACKAGES = ("docling", "docling-core", "docling-parse", "docling-ibm-models", "pypdfium2")
+HASH_NAME = "sha256"
+
+
+def content_hash(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, HASH_NAME).hexdigest()
+
+
+def pipeline_files():
+    """Every parser module, so a new one is covered without editing this list."""
+    files = sorted((INGESTION_FOLDER / "documents").glob("*.py"))
+    for name in PIPELINE_MODULES:
+        files.append(INGESTION_FOLDER / name)
+    return files
+
+
+def package_versions():
+    versions = {}
+    for package in PIPELINE_PACKAGES:
+        versions[package] = metadata.version(package)
+    return versions
+
+
+def pipeline_key(embed_model_digest, files=None, versions=None, root=INGESTION_FOLDER):
+    if files is None:
+        files = pipeline_files()
+    if versions is None:
+        versions = package_versions()
+    digest = hashlib.new(HASH_NAME)
+    for path in files:
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(path.read_bytes())
+    for package in sorted(versions):
+        digest.update(f"{package}=={versions[package]}".encode())
+    digest.update(f"{EMBED_MODEL}@{embed_model_digest}/{EMBED_DIMENSIONS}".encode())
+    return digest.hexdigest()

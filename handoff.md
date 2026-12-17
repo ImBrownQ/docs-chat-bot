@@ -15,6 +15,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
 | Log hỏi đáp `logs/qa.jsonl` (UI + CLI) và 👍/👎 trên UI (U9) | Xong; đã merge vào `main` từ nhánh `feat/qa-log`, đã push | [docs/handoff/2026-12-17-qa-log.md](docs/handoff/2026-12-17-qa-log.md) |
 | Eval chất lượng trả lời (`python -m eval.answers`) | Xong trên nhánh `feat/answer-eval`; chưa push, chưa merge | [docs/handoff/2026-12-17-answer-eval.md](docs/handoff/2026-12-17-answer-eval.md) |
+| Trạng thái nạp từng file (bảng `files`), cảnh báo trên UI (U11), bỏ qua file không đổi (`--force`) | Xong trên nhánh `feat/index-status`; chưa push, chưa merge | [docs/handoff/2026-12-17-index-status.md](docs/handoff/2026-12-17-index-status.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -32,7 +33,7 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 | Chunking | Mảnh vụn biểu đồ OCR gộp vào chunk; câu dẫn tách khỏi bảng; đoạn dài hơn `max_chars` không bị cắt | `2026-12-05-chunking.md` |
 | Ollama | `httpx.TimeoutException` (timeout 300 s) không đổi thành `OllamaError`: CLI ra traceback, UI ra "Có lỗi khi trả lời"; không thử lại lô embed lỗi | `ingestion/ollama.py`, `2026-12-07-embedding.md` |
 | Kho LanceDB | Không dọn phiên bản cũ (`optimize`); `delete` + `add` không nguyên tử; không lưu tên model embedding trong bảng (đổi model phải xoá `.lancedb/`) | `2026-12-07-vector-store.md` |
-| Nạp (CLI) | File đã xoá khỏi đĩa vẫn còn chunk; file ra 0 chunk giữ hàng cũ (cố ý); kết quả nạp chỉ in terminal; không cache hash | `2026-12-09-index-cli.md` |
+| Nạp (CLI) | File đã xoá khỏi đĩa vẫn còn chunk; file ra 0 chunk giữ hàng cũ (cố ý); hàng `files` của file đã xoá nằm lại mãi | `2026-12-09-index-cli.md`, `2026-12-17-index-status.md` |
 | Tìm kiếm | FTS khớp đúng dấu (câu không dấu chỉ còn vector); câu cần OCR: hybrid đạt 7/23; không trả điểm số | `2026-12-11-retrieval.md` |
 | Trả lời | Trích dẫn chỉ kiểm số `[n]` có tồn tại, không kiểm nội dung đúng; model đôi khi quên `[n]` (1/11); không kiểm tràn `num_ctx`; `answer_question("")` lỗi LanceDB (CLI và UI đã chặn câu rỗng) | `2026-12-13-generation.md` |
 | Giao diện | Một Ollama cho mọi người (hai người cùng hỏi chờ gấp đôi); F5 mất lịch sử; log hỏi đáp không khoá file khi nhiều phiên cùng ghi, không xoay vòng; phải `streamlit run` từ thư mục dự án mới đọc `.streamlit/config.toml` (không gửi thống kê) | `2026-12-14-chat-ui.md`, `2026-12-17-qa-log.md` |
@@ -42,7 +43,7 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 ## Việc tiếp theo (ưu tiên)
 
 1. Dùng `python -m eval.answers` để thử đổi prompt: 4/20 câu đọc tay trả lời "không tìm thấy" dù đã tìm ra đoạn đúng. Thêm `answer_evidence` cho câu bảng để số đo sát độ đúng hơn.
-2. U11 cảnh báo file nạp lỗi + bảng `files` + cache hash (làm cùng lúc).
+2. Dọn hàng của file đã xoá (`--prune` hoặc UI chỉ hiện file còn trên đĩa).
 3. U6 xem đoạn nguồn đầy đủ; U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
 4. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.
 
