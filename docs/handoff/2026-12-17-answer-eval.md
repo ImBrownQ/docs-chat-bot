@@ -16,7 +16,7 @@ Lệnh `python -m eval.answers` chạy cả pipeline thật (search → LLM) tr�
 ## Git
 
 - Nhánh `feat/answer-eval`, tách từ `main` tại `750a22e`.
-- Một commit `feat(eval): measure answer quality with the real pipeline`. Chưa push, chưa merge (người dùng chọn: commit mỗi plan vào nhánh riêng, không push).
+- Một commit `feat(eval): measure answer quality with the real pipeline`. Đã rebase lên `main`, merge fast-forward và push (17/12/2026).
 
 ## Cách chạy
 

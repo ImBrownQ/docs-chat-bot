@@ -19,7 +19,7 @@ Mỗi lần nạp, kết quả của từng file (thành công, có cảnh báo,
 ## Git
 
 - Nhánh `feat/index-status`, tách từ `main` tại `750a22e`. Không chứa plan eval (nhánh `feat/answer-eval` riêng).
-- Một commit `feat(ingestion): record indexing status per file and skip unchanged files`. Chưa push, chưa merge.
+- Một commit `feat(ingestion): record indexing status per file and skip unchanged files`. Đã rebase lên `main`, merge fast-forward và push (17/12/2026).
 - Làm trong git worktree ở thư mục scratchpad; worktree đã gỡ sau khi commit.
 
 ## Cách chạy

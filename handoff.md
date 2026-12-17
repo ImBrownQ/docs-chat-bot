@@ -14,10 +14,10 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Generation + CLI hỏi (`python -m generation.ask`), trích dẫn `[n]` | Xong; đã merge vào `main` từ nhánh `feat/generation`, đã push | [docs/handoff/2026-12-13-generation.md](docs/handoff/2026-12-13-generation.md) |
 | Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
 | Log hỏi đáp `logs/qa.jsonl` (UI + CLI) và 👍/👎 trên UI (U9) | Xong; đã merge vào `main` từ nhánh `feat/qa-log`, đã push | [docs/handoff/2026-12-17-qa-log.md](docs/handoff/2026-12-17-qa-log.md) |
-| Eval chất lượng trả lời (`python -m eval.answers`) | Xong trên nhánh `feat/answer-eval`; chưa push, chưa merge | [docs/handoff/2026-12-17-answer-eval.md](docs/handoff/2026-12-17-answer-eval.md) |
-| Trạng thái nạp từng file (bảng `files`), cảnh báo trên UI (U11), bỏ qua file không đổi (`--force`) | Xong trên nhánh `feat/index-status`; chưa push, chưa merge | [docs/handoff/2026-12-17-index-status.md](docs/handoff/2026-12-17-index-status.md) |
-| Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong trên nhánh `feat/source-view`; chưa push, chưa merge | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
-| Tải tài liệu lên từ UI (U7) | Xong trên nhánh `feat/upload` (tách từ `feat/index-status`); chưa push, chưa merge | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
+| Eval chất lượng trả lời (`python -m eval.answers`) | Xong; đã merge vào `main` từ nhánh `feat/answer-eval`, đã push | [docs/handoff/2026-12-17-answer-eval.md](docs/handoff/2026-12-17-answer-eval.md) |
+| Trạng thái nạp từng file (bảng `files`), cảnh báo trên UI (U11), bỏ qua file không đổi (`--force`) | Xong; đã merge vào `main` từ nhánh `feat/index-status`, đã push | [docs/handoff/2026-12-17-index-status.md](docs/handoff/2026-12-17-index-status.md) |
+| Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong; đã merge vào `main` từ nhánh `feat/source-view`, đã push | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
+| Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)

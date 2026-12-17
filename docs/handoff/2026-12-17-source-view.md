@@ -12,7 +12,7 @@ Mỗi nguồn trích dẫn trong expander "Nguồn (n)" có thêm nút "Xem đ�
 ## Git
 
 - Nhánh `feat/source-view`, tách từ `main` tại `750a22e`.
-- Một commit `feat(ui): show the full source chunk in a dialog`. Chưa push, chưa merge.
+- Một commit `feat(ui): show the full source chunk in a dialog`. Đã rebase lên `main`, merge fast-forward và push (17/12/2026).
 - Làm trong git worktree ở thư mục scratchpad; worktree đã gỡ sau khi commit.
 
 ## Cách chạy
