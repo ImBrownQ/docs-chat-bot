@@ -1,3 +1,4 @@
+import dataclasses
 import tempfile
 import unittest
 
@@ -7,14 +8,14 @@ from generation.citations import source_label
 from generation.prompt import NOT_FOUND
 from ingestion.file_status import open_files_table, save_status
 from ingestion.ollama import OllamaError
-from ingestion.store import open_table
+from ingestion.store import open_table, replace_source
 from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
-from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table
-from ui.chat_page import NO_CITATION_WARNING, UNEXPECTED_ERROR
+from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table, vector_at_rank
+from ui.chat_page import FULL_TEXT_BUTTON, NO_CITATION_WARNING, UNEXPECTED_ERROR
 
 QUESTION = "Làm tại nhà mấy ngày?"
 
@@ -140,6 +141,59 @@ class FailureTest(unittest.TestCase):
         reply = assistant_messages(app)[0]
         self.assertEqual([info.value for info in reply.info], [EMPTY_INDEX_MESSAGE])
         self.assertEqual(len(app.error), 0)
+
+
+LONG_TEXT = "Điều khoản dài. " * 40 + "CÂU CUỐI CỦA ĐOẠN."
+
+
+def long_chunk_table():
+    table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+    replace_source(table, [make_chunk(0, LONG_TEXT)], [vector_at_rank(0)])
+    return table
+
+
+def full_text_buttons(app):
+    return [button for button in app.button if button.label == FULL_TEXT_BUTTON]
+
+
+class FullSourceTest(unittest.TestCase):
+    def test_excerpt_is_cut_and_the_button_shows_the_whole_chunk(self):
+        app = ask(open_page(FixedChat("Có điều khoản [1]."), table=long_chunk_table()))
+        self.assertNotIn("CÂU CUỐI CỦA ĐOẠN.", assistant_messages(app)[0].expander[0].caption[0].value)
+
+        full_text_buttons(app)[0].click().run()
+
+        shown = [element.value for element in app.text]     # plain text: "$" or "~" in prose stay as typed
+        self.assertIn(LONG_TEXT, shown)
+
+    def test_table_chunk_is_shown_as_markdown(self):
+        table_text = "| Mục | Giá |\n|---|---|\n| Phí | 100$ |"
+        table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        chunk = dataclasses.replace(make_chunk(0, table_text), element_kinds=("table",))
+        replace_source(table, [chunk], [vector_at_rank(0)])
+        app = ask(open_page(FixedChat("Phí 100$ [1]."), table=table))
+
+        full_text_buttons(app)[0].click().run()
+
+        self.assertIn(table_text, [element.value for element in app.markdown])
+
+    def test_dialog_does_not_reopen_on_the_next_run(self):
+        app = ask(open_page(FixedChat("Có điều khoản [1]."), table=long_chunk_table()))
+        full_text_buttons(app)[0].click().run()
+
+        app.run()
+
+        self.assertNotIn(LONG_TEXT, [element.value for element in app.markdown])
+        self.assertNotIn(LONG_TEXT, [element.value for element in app.text])
+
+    def test_each_source_of_each_answer_has_its_own_button(self):
+        app = open_page(FixedChat("Có điều khoản [1]."), table=long_chunk_table())
+        ask(app, "câu 1")
+        ask(app, "câu 2")
+
+        keys = {button.key for button in full_text_buttons(app)}
+        self.assertEqual(len(keys), 2)
+        self.assertEqual(app.exception, [])
 
 
 class LogTest(unittest.TestCase):

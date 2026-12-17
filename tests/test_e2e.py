@@ -18,7 +18,7 @@ from generation.prompt import NOT_FOUND
 from ingestion.settings import DB_PATH
 from ingestion.store import count_rows, list_sources, open_table
 from tests.test_qa_log import read_lines
-from ui.chat_page import PLACEHOLDER
+from ui.chat_page import FULL_TEXT_BUTTON, PLACEHOLDER
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -126,6 +126,20 @@ class ChatEndToEndTest(unittest.TestCase):
         expect(sources).to_contain_text("Nguồn (")
         sources.get_by_text("Nguồn (").click()
         expect(sources).to_contain_text(CITED_SOURCE)
+        expect(self.page.get_by_test_id("stException")).to_have_count(0)
+
+    def test_full_source_opens_in_a_dialog(self):
+        self.ask(CITED_QUESTION)
+        reply = self.assistant_messages().first
+        self.wait_for_reply(reply)
+        sources = reply.get_by_test_id("stExpander")
+        sources.get_by_text("Nguồn (").click()
+
+        sources.get_by_role("button", name=FULL_TEXT_BUTTON).first.click()
+
+        dialog = self.page.get_by_test_id("stDialog")
+        expect(dialog).to_be_visible()
+        expect(dialog).to_contain_text(CITED_SOURCE)
         expect(self.page.get_by_test_id("stException")).to_have_count(0)
 
     def test_second_question_keeps_the_first_and_says_not_found(self):

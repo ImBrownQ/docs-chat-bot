@@ -21,6 +21,9 @@ SPINNER_TEXT = "Đang tìm và trả lời…"
 NO_CITATION_WARNING = "Câu trả lời không có trích dẫn, hãy kiểm tra lại với tài liệu gốc."
 UNEXPECTED_ERROR = "Có lỗi khi trả lời. Xem terminal."
 EXCERPT_CHARS = 300
+FULL_TEXT_BUTTON = "Xem đầy đủ"
+FULL_TEXT_TITLE = "Đoạn nguồn"
+TABLE_KIND = "table"
 HISTORY_KEY = "history"
 LOG_CHANNEL = "ui"
 RATING_KEY_PREFIX = "rating-"
@@ -73,20 +76,32 @@ def render_rating(exchange, log_path):
                 on_change=save_rating, args=(exchange.record_id, log_path))
 
 
-def render_sources(citations):
+@st.dialog(FULL_TEXT_TITLE, width="large")
+def show_full_source(number, chunk):
+    st.caption(f"[{number}] {source_label(chunk)}")
+    if TABLE_KIND in chunk.element_kinds:
+        st.markdown(chunk.text)      # a table chunk is markdown
+        return
+    st.text(chunk.text)              # prose as typed: markdown would turn "$...$" into LaTeX, "~" into strikethrough
+
+
+def render_sources(citations, record_id):
     with st.expander(f"Nguồn ({len(citations)})"):
         for number, chunk in citations:
             st.markdown(f"**[{number}] {source_label(chunk)}**")
             st.caption(excerpt(chunk.text, EXCERPT_CHARS))
+            # numbers are unique within an answer, record ids across answers
+            if st.button(FULL_TEXT_BUTTON, key=f"full-{record_id}-{number}"):
+                show_full_source(number, chunk)
 
 
-def render_answer(answer):
+def render_answer(answer, record_id):
     if answer.not_found:
         st.info(answer.text)
         return
     st.markdown(answer.text)
     if answer.citations:
-        render_sources(answer.citations)
+        render_sources(answer.citations, record_id)
     if not answer.cited:
         st.warning(NO_CITATION_WARNING)
 
@@ -97,7 +112,7 @@ def render_reply(exchange):
     elif exchange.notice:
         st.info(exchange.notice)
     else:
-        render_answer(exchange.answer)
+        render_answer(exchange.answer, exchange.record_id)
 
 
 def render_exchange(exchange, log_path):
@@ -139,6 +154,8 @@ def render_page(table, files_table, embedder, chat, log_path):
     with st.chat_message("assistant"):
         with st.spinner(SPINNER_TEXT):
             exchange = ask(question, table, embedder, chat, log_path)
+            # before any other st call: a click during the answer (a source, a rating) reruns the script
+            # at the next st call, and the answer must already be in the history to be drawn again
+            history.append(exchange)
         render_reply(exchange)
         render_rating(exchange, log_path)
-    history.append(exchange)
