@@ -52,6 +52,8 @@ Kết quả nạp từng file lưu ở bảng `files` trong `.lancedb/`; file đ
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 
+Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) bọc hybrid search của LanceDB. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
+
 ## Test
 
 ```bash

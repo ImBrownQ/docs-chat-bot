@@ -3,12 +3,13 @@ import sys
 
 from generation.answer import answer_question
 from generation.citations import excerpt, source_label
-from generation.ollama_chat import OllamaChat
+from generation.ollama_chat import build_chat
 from generation.qa_log import answer_record, append_record
-from ingestion.embedding import OllamaEmbedder
-from ingestion.ollama import OllamaError, ollama_client
+from ingestion.embedding import build_embedder
+from ingestion.ollama import OllamaError
 from ingestion.settings import DB_PATH, QA_LOG_PATH
 from ingestion.store import open_table
+from retrieval.retriever import ChunkRetriever
 from retrieval.search import EmptyIndexError
 
 EXIT_OK = 0
@@ -35,10 +36,10 @@ def print_answer(answer):
         print(NO_CITATION_WARNING)
 
 
-def run(question, table, embedder, chat, log_path):
+def run(question, retriever, chat, log_path):
     """Returns the exit code."""
     try:
-        answer = answer_question(question, table, embedder, chat)
+        answer = answer_question(question, retriever, chat)
     except (EmptyIndexError, OllamaError) as failure:
         append_record(answer_record(question, LOG_CHANNEL, error=str(failure)), log_path)
         print(failure)
@@ -55,8 +56,8 @@ def main(arguments):
     if not question:
         print(USAGE)
         return EXIT_USAGE
-    client = ollama_client()
-    return run(question, open_table(DB_PATH), OllamaEmbedder(client), OllamaChat(client), QA_LOG_PATH)
+    retriever = ChunkRetriever(table=open_table(DB_PATH), embedder=build_embedder())
+    return run(question, retriever, build_chat(), QA_LOG_PATH)
 
 
 if __name__ == "__main__":

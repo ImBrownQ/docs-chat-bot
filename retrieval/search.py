@@ -1,6 +1,7 @@
 """Find the chunks for a question: vector search, or vector and full-text search merged by RRF."""
 from lancedb.rerankers import RRFReranker
 
+from ingestion.ollama import ollama_errors
 from ingestion.store import TEXT_COLUMN, count_rows, row_to_chunk
 
 TOP_K = 5
@@ -38,7 +39,8 @@ def search(question, table, embedder, top_k=TOP_K, mode=HYBRID):
     # LanceDB returns [] on an empty table, so the check is explicit, and done before calling Ollama.
     if count_rows(table) == 0:
         raise EmptyIndexError()
-    vector = embedder.embed([question])[0]
+    with ollama_errors(embedder.model):
+        vector = embedder.embed_query(question)
     if mode == VECTOR:
         query = table.search(vector, vector_column_name=VECTOR_COLUMN)
     else:

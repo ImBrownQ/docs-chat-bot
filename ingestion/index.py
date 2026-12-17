@@ -12,11 +12,12 @@ from pathlib import Path
 from ingestion.chunking import chunk_document, embedding_text
 from ingestion.documents.converter import build_converter
 from ingestion.documents.parser import SUPPORTED_SUFFIXES, parse_document
-from ingestion.embedding import OllamaEmbedder, OllamaError, ollama_client
+from ingestion.embedding import build_embedder, embed_in_batches
 from ingestion.file_status import (NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status,
                                    open_files_table, save_status)
 from ingestion.fingerprint import content_hash, current_pipeline_key
 from ingestion.models import ParseError
+from ingestion.ollama import OllamaError, ollama_client
 from ingestion.settings import DB_PATH, PROJECT_ROOT
 from ingestion.store import has_source, open_table, replace_source
 
@@ -75,7 +76,7 @@ def index_file(path, converter, embedder, table, root=PROJECT_ROOT):
     chunks = chunk_document(document)
     if chunks:
         texts = [embedding_text(chunk) for chunk in chunks]
-        vectors = embedder.embed(texts)
+        vectors = embed_in_batches(embedder, texts)
         replace_source(table, chunks, vectors)
     return IndexResult(source, len(chunks), tuple(document.warnings))
 
@@ -188,7 +189,7 @@ def main(arguments):
         print_ollama_error(failure)
         return EXIT_OLLAMA_DOWN
     converter = build_converter()
-    return run(paths, converter, OllamaEmbedder(client), open_table(DB_PATH), open_files_table(DB_PATH), key,
+    return run(paths, converter, build_embedder(), open_table(DB_PATH), open_files_table(DB_PATH), key,
                force=options.force)
 
 

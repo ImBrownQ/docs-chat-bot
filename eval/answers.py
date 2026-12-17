@@ -12,12 +12,13 @@ from eval.answer_metrics import failed_row, measure
 from eval.answer_summary import summary_lines
 from eval.question import GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, load_questions
 from generation.answer import answer_question
-from generation.ollama_chat import OllamaChat
+from generation.ollama_chat import build_chat
 from generation.qa_log import append_record
-from ingestion.embedding import OllamaEmbedder
-from ingestion.ollama import OllamaError, ollama_client
+from ingestion.embedding import build_embedder
+from ingestion.ollama import OllamaError
 from ingestion.settings import CHAT_MODEL, DB_PATH, EMBED_MODEL, PROJECT_ROOT
 from ingestion.store import count_rows, open_table
+from retrieval.retriever import ChunkRetriever
 from retrieval.search import TOP_K, EmptyIndexError
 
 OUT_OF_SCOPE_QUESTIONS = "eval/out_of_scope_questions.json"
@@ -31,12 +32,12 @@ MARKS = {True: "✓", False: "✗", None: "!"}
 logger = logging.getLogger(__name__)
 
 
-def answer_one(question, table, embedder, chat):
+def answer_one(question, retriever, chat):
     """An error with a fix (Ollama down, missing model, empty store) would fail every question: it stops
     the run. Anything else (a timeout, an Ollama 500) fails this question only."""
     started = time.monotonic()
     try:
-        answer = answer_question(question.question, table, embedder, chat)
+        answer = answer_question(question.question, retriever, chat)
     except (OllamaError, EmptyIndexError) as failure:
         if failure.hint:
             raise
@@ -48,10 +49,10 @@ def answer_one(question, table, embedder, chat):
     return measure(question, answer, time.monotonic() - started)
 
 
-def answer_all(questions, table, embedder, chat, report_path):
+def answer_all(questions, retriever, chat, report_path):
     rows = []
     for position, question in enumerate(questions, 1):
-        row = answer_one(question, table, embedder, chat)
+        row = answer_one(question, retriever, chat)
         append_record(row, report_path)
         rows.append(row)
         mark = MARKS[row["answer_correct"]]
@@ -74,12 +75,12 @@ def print_settings(table, question_count, report_path):
     print(f"Kết quả từng câu: {report_path}")
 
 
-def run(question_paths, limit, table, embedder, chat, report_path):
+def run(question_paths, limit, table, retriever, chat, report_path):
     """Returns the exit code."""
     questions = load_all(question_paths, limit)
     print_settings(table, len(questions), report_path)
     try:
-        rows = answer_all(questions, table, embedder, chat, report_path)
+        rows = answer_all(questions, retriever, chat, report_path)
     except (OllamaError, EmptyIndexError) as failure:
         print(failure)
         if failure.hint:
@@ -107,9 +108,9 @@ def main(arguments):
     options = parse_arguments(arguments)
     question_paths = options.questions or list(DEFAULT_QUESTION_FILES)
     report_path = report_path_at(datetime.now())
-    client = ollama_client()
-    return run(question_paths, options.limit, open_table(DB_PATH), OllamaEmbedder(client),
-               OllamaChat(client), report_path)
+    table = open_table(DB_PATH)
+    retriever = ChunkRetriever(table=table, embedder=build_embedder())
+    return run(question_paths, options.limit, table, retriever, build_chat(), report_path)
 
 
 if __name__ == "__main__":

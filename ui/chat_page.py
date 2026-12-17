@@ -1,6 +1,6 @@
 """The chat page: store info in the sidebar, the chat history, one answer per question.
 
-Takes the table, embedder and chat as parameters, so tests run it with fakes (AppTest)."""
+Takes the table, retriever and chat as parameters, so tests run it with fakes (AppTest)."""
 import logging
 from dataclasses import dataclass
 
@@ -44,10 +44,10 @@ class Exchange:
     notice: str = ""
 
 
-def answer_or_failure(question, table, embedder, chat):
+def answer_or_failure(question, retriever, chat):
     """Returns (answer, error, notice): one of them is set."""
     try:
-        return answer_question(question, table, embedder, chat), "", ""
+        return answer_question(question, retriever, chat), "", ""
     except EmptyIndexError as empty:
         return None, "", str(empty)          # store emptied after the page opened
     except OllamaError as failure:
@@ -57,8 +57,8 @@ def answer_or_failure(question, table, embedder, chat):
         return None, UNEXPECTED_ERROR, ""
 
 
-def ask(question, table, embedder, chat, log_path):
-    answer, error, notice = answer_or_failure(question, table, embedder, chat)
+def ask(question, retriever, chat, log_path):
+    answer, error, notice = answer_or_failure(question, retriever, chat)
     record = answer_record(question, LOG_CHANNEL, answer=answer, error=error or notice)
     append_record(record, log_path)
     return Exchange(question, record["id"], answer=answer, error=error, notice=notice)
@@ -135,7 +135,7 @@ def render_sidebar(table, files_table, chunk_count):
         render_file_warnings(files_table)
 
 
-def render_page(table, files_table, embedder, chat, log_path):
+def render_page(table, files_table, retriever, chat, log_path):
     st.title(TITLE)
     chunk_count = count_rows(table)      # read on every run: the indexing CLI may have added files
     render_sidebar(table, files_table, chunk_count)
@@ -153,7 +153,7 @@ def render_page(table, files_table, embedder, chat, log_path):
         st.markdown(question)
     with st.chat_message("assistant"):
         with st.spinner(SPINNER_TEXT):
-            exchange = ask(question, table, embedder, chat, log_path)
+            exchange = ask(question, retriever, chat, log_path)
             # before any other st call: a click during the answer (a source, a rating) reruns the script
             # at the next st call, and the answer must already be in the history to be drawn again
             history.append(exchange)

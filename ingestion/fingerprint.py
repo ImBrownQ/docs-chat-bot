@@ -1,7 +1,8 @@
 """Fingerprints that tell whether a file must be indexed again: its content, and the pipeline that indexed it.
 
 The pipeline key is derived at run time, not bumped by hand, so it cannot be forgotten: it changes with
-the parsing/chunking/embedding code (constants included), the Docling versions and the embedding model.
+the parsing/chunking/embedding code (constants included), the Docling, langchain-ollama and ollama versions and
+the embedding model.
 It misses Tesseract, its language data and the model weights in the Hugging Face cache: use --force
 after changing those."""
 import hashlib
@@ -12,7 +13,8 @@ from ingestion.settings import EMBED_DIMENSIONS, EMBED_MODEL, PROJECT_ROOT
 
 INGESTION_FOLDER = PROJECT_ROOT / "ingestion"
 PIPELINE_MODULES = ("chunking.py", "embedding.py", "models.py", "text_cleaning.py")
-PIPELINE_PACKAGES = ("docling", "docling-core", "docling-parse", "docling-ibm-models", "pypdfium2")
+PIPELINE_PACKAGES = ("docling", "docling-core", "docling-parse", "docling-ibm-models", "pypdfium2",
+                     "langchain-ollama", "ollama")     # they pass the parameters and build the /api/embed body
 HASH_NAME = "sha256"
 
 

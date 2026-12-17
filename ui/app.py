@@ -1,19 +1,20 @@
 """Streamlit entry point: streamlit run ui/app.py
 
-Wiring only: build the Ollama client, the tables, the converter and the upload lock once for every
+Wiring only: build the Ollama client, the embedder, the chat model, the tables, the converter and the upload lock once for every
 session, then route to the chat page or the upload page."""
 import threading
 
 import streamlit as st
 
-from generation.ollama_chat import OllamaChat
+from generation.ollama_chat import build_chat
 from ingestion.documents.converter import build_converter
-from ingestion.embedding import OllamaEmbedder
+from ingestion.embedding import build_embedder
 from ingestion.file_status import open_files_table
 from ingestion.models import ParseError
 from ingestion.ollama import ollama_client
 from ingestion.settings import DB_PATH, QA_LOG_PATH, UPLOAD_FOLDER
 from ingestion.store import open_table
+from retrieval.retriever import ChunkRetriever
 from ui.chat_page import render_page
 from ui.upload_page import TITLE as UPLOAD_TITLE
 from ui.upload_page import render_upload_page
@@ -24,6 +25,16 @@ CHAT_TITLE = "Hỏi đáp"
 @st.cache_resource
 def shared_client():
     return ollama_client()
+
+
+@st.cache_resource
+def shared_embedder():
+    return build_embedder()
+
+
+@st.cache_resource
+def shared_chat():
+    return build_chat()
 
 
 @st.cache_resource
@@ -48,8 +59,9 @@ def shared_upload_lock():
 
 
 def chat_view():
-    client = shared_client()
-    render_page(shared_table(), shared_files_table(), OllamaEmbedder(client), OllamaChat(client), QA_LOG_PATH)
+    table = shared_table()
+    retriever = ChunkRetriever(table=table, embedder=shared_embedder())
+    render_page(table, shared_files_table(), retriever, shared_chat(), QA_LOG_PATH)
 
 
 def upload_view():
@@ -59,7 +71,7 @@ def upload_view():
         st.error(str(failure))
         return
     client = shared_client()
-    render_upload_page(shared_table(), shared_files_table(), client, OllamaEmbedder(client), converter,
+    render_upload_page(shared_table(), shared_files_table(), client, shared_embedder(), converter,
                        shared_upload_lock(), UPLOAD_FOLDER)
 
 

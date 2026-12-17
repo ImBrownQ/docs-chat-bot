@@ -4,6 +4,8 @@ import unittest
 
 from streamlit.testing.v1 import AppTest
 
+from langchain_core.messages import AIMessage
+
 from generation.citations import source_label
 from generation.prompt import NOT_FOUND
 from ingestion.file_status import open_files_table, save_status
@@ -14,16 +16,17 @@ from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
-from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table, vector_at_rank
+from tests.test_retriever import retriever_for
+from tests.test_search import DIMENSIONS, make_chunk, stored_table, vector_at_rank
 from ui.chat_page import FULL_TEXT_BUTTON, NO_CITATION_WARNING, UNEXPECTED_ERROR
 
 QUESTION = "Làm tại nhà mấy ngày?"
 
 
-def page(table, files_table, embedder, chat, log_path):
+def page(table, files_table, retriever, chat, log_path):
     # AppTest runs this function's source as a script, so imports live inside it
     from ui.chat_page import render_page
-    render_page(table, files_table, embedder, chat, log_path)
+    render_page(table, files_table, retriever, chat, log_path)
 
 
 def open_page(chat, table=None, log_path=None, files_table=None):
@@ -33,7 +36,7 @@ def open_page(chat, table=None, log_path=None, files_table=None):
         log_path = temporary_log_path()
     if files_table is None:
         files_table = open_files_table(tempfile.mkdtemp())
-    return AppTest.from_function(page, args=(table, files_table, QuestionEmbedder(), chat, log_path)).run()
+    return AppTest.from_function(page, args=(table, files_table, retriever_for(table), chat, log_path)).run()
 
 
 def ask(app, question=QUESTION):
@@ -53,14 +56,16 @@ def assistant_messages(app):
 
 class AnswerThenFail:
     """Answers the first question; Ollama is down for the next one."""
+    model = "fake-chat"
+
     def __init__(self):
         self.calls = 0
 
-    def complete(self, messages):
+    def invoke(self, messages):
         self.calls += 1
         if self.calls > 1:
             raise OllamaError("Không kết nối được Ollama.")
-        return "Hai ngày [1]."
+        return AIMessage(content="Hai ngày [1].")
 
 
 class AnswerTest(unittest.TestCase):

@@ -69,6 +69,9 @@ class TestPackageVersions(unittest.TestCase):
         self.assertTrue({"docling", "docling-core", "docling-parse", "docling-ibm-models", "pypdfium2"}
                         <= set(package_versions()))
 
+    def test_the_libraries_that_build_the_embed_request_are_in_the_key(self):
+        self.assertTrue({"langchain-ollama", "ollama"} <= set(package_versions()))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@ import tempfile
 import unittest
 
 from ingestion.models import Chunk
+from ingestion.ollama import OllamaError
 from ingestion.store import open_table, replace_source
 from retrieval.search import EmptyIndexError, fts_safe, search
 
@@ -20,12 +21,19 @@ KEYWORD_INDEX = 2
 
 class QuestionEmbedder:
     """Every question gets the same vector; chunk vectors are set when the chunks are stored."""
+    model = "fake-embed"
+
     def __init__(self):
         self.calls = 0
 
-    def embed(self, texts):
+    def embed_query(self, text):
         self.calls += 1
-        return [QUESTION_VECTOR for _text in texts]
+        return QUESTION_VECTOR
+
+
+def refuse_connection(text):
+    """What the ollama library raises when the server is down."""
+    raise ConnectionError("Failed to connect to Ollama.")
 
 
 def make_chunk(index, text):
@@ -105,6 +113,15 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(str(caught.exception), "Chưa có tài liệu nào để hỏi.")
         self.assertEqual(caught.exception.hint, "python -m ingestion.index")
         self.assertEqual(embedder.calls, 0)
+
+    def test_ollama_down_while_embedding_the_question_raises_ollama_error(self):
+        embedder = QuestionEmbedder()
+        embedder.embed_query = refuse_connection
+
+        with self.assertRaises(OllamaError) as caught:
+            search("câu hỏi", stored_table(), embedder)
+
+        self.assertEqual(caught.exception.hint, "ollama serve")
 
     def test_unknown_mode_is_rejected(self):
         with self.assertRaises(ValueError):

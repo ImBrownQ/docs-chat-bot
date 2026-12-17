@@ -1,23 +1,26 @@
-"""Turn texts into vectors with an embedding model served by Ollama."""
-from ingestion.ollama import OllamaError, ollama_client, post_json  # noqa: F401  (indexing imports them from here)
-from ingestion.settings import EMBED_MODEL
+"""Turn texts into vectors with an embedding model served by Ollama, through LangChain's OllamaEmbeddings."""
+from langchain_ollama import OllamaEmbeddings
+
+from ingestion.ollama import REQUEST_TIMEOUT, ollama_errors
+from ingestion.settings import EMBED_MODEL, OLLAMA_URL
 
 EMBED_BATCH_SIZE = 32
-EMBED_PATH = "/api/embed"
 
 
-class OllamaEmbedder:
-    def __init__(self, client, model=EMBED_MODEL):
-        self.client = client
-        self.model = model
+def build_embedder(url=OLLAMA_URL, transport=None):
+    """transport is for tests: a fake httpx transport instead of the network."""
+    return OllamaEmbeddings(
+        model=EMBED_MODEL,
+        base_url=url,
+        client_kwargs={"timeout": REQUEST_TIMEOUT, "transport": transport},
+    )
 
-    def embed(self, texts):
-        vectors = []
+
+def embed_in_batches(embedder, texts):
+    """embed_documents sends every text in one request; a long document is sent in batches instead."""
+    vectors = []
+    with ollama_errors(embedder.model):
         for start in range(0, len(texts), EMBED_BATCH_SIZE):
             batch = texts[start:start + EMBED_BATCH_SIZE]
-            vectors.extend(self.embed_batch(batch))
-        return vectors
-
-    def embed_batch(self, texts):
-        body = {"model": self.model, "input": texts}
-        return post_json(self.client, EMBED_PATH, body)["embeddings"]
+            vectors.extend(embedder.embed_documents(batch))
+    return vectors

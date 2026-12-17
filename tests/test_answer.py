@@ -1,26 +1,37 @@
 import tempfile
 import unittest
 
+from langchain_core.messages import AIMessage
+
 from generation.answer import answer_question
 from generation.prompt import NOT_FOUND
+from ingestion.ollama import OllamaError
 from ingestion.store import open_table
 from retrieval.search import EmptyIndexError
-from tests.test_search import DIMENSIONS, QuestionEmbedder, stored_table
+from tests.test_retriever import retriever_for
+from tests.test_search import DIMENSIONS, stored_table
 
 
 class FixedChat:
     """Answers every question with the same text and keeps the messages it was sent."""
+    model = "fake-chat"
+
     def __init__(self, text):
         self.text = text
         self.sent = []
 
-    def complete(self, messages):
+    def invoke(self, messages):
         self.sent.append(messages)
-        return self.text
+        return AIMessage(content=self.text)
+
+
+def refuse_connection(messages):
+    """What the ollama library raises when the server is down."""
+    raise ConnectionError("Failed to connect to Ollama.")
 
 
 def ask(text):
-    return answer_question("Hỏi gì?", stored_table(), QuestionEmbedder(), FixedChat(text))
+    return answer_question("Hỏi gì?", retriever_for(stored_table()), FixedChat(text))
 
 
 class AnswerQuestionTest(unittest.TestCase):
@@ -60,7 +71,7 @@ class AnswerQuestionTest(unittest.TestCase):
     def test_chat_receives_the_found_chunks(self):
         chat = FixedChat("ok [1]")
 
-        answer_question("Hỏi gì?", stored_table(), QuestionEmbedder(), chat)
+        answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
         self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", chat.sent[0][1]["content"])
 
@@ -78,9 +89,18 @@ class AnswerQuestionTest(unittest.TestCase):
         table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
 
         with self.assertRaises(EmptyIndexError):
-            answer_question("Hỏi gì?", table, QuestionEmbedder(), chat)
+            answer_question("Hỏi gì?", retriever_for(table), chat)
 
         self.assertEqual(chat.sent, [])
+
+    def test_ollama_down_while_answering_raises_ollama_error(self):
+        chat = FixedChat("ok")
+        chat.invoke = refuse_connection
+
+        with self.assertRaises(OllamaError) as caught:
+            answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
+
+        self.assertEqual(caught.exception.hint, "ollama serve")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import httpx
 
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 
-from ingestion.embedding import OllamaError
+from ingestion.ollama import OllamaError
 from ingestion.file_status import load_statuses, open_files_table
 from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
 from ingestion.models import ParseError
@@ -22,13 +22,16 @@ DIMENSIONS = 4
 
 
 class FakeEmbedder:
+    """The part of LangChain's Embeddings interface indexing uses."""
+    model = "fake-embed"
+
     def __init__(self, failure=None, fail_on_call=1):
         """With a failure, raises it from call number fail_on_call on."""
         self.calls = 0
         self.failure = failure
         self.fail_on_call = fail_on_call
 
-    def embed(self, texts):
+    def embed_documents(self, texts):
         self.calls += 1
         if self.failure and self.calls >= self.fail_on_call:
             raise self.failure

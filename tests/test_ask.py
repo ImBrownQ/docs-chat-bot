@@ -10,14 +10,17 @@ from ingestion.ollama import OllamaError
 from ingestion.store import open_table, replace_source
 from tests.test_answer import FixedChat
 from tests.test_qa_log import read_lines
-from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table, vector_at_rank
+from tests.test_retriever import retriever_for
+from tests.test_search import DIMENSIONS, make_chunk, stored_table, vector_at_rank
 
 
 class FailingChat:
+    model = "fake-chat"
+
     def __init__(self, error):
         self.error = error
 
-    def complete(self, messages):
+    def invoke(self, messages):
         raise self.error
 
 
@@ -32,7 +35,7 @@ def run_quietly(chat, table=None, log_path=None):
         log_path = temporary_log_path()
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
-        exit_code = run("Hỏi gì?", table, QuestionEmbedder(), chat, log_path)
+        exit_code = run("Hỏi gì?", retriever_for(table), chat, log_path)
     return exit_code, output.getvalue()
 
 

@@ -1,5 +1,8 @@
 """Talk to the local Ollama server; shared by embedding (indexing) and chat (answering)."""
+from contextlib import contextmanager
+
 import httpx
+import ollama
 
 from ingestion.settings import OLLAMA_URL
 
@@ -13,8 +16,10 @@ class OllamaError(Exception):
         self.hint = hint
 
 
-def ollama_client(url=OLLAMA_URL, timeout=300):
-    """The first call loads the model into memory, so allow it time."""
+REQUEST_TIMEOUT = 300       # seconds; the first call loads the model into memory, so allow it time
+
+
+def ollama_client(url=OLLAMA_URL, timeout=REQUEST_TIMEOUT):
     return httpx.Client(base_url=url, timeout=timeout)
 
 
@@ -30,18 +35,17 @@ def missing_model_error(model):
     return OllamaError(f"Chưa có model {model}.", hint=f"ollama pull {model}")
 
 
-def post_json(client, path, body):
-    """POST to Ollama and return the JSON answer; every failure becomes an OllamaError."""
-    model = body["model"]
+@contextmanager
+def ollama_errors(model):
+    """Turn the errors of the ollama library (under LangChain's ChatOllama and OllamaEmbeddings) into OllamaError."""
     try:
-        response = client.post(path, json=body)
-    except httpx.ConnectError as error:
+        yield
+    except ConnectionError as error:       # the library raises the built-in one when the server is down
         raise connection_error() from error
-    if response.status_code == NOT_FOUND:
-        raise missing_model_error(model)
-    if response.is_error:
-        raise OllamaError(f"Ollama báo lỗi {response.status_code}: {response.text}")
-    return response.json()
+    except ollama.ResponseError as error:
+        if error.status_code == NOT_FOUND:
+            raise missing_model_error(model) from error
+        raise OllamaError(f"Ollama báo lỗi {error.status_code}: {error.error}") from error
 
 
 def model_digest(client, model):

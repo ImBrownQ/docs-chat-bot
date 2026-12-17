@@ -5,6 +5,8 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
+from langchain_core.messages import AIMessage
+
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
@@ -12,7 +14,8 @@ from ingestion.store import open_table
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
 from tests.test_qa_log import read_lines
-from tests.test_search import DIMENSIONS, QuestionEmbedder, stored_table
+from tests.test_retriever import retriever_for
+from tests.test_search import DIMENSIONS, stored_table
 
 
 def make_question(identifier):
@@ -22,14 +25,20 @@ def make_question(identifier):
 
 class FailOnSecond:
     """Times out on the second question only."""
+    model = "fake-chat"
+
     def __init__(self):
         self.calls = 0
 
-    def complete(self, messages):
+    def invoke(self, messages):
         self.calls += 1
         if self.calls == 2:
             raise TimeoutError("read timed out")
-        return "Hai ngày [1]."
+        return AIMessage(content="Hai ngày [1].")
+
+
+def store_and_retriever(table):
+    return table, retriever_for(table)
 
 
 def quietly(function, *arguments):
@@ -48,7 +57,7 @@ class AnswerAllTest(unittest.TestCase):
         report_path = temporary_path("answers.jsonl")
         questions = [make_question("q1"), make_question("q2")]
 
-        rows, output = quietly(answer_all, questions, stored_table(), QuestionEmbedder(),
+        rows, output = quietly(answer_all, questions, retriever_for(stored_table()),
                                FixedChat("Hai ngày [1]."), report_path)
 
         self.assertEqual([row["id"] for row in read_lines(report_path)], ["q1", "q2"])
@@ -61,7 +70,7 @@ class AnswerAllTest(unittest.TestCase):
         questions = [make_question("q1"), make_question("q2"), make_question("q3")]
 
         with self.assertLogs("eval.answers", level="ERROR"):
-            rows, _output = quietly(answer_all, questions, stored_table(), QuestionEmbedder(),
+            rows, _output = quietly(answer_all, questions, retriever_for(stored_table()),
                                     FailOnSecond(), report_path)
 
         self.assertEqual([row["error"] for row in rows], ["", "read timed out", ""])
@@ -70,7 +79,7 @@ class AnswerAllTest(unittest.TestCase):
         failure = OllamaError("Ollama báo lỗi 500: model runner crashed")
 
         with self.assertLogs("eval.answers", level="ERROR"):
-            rows, _output = quietly(answer_all, [make_question("q1")], stored_table(), QuestionEmbedder(),
+            rows, _output = quietly(answer_all, [make_question("q1")], retriever_for(stored_table()),
                                     FailingChat(failure), temporary_path("answers.jsonl"))
 
         self.assertEqual(rows[0]["error"], "Ollama báo lỗi 500: model runner crashed")
@@ -79,7 +88,7 @@ class AnswerAllTest(unittest.TestCase):
         failure = OllamaError("Không kết nối được Ollama.", hint="ollama serve")
 
         with self.assertRaises(OllamaError):
-            quietly(answer_all, [make_question("q1")], stored_table(), QuestionEmbedder(),
+            quietly(answer_all, [make_question("q1")], retriever_for(stored_table()),
                     FailingChat(failure), temporary_path("answers.jsonl"))
 
 
@@ -94,7 +103,7 @@ class RunTest(unittest.TestCase):
         second_file = self.save([make_question("b1")])
         report_path = temporary_path("answers.jsonl")
 
-        exit_code, output = quietly(run, [first_file, second_file], 2, stored_table(), QuestionEmbedder(),
+        exit_code, output = quietly(run, [first_file, second_file], 2, *store_and_retriever(stored_table()),
                                     FixedChat("Hai ngày [1]."), report_path)
 
         self.assertEqual(exit_code, EXIT_OK)
@@ -106,7 +115,7 @@ class RunTest(unittest.TestCase):
         failure = OllamaError("Không kết nối được Ollama.", hint="ollama serve")
         questions_file = self.save([make_question("a1")])
 
-        exit_code, output = quietly(run, [questions_file], None, stored_table(), QuestionEmbedder(),
+        exit_code, output = quietly(run, [questions_file], None, *store_and_retriever(stored_table()),
                                     FailingChat(failure), temporary_path("answers.jsonl"))
 
         self.assertEqual(exit_code, EXIT_FAILED)
@@ -116,7 +125,7 @@ class RunTest(unittest.TestCase):
         questions_file = self.save([make_question("a1")])
         empty_table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
 
-        exit_code, output = quietly(run, [questions_file], None, empty_table, QuestionEmbedder(),
+        exit_code, output = quietly(run, [questions_file], None, *store_and_retriever(empty_table),
                                     FixedChat("x"), temporary_path("answers.jsonl"))
 
         self.assertEqual(exit_code, EXIT_FAILED)

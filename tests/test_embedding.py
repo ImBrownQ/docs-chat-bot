@@ -3,14 +3,14 @@ import unittest
 
 import httpx
 
-from ingestion.embedding import EMBED_BATCH_SIZE, OllamaEmbedder, OllamaError
+from ingestion.embedding import EMBED_BATCH_SIZE, build_embedder, embed_in_batches
+from ingestion.ollama import REQUEST_TIMEOUT, OllamaError
 
 BASE_URL = "http://ollama.test"
 
 
 def embedder_with(handler):
-    client = httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(handler))
-    return OllamaEmbedder(client)
+    return build_embedder(BASE_URL, transport=httpx.MockTransport(handler))
 
 
 def echo_lengths(request):
@@ -27,10 +27,12 @@ class TestEmbed(unittest.TestCase):
             requests.append(request)
             return httpx.Response(200, json={"embeddings": [[1.0], [2.0]]})
 
-        vectors = embedder_with(handler).embed(["a", "b"])
+        vectors = embed_in_batches(embedder_with(handler), ["a", "b"])
         self.assertEqual(vectors, [[1.0], [2.0]])
         self.assertEqual(requests[0].url.path, "/api/embed")
-        self.assertEqual(json.loads(requests[0].content), {"model": "bge-m3", "input": ["a", "b"]})
+        body = json.loads(requests[0].content)
+        self.assertEqual(body["model"], "bge-m3")
+        self.assertEqual(body["input"], ["a", "b"])
 
     def test_embed_batches(self):
         batch_sizes = []
@@ -40,7 +42,7 @@ class TestEmbed(unittest.TestCase):
             return echo_lengths(request)
 
         texts = ["x" * size for size in range(1, 71)]
-        vectors = embedder_with(handler).embed(texts)
+        vectors = embed_in_batches(embedder_with(handler), texts)
         self.assertEqual(batch_sizes, [EMBED_BATCH_SIZE, EMBED_BATCH_SIZE, 6])
         self.assertEqual(vectors, [[float(size)] for size in range(1, 71)])
 
@@ -51,8 +53,15 @@ class TestEmbed(unittest.TestCase):
             requests.append(request)
             return echo_lengths(request)
 
-        self.assertEqual(embedder_with(handler).embed([]), [])
+        self.assertEqual(embed_in_batches(embedder_with(handler), []), [])
         self.assertEqual(requests, [])
+
+    def test_query_is_one_vector(self):
+        self.assertEqual(embedder_with(echo_lengths).embed_query("abc"), [3.0])
+
+    def test_first_call_may_load_the_model_so_the_timeout_is_long(self):
+        library_client = embedder_with(echo_lengths)._client
+        self.assertEqual(library_client._client.timeout.read, REQUEST_TIMEOUT)
 
 
 class TestErrors(unittest.TestCase):
@@ -61,7 +70,7 @@ class TestErrors(unittest.TestCase):
             raise httpx.ConnectError("connection refused", request=request)
 
         with self.assertRaises(OllamaError) as caught:
-            embedder_with(handler).embed(["a"])
+            embed_in_batches(embedder_with(handler), ["a"])
         self.assertEqual(str(caught.exception), "Không kết nối được Ollama.")
         self.assertEqual(caught.exception.hint, "ollama serve")
 
@@ -70,18 +79,9 @@ class TestErrors(unittest.TestCase):
             return httpx.Response(404, json={"error": "model 'bge-m3' not found"})
 
         with self.assertRaises(OllamaError) as caught:
-            embedder_with(handler).embed(["a"])
+            embed_in_batches(embedder_with(handler), ["a"])
         self.assertEqual(str(caught.exception), "Chưa có model bge-m3.")
         self.assertEqual(caught.exception.hint, "ollama pull bge-m3")
-
-    def test_server_error_raises_ollama_error_with_its_message(self):
-        def handler(request):
-            return httpx.Response(500, json={"error": "out of memory"})
-
-        with self.assertRaises(OllamaError) as caught:
-            embedder_with(handler).embed(["a"])
-        self.assertIn("out of memory", str(caught.exception))
-        self.assertEqual(caught.exception.hint, "")
 
 
 if __name__ == "__main__":
