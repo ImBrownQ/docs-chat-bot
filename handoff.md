@@ -18,7 +18,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Trạng thái nạp từng file (bảng `files`), cảnh báo trên UI (U11), bỏ qua file không đổi (`--force`) | Xong; đã merge vào `main` từ nhánh `feat/index-status`, đã push | [docs/handoff/2026-12-17-index-status.md](docs/handoff/2026-12-17-index-status.md) |
 | Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong; đã merge vào `main` từ nhánh `feat/source-view`, đã push | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
 | Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
-| Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; nhánh `refactor/langchain-core` đã push, chưa merge; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
+| Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; đã merge vào `main` từ nhánh `refactor/langchain-core`, đã push; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)

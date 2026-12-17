@@ -12,11 +12,11 @@
 - Khoá cache `pipeline_key` thêm `langchain-ollama`, `ollama`: xong.
 - Nạp lại kho thật, eval đủ 231 câu, E2E: xong.
 - Feature map, README: xong.
-- Commit và push nhánh: xong. Chưa merge vào `main`.
+- Commit, push, merge vào `main`: xong.
 
 ## Git
 
-- Nhánh `refactor/langchain-core`, tách từ `main` tại `492a87e`. Một commit `refactor(generation): call Ollama and search through LangChain`, đã push. Chưa merge vào `main`.
+- Nhánh `refactor/langchain-core`, tách từ `main` tại `492a87e`. Một commit `refactor(generation): call Ollama and search through LangChain`, đã push; merge fast-forward vào `main` và push (17/12/2026).
 - Bản trước LangChain được giữ ở nhánh `v1` (cùng commit `492a87e` với `main` lúc tách), đã push.
 - Nội dung commit:
   - Code: `ingestion/ollama.py`, `ingestion/embedding.py`, `ingestion/index.py`, `ingestion/fingerprint.py`, `retrieval/search.py`, `retrieval/retriever.py` (mới), `generation/ollama_chat.py`, `generation/answer.py`, `generation/ask.py`, `eval/answers.py`, `ui/app.py`, `ui/chat_page.py`.
@@ -105,11 +105,10 @@ Hợp đồng bước sau phải giữ:
 
 ## Việc tiếp theo
 
-1. Merge `refactor/langchain-core` vào `main` (khi user yêu cầu).
-2. Phase 2: đổi kho sang Qdrant server (Docker). Plan: `docs/superpowers/plans/2026-12-17-qdrant-store.md`.
-3. Phase 3: sửa cách chấm (`answer_evidence`, so `NOT_FOUND` không phân biệt hoa/thường).
-4. Phase 4–7: re-rank, lọc theo tài liệu (Self-query), multi-query/tóm tắt, LangGraph CRAG.
-5. Sửa `learn/scripts/*.py` (gitignore) nếu còn dùng: `hybrid_search.py`, `streamlit_basics.py`, `index_pipeline.py`, `generation_basics.py` vẫn import `OllamaEmbedder`/`OllamaChat` đã xoá.
+1. Phase 2: đổi kho sang Qdrant server (Docker). Plan: `docs/superpowers/plans/2026-12-17-qdrant-store.md`.
+2. Phase 3: sửa cách chấm (`answer_evidence`, so `NOT_FOUND` không phân biệt hoa/thường).
+3. Phase 4–7: re-rank, lọc theo tài liệu (Self-query), multi-query/tóm tắt, LangGraph CRAG.
+4. Sửa `learn/scripts/*.py` (gitignore) nếu còn dùng: `hybrid_search.py`, `streamlit_basics.py`, `index_pipeline.py`, `generation_basics.py` vẫn import `OllamaEmbedder`/`OllamaChat` đã xoá.
 
 ## File chỉ có trên máy
 
