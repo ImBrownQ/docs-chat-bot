@@ -8,6 +8,7 @@ import streamlit as st
 
 from generation.answer import Answer, answer_question
 from generation.citations import excerpt, source_label
+from generation.qa_log import answer_record, append_record, rating_record
 from ingestion.ollama import OllamaError
 from ingestion.settings import CHAT_MODEL
 from ingestion.store import count_rows, list_sources
@@ -20,30 +21,55 @@ NO_CITATION_WARNING = "Câu trả lời không có trích dẫn, hãy kiểm tra
 UNEXPECTED_ERROR = "Có lỗi khi trả lời. Xem terminal."
 EXCERPT_CHARS = 300
 HISTORY_KEY = "history"
+LOG_CHANNEL = "ui"
+RATING_KEY_PREFIX = "rating-"
+RATING_NAMES = {0: "down", 1: "up", None: None}     # st.feedback("thumbs") value → log value
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Exchange:
-    """One question and what was shown for it: an answer, an error, or a notice (empty store)."""
+    """One question and what was shown for it: an answer, an error, or a notice (empty store).
+
+    record_id: the id of its line in the question log, so a rating can point to it."""
     question: str
+    record_id: str
     answer: Answer | None = None
     error: str = ""
     notice: str = ""
 
 
-def ask(question, table, embedder, chat):
+def answer_or_failure(question, table, embedder, chat):
+    """Returns (answer, error, notice): one of them is set."""
     try:
-        answer = answer_question(question, table, embedder, chat)
+        return answer_question(question, table, embedder, chat), "", ""
     except EmptyIndexError as empty:
-        return Exchange(question, notice=str(empty))       # store emptied after the page opened
+        return None, "", str(empty)          # store emptied after the page opened
     except OllamaError as failure:
-        return Exchange(question, error=str(failure))       # the hint holds a command: CLIs only
+        return None, str(failure), ""        # the hint holds a command: CLIs only
     except Exception:
         logger.exception("Answering %r failed", question)
-        return Exchange(question, error=UNEXPECTED_ERROR)
-    return Exchange(question, answer=answer)
+        return None, UNEXPECTED_ERROR, ""
+
+
+def ask(question, table, embedder, chat, log_path):
+    answer, error, notice = answer_or_failure(question, table, embedder, chat)
+    record = answer_record(question, LOG_CHANNEL, answer=answer, error=error or notice)
+    append_record(record, log_path)
+    return Exchange(question, record["id"], answer=answer, error=error, notice=notice)
+
+
+def save_rating(record_id, log_path):
+    value = st.session_state[RATING_KEY_PREFIX + record_id]
+    append_record(rating_record(record_id, RATING_NAMES[value]), log_path)
+
+
+def render_rating(exchange, log_path):
+    if exchange.answer is None:
+        return
+    st.feedback("thumbs", key=RATING_KEY_PREFIX + exchange.record_id,
+                on_change=save_rating, args=(exchange.record_id, log_path))
 
 
 def render_sources(citations):
@@ -73,11 +99,12 @@ def render_reply(exchange):
         render_answer(exchange.answer)
 
 
-def render_exchange(exchange):
+def render_exchange(exchange, log_path):
     with st.chat_message("user"):
         st.markdown(exchange.question)
     with st.chat_message("assistant"):
         render_reply(exchange)
+        render_rating(exchange, log_path)
 
 
 def render_sidebar(table, chunk_count):
@@ -91,7 +118,7 @@ def render_sidebar(table, chunk_count):
                 st.caption(source)
 
 
-def render_page(table, embedder, chat):
+def render_page(table, embedder, chat, log_path):
     st.title(TITLE)
     chunk_count = count_rows(table)      # read on every run: the indexing CLI may have added files
     render_sidebar(table, chunk_count)
@@ -99,7 +126,7 @@ def render_page(table, embedder, chat):
         st.info(EMPTY_INDEX_MESSAGE)
     history = st.session_state.setdefault(HISTORY_KEY, [])
     for exchange in history:
-        render_exchange(exchange)
+        render_exchange(exchange, log_path)
     # "disable": no second question while this one is answered (the default would rerun and drop it)
     question = st.chat_input(PLACEHOLDER, submit_mode="disable", disabled=chunk_count == 0)
     if not question or not question.strip():
@@ -109,6 +136,7 @@ def render_page(table, embedder, chat):
         st.markdown(question)
     with st.chat_message("assistant"):
         with st.spinner(SPINNER_TEXT):
-            exchange = ask(question, table, embedder, chat)
+            exchange = ask(question, table, embedder, chat, log_path)
         render_reply(exchange)
+        render_rating(exchange, log_path)
     history.append(exchange)

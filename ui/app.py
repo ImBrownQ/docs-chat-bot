@@ -6,7 +6,7 @@ import streamlit as st
 from generation.ollama_chat import OllamaChat
 from ingestion.embedding import OllamaEmbedder
 from ingestion.ollama import ollama_client
-from ingestion.settings import DB_PATH
+from ingestion.settings import DB_PATH, QA_LOG_PATH
 from ingestion.store import open_table
 from ui.chat_page import render_page
 
@@ -23,7 +23,7 @@ def shared_table():
 
 def main():
     client = shared_client()
-    render_page(shared_table(), OllamaEmbedder(client), OllamaChat(client))
+    render_page(shared_table(), OllamaEmbedder(client), OllamaChat(client), QA_LOG_PATH)
 
 
 if __name__ == "__main__":      # streamlit run executes the file as __main__

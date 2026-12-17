@@ -10,12 +10,14 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 import httpx
 
 from generation.prompt import NOT_FOUND
 from ingestion.settings import DB_PATH
 from ingestion.store import count_rows, list_sources, open_table
+from tests.test_qa_log import read_lines
 from ui.chat_page import PLACEHOLDER
 
 try:
@@ -33,6 +35,7 @@ ANSWER_MS = 120_000                     # cold model load + reading the prompt
 CITED_QUESTION = "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"
 CITED_SOURCE = "chinh_sach_lam_viec_linh_hoat_2026.pdf"
 OUT_OF_SCOPE_QUESTION = "Giá vé máy bay đi Đà Nẵng là bao nhiêu?"
+RATING_SAVED_SECONDS = 10
 
 
 def free_port():
@@ -66,10 +69,13 @@ class ChatEndToEndTest(unittest.TestCase):
         cls.source_count = len(list_sources(table))
         cls.url = f"http://localhost:{free_port()}"
         cls.log = tempfile.TemporaryFile(mode="w+")
+        cls.qa_log_path = Path(tempfile.mkdtemp()) / "qa.jsonl"     # keep test questions out of logs/
+        environment = {**os.environ, "QA_LOG_PATH": str(cls.qa_log_path)}
         command = [sys.executable, "-m", "streamlit", "run", APP,
                    "--server.port", cls.url.rsplit(":", 1)[1], "--server.headless", "true"]
         # Streamlit reads .streamlit/config.toml (no usage stats) from the working directory
-        cls.server = subprocess.Popen(command, cwd=REPO_ROOT, stdout=cls.log, stderr=subprocess.STDOUT)
+        cls.server = subprocess.Popen(command, cwd=REPO_ROOT, env=environment,
+                                      stdout=cls.log, stderr=subprocess.STDOUT)
         cls.addClassCleanup(cls.stop_server)
         wait_until_healthy(cls.server, cls.url, cls.log)
         cls.playwright = sync_playwright().start()
@@ -132,6 +138,27 @@ class ChatEndToEndTest(unittest.TestCase):
         self.wait_for_reply(second)
         expect(second.get_by_test_id("stAlertContentInfo")).to_have_text(NOT_FOUND)
         expect(self.assistant_messages().first.get_by_test_id("stExpander")).to_be_visible()
+
+    def wait_for_rating(self):
+        deadline = time.monotonic() + RATING_SAVED_SECONDS
+        while time.monotonic() < deadline:
+            ratings = [record for record in read_lines(self.qa_log_path) if record["type"] == "rating"]
+            if ratings:
+                return ratings[-1]
+            time.sleep(0.2)
+        self.fail(f"No rating in {self.qa_log_path} after {RATING_SAVED_SECONDS} s")
+
+    def test_thumbs_up_is_logged(self):
+        self.ask(CITED_QUESTION)
+        reply = self.assistant_messages().first
+        self.wait_for_reply(reply)
+
+        reply.get_by_test_id("stFeedbackButton").first.click()      # thumb up comes first
+
+        rating = self.wait_for_rating()
+        self.assertEqual(rating["rating"], "up")
+        answers = [record for record in read_lines(self.qa_log_path) if record["type"] == "answer"]
+        self.assertIn(rating["id"], [record["id"] for record in answers])
 
 
 if __name__ == "__main__":

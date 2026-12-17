@@ -2,12 +2,14 @@ import contextlib
 import io
 import tempfile
 import unittest
+from pathlib import Path
 
 from generation.ask import main, run
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
 from ingestion.store import open_table, replace_source
 from tests.test_answer import FixedChat
+from tests.test_qa_log import read_lines
 from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table, vector_at_rank
 
 
@@ -19,12 +21,18 @@ class FailingChat:
         raise self.error
 
 
-def run_quietly(chat, table=None):
+def temporary_log_path():
+    return Path(tempfile.mkdtemp()) / "qa.jsonl"
+
+
+def run_quietly(chat, table=None, log_path=None):
     if table is None:           # not "table or ...": an empty LanceDB table has len 0, so it is falsy
         table = stored_table()
+    if log_path is None:
+        log_path = temporary_log_path()
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
-        exit_code = run("Hỏi gì?", table, QuestionEmbedder(), chat)
+        exit_code = run("Hỏi gì?", table, QuestionEmbedder(), chat, log_path)
     return exit_code, output.getvalue()
 
 
@@ -74,6 +82,26 @@ class RunTest(unittest.TestCase):
 
         self.assertEqual(exit_code, 1)
         self.assertEqual(output, "Không kết nối được Ollama.\nCách sửa: ollama serve\n")
+
+
+class LogTest(unittest.TestCase):
+    def test_answer_is_logged(self):
+        log_path = temporary_log_path()
+
+        run_quietly(FixedChat("Hai ngày mỗi tuần [1]."), log_path=log_path)
+
+        [record] = read_lines(log_path)
+        self.assertEqual((record["type"], record["channel"]), ("answer", "cli"))
+        self.assertEqual((record["question"], record["answer"]), ("Hỏi gì?", "Hai ngày mỗi tuần [1]."))
+        self.assertEqual(len(record["citations"]), 1)
+
+    def test_error_is_logged(self):
+        log_path = temporary_log_path()
+
+        run_quietly(FailingChat(OllamaError("Không kết nối được Ollama.")), log_path=log_path)
+
+        [record] = read_lines(log_path)
+        self.assertEqual(record["error"], "Không kết nối được Ollama.")
 
 
 class MainTest(unittest.TestCase):

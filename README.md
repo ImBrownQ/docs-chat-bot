@@ -48,6 +48,8 @@ python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực 
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
+Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
+
 ## Test
 
 ```bash

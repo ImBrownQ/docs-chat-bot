@@ -13,6 +13,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Retrieval (hybrid vector + FTS, RRF) | Xong; đã merge vào `main` từ nhánh `feat/retrieval`, đã push | [docs/handoff/2026-12-11-retrieval.md](docs/handoff/2026-12-11-retrieval.md) |
 | Generation + CLI hỏi (`python -m generation.ask`), trích dẫn `[n]` | Xong; đã merge vào `main` từ nhánh `feat/generation`, đã push | [docs/handoff/2026-12-13-generation.md](docs/handoff/2026-12-13-generation.md) |
 | Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
+| Log hỏi đáp `logs/qa.jsonl` (UI + CLI) và 👍/👎 trên UI (U9) | Xong; đã merge vào `main` từ nhánh `feat/qa-log`, đã push | [docs/handoff/2026-12-17-qa-log.md](docs/handoff/2026-12-17-qa-log.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -33,17 +34,16 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 | Nạp (CLI) | File đã xoá khỏi đĩa vẫn còn chunk; file ra 0 chunk giữ hàng cũ (cố ý); kết quả nạp chỉ in terminal; không cache hash | `2026-12-09-index-cli.md` |
 | Tìm kiếm | FTS khớp đúng dấu (câu không dấu chỉ còn vector); câu cần OCR: hybrid đạt 7/23; không trả điểm số | `2026-12-11-retrieval.md` |
 | Trả lời | Trích dẫn chỉ kiểm số `[n]` có tồn tại, không kiểm nội dung đúng; model đôi khi quên `[n]` (1/11); không kiểm tràn `num_ctx`; `answer_question("")` lỗi LanceDB (CLI và UI đã chặn câu rỗng) | `2026-12-13-generation.md` |
-| Giao diện | Một Ollama cho mọi người (hai người cùng hỏi chờ gấp đôi); F5 mất lịch sử; **chưa lưu log hỏi đáp**; phải `streamlit run` từ thư mục dự án mới đọc `.streamlit/config.toml` (không gửi thống kê) | `2026-12-14-chat-ui.md` |
-| Kiểm chứng | Chưa thử tay: gửi câu 2 khi câu 1 đang chạy; trạng thái kho rỗng trên app thật; nạp lại file khi app đang mở | `2026-12-14-chat-ui.md` |
+| Giao diện | Một Ollama cho mọi người (hai người cùng hỏi chờ gấp đôi); F5 mất lịch sử; log hỏi đáp không khoá file khi nhiều phiên cùng ghi, không xoay vòng; phải `streamlit run` từ thư mục dự án mới đọc `.streamlit/config.toml` (không gửi thống kê) | `2026-12-14-chat-ui.md`, `2026-12-17-qa-log.md` |
+| Kiểm chứng | Chưa thử tay: gửi câu 2 khi câu 1 đang chạy; trạng thái kho rỗng trên app thật; nạp lại file khi app đang mở; đổi/bỏ 👍/👎, F5, hai tab ghi log | `2026-12-14-chat-ui.md` |
 | Nền tảng | Chỉ chạy thử trên macOS; Windows chưa thử | `README.md` |
 
 ## Việc tiếp theo (ưu tiên)
 
-1. Lưu log hỏi đáp (UI map U9): `logs/qa.jsonl` (gitignore), ghi từ UI và CLI; sau đó nút 👍/👎.
-2. Eval chất lượng trả lời trên `eval/golden_questions.json` (hiện chỉ đo retrieval hit rate).
-3. U11 cảnh báo file nạp lỗi + bảng `files` + cache hash (làm cùng lúc).
-4. U6 xem đoạn nguồn đầy đủ; U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
-5. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.
+1. Eval chất lượng trả lời trên `eval/golden_questions.json` (hiện chỉ đo retrieval hit rate); thêm câu hỏi thật và câu bị 👎 từ `logs/qa.jsonl`.
+2. U11 cảnh báo file nạp lỗi + bảng `files` + cache hash (làm cùng lúc).
+3. U6 xem đoạn nguồn đầy đủ; U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
+4. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.
 
 ## Tài liệu chỉ có trên máy (gitignore)
 
@@ -52,5 +52,7 @@ Clone mới không có các file này; quyết định chính đã chép vào ha
 - `docs/superpowers/specs/2026-12-04-mvp-rag-local-design.md`: spec MVP.
 - `docs/superpowers/specs/2026-12-04-ui-map.md`: UI U1–U11, luật hiển thị, backend cần cho từng lát.
 - `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`: plan Task 0–8 (đã xong hết).
+- `docs/superpowers/plans/2026-12-17-qa-log.md`: plan log hỏi đáp + 👍/👎 (đã xong).
+- `logs/qa.jsonl`: log hỏi đáp thật.
 - `learn/01..08-*.md`, `learn/scripts/`: bài học kèm số đo thật (vì sao chọn từng tham số).
 - `data/`, `.lancedb/`, `.venvs/tessdata/`: tài liệu mẫu, kho vector, dữ liệu OCR tiếng Việt.

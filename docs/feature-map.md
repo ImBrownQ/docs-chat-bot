@@ -88,27 +88,28 @@ Gom `Element` thành `Chunk` theo heading, rồi (các task sau) embed, lưu Lan
 | `generation/citations.py` | `source_label` (file · trang · heading), `cited_numbers`, `cited_chunks`, `excerpt` (đầu chunk trên một dòng; CLI và UI dùng) |
 | `generation/ollama_chat.py` | `OllamaChat.complete` gọi `/api/chat` |
 | `generation/answer.py` | `Answer`, `answer_question` (search → prompt → chat → trích dẫn) |
-| `generation/ask.py` | CLI hỏi một câu: câu trả lời, nguồn, cảnh báo thiếu trích dẫn, lỗi kèm `Cách sửa` |
-| `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL`, `CHAT_MODEL` (biến môi trường, mặc định `qwen3.5:9b-mlx`), `PROJECT_ROOT`, `DB_PATH` (tuyệt đối, `<dự án>/.lancedb`), `TABLE_NAME`, `EMBED_DIMENSIONS` |
+| `generation/ask.py` | CLI hỏi một câu: câu trả lời, nguồn, cảnh báo thiếu trích dẫn, lỗi kèm `Cách sửa`; ghi log hỏi đáp (`channel` `cli`) |
+| `generation/qa_log.py` | Log hỏi đáp JSONL (chỉ ghi thêm): `answer_record` (câu hỏi, trả lời/lỗi, trích dẫn không kèm `text`, `id`), `rating_record` (`up`/`down`/`None`, cùng `id`), `append_record` (ghi lỗi thì log, không raise). UI và CLI dùng |
+| `ingestion/settings.py` | Cấu hình chung: `OLLAMA_URL` (biến môi trường), `EMBED_MODEL`, `CHAT_MODEL` (biến môi trường, mặc định `qwen3.5:9b-mlx`), `PROJECT_ROOT`, `DB_PATH` (tuyệt đối, `<dự án>/.lancedb`), `TABLE_NAME`, `EMBED_DIMENSIONS`, `QA_LOG_PATH` (biến môi trường, mặc định `<dự án>/logs/qa.jsonl`, gitignore) |
 
-Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `httpx.MockTransport`), `tests/test_store.py` (LanceDB thật trong thư mục tạm), `tests/test_index.py` (converter, embedder giả; LanceDB thật), `tests/test_settings.py`, `tests/test_search.py` (embedder giả, LanceDB thật), `tests/test_citations.py`, `tests/test_prompt.py`, `tests/test_ollama_chat.py` (`httpx.MockTransport`), `tests/test_answer.py` và `tests/test_ask.py` (chat giả, LanceDB thật).
+Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `httpx.MockTransport`), `tests/test_store.py` (LanceDB thật trong thư mục tạm), `tests/test_index.py` (converter, embedder giả; LanceDB thật), `tests/test_settings.py`, `tests/test_search.py` (embedder giả, LanceDB thật), `tests/test_citations.py`, `tests/test_prompt.py`, `tests/test_ollama_chat.py` (`httpx.MockTransport`), `tests/test_answer.py` và `tests/test_ask.py` (chat giả, LanceDB thật), `tests/test_qa_log.py` (file log tạm).
 
 ## Giao diện chat (Streamlit)
 
-Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/đoạn, lịch sử hỏi đáp, nguồn trích dẫn, trạng thái không tìm thấy/thiếu trích dẫn, lỗi Ollama, trạng thái trống khi kho rỗng. Trạng thái: xong (MVP U1–U5 của UI map). Handoff: `docs/handoff/2026-12-14-chat-ui.md`.
+Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/đoạn, lịch sử hỏi đáp, nguồn trích dẫn, trạng thái không tìm thấy/thiếu trích dẫn, lỗi Ollama, trạng thái trống khi kho rỗng. Trạng thái: xong (MVP U1–U5 của UI map; U9 👍/👎 + log hỏi đáp). Handoff: `docs/handoff/2026-12-14-chat-ui.md`.
 
-- Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_page(table, embedder, chat)` cho test.
-- Hợp đồng: `ui/app.py` chỉ nối (client Ollama và bảng dựng một lần bằng `st.cache_resource`, chung mọi session). Lịch sử là list `Exchange(question, answer, error, notice)` trong `st.session_state["history"]`, chỉ để hiển thị, không đưa vào prompt. `OllamaError` → `st.error(str(error))` (không hiện `hint`); `EmptyIndexError` lúc hỏi → `st.info`; lỗi khác → `st.error(UNEXPECTED_ERROR)` + traceback ra log. Kho rỗng lúc mở → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá. `chat_input(submit_mode="disable")`: không gửi câu mới khi câu trước chưa xong. `.streamlit/config.toml`: không gửi thống kê sử dụng, headless.
+- Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_page(table, embedder, chat, log_path)` cho test.
+- Hợp đồng: `ui/app.py` chỉ nối (client Ollama và bảng dựng một lần bằng `st.cache_resource`, chung mọi session). Lịch sử là list `Exchange(question, record_id, answer, error, notice)` trong `st.session_state["history"]`, chỉ để hiển thị, không đưa vào prompt. `OllamaError` → `st.error(str(error))` (không hiện `hint`); `EmptyIndexError` lúc hỏi → `st.info`; lỗi khác → `st.error(UNEXPECTED_ERROR)` + traceback ra log. Kho rỗng lúc mở → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá. `chat_input(submit_mode="disable")`: không gửi câu mới khi câu trước chưa xong. `.streamlit/config.toml`: không gửi thống kê sử dụng, headless. Mỗi câu hỏi (kể cả lỗi) ghi một dòng `answer` vào `log_path`; dưới câu trả lời (cả "không tìm thấy", không có khi lỗi/kho rỗng) có `st.feedback("thumbs")` key `rating-<id>`, bấm thì ghi thêm dòng `rating` cùng `id`.
 
 | File | Việc |
 |---|---|
 | `ui/app.py` | Entry point: `cache_resource` cho client Ollama và bảng, gọi `render_page` |
-| `ui/chat_page.py` | `render_page`, `Exchange`, `ask` (bắt lỗi thành thứ hiển thị), vẽ câu trả lời, nguồn, thanh bên |
+| `ui/chat_page.py` | `render_page`, `Exchange`, `ask` (bắt lỗi thành thứ hiển thị, ghi log), `render_rating`/`save_rating` (👍/👎), vẽ câu trả lời, nguồn, thanh bên |
 | `.streamlit/config.toml` | Tắt gửi thống kê, chạy headless |
 
 Test: `tests/test_chat_page.py` (`streamlit.testing.v1.AppTest`, chat/embedder giả, LanceDB thật; không cần Ollama).
 
-E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, kho `.lancedb/` và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy".
+E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, kho `.lancedb/` và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy", bấm 👍 ghi dòng `rating` (app chạy với `QA_LOG_PATH` tạm, không ghi vào `logs/`).
 
 ## Dùng chung
 

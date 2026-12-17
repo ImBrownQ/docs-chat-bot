@@ -9,23 +9,26 @@ from ingestion.ollama import OllamaError
 from ingestion.store import open_table
 from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from tests.test_answer import FixedChat
-from tests.test_ask import FailingChat
+from tests.test_ask import FailingChat, temporary_log_path
+from tests.test_qa_log import read_lines
 from tests.test_search import DIMENSIONS, QuestionEmbedder, make_chunk, stored_table
 from ui.chat_page import NO_CITATION_WARNING, UNEXPECTED_ERROR
 
 QUESTION = "Làm tại nhà mấy ngày?"
 
 
-def page(table, embedder, chat):
+def page(table, embedder, chat, log_path):
     # AppTest runs this function's source as a script, so imports live inside it
     from ui.chat_page import render_page
-    render_page(table, embedder, chat)
+    render_page(table, embedder, chat, log_path)
 
 
-def open_page(chat, table=None):
+def open_page(chat, table=None, log_path=None):
     if table is None:           # an empty LanceDB table is falsy
         table = stored_table()
-    return AppTest.from_function(page, args=(table, QuestionEmbedder(), chat)).run()
+    if log_path is None:
+        log_path = temporary_log_path()
+    return AppTest.from_function(page, args=(table, QuestionEmbedder(), chat, log_path)).run()
 
 
 def ask(app, question=QUESTION):
@@ -133,6 +136,55 @@ class FailureTest(unittest.TestCase):
         reply = assistant_messages(app)[0]
         self.assertEqual([info.value for info in reply.info], [EMPTY_INDEX_MESSAGE])
         self.assertEqual(len(app.error), 0)
+
+
+class LogTest(unittest.TestCase):
+    def test_answer_is_logged(self):
+        log_path = temporary_log_path()
+
+        ask(open_page(FixedChat("Hai ngày [1]."), log_path=log_path))
+
+        [record] = read_lines(log_path)
+        self.assertEqual((record["type"], record["channel"]), ("answer", "ui"))
+        self.assertEqual((record["question"], record["answer"]), (QUESTION, "Hai ngày [1]."))
+
+    def test_rating_is_logged_with_the_answer_id(self):
+        log_path = temporary_log_path()
+        app = ask(open_page(FixedChat("Hai ngày [1]."), log_path=log_path))
+
+        app.feedback[0].set_value(1).run()
+        app.feedback[0].set_value(0).run()
+
+        answer, first_rating, second_rating = read_lines(log_path)
+        self.assertEqual((first_rating["type"], first_rating["id"]), ("rating", answer["id"]))
+        self.assertEqual([first_rating["rating"], second_rating["rating"]], ["up", "down"])
+
+    def test_rating_stays_with_its_answer_after_the_next_question(self):
+        log_path = temporary_log_path()
+        app = open_page(FixedChat("Hai ngày [1]."), log_path=log_path)
+        ask(app, "câu 1")
+        ask(app, "câu 2")
+
+        app.feedback[0].set_value(1).run()
+
+        first_answer, _second_answer, rating = read_lines(log_path)
+        self.assertEqual(rating["id"], first_answer["id"])
+        self.assertEqual(len(app.feedback), 2)
+
+    def test_not_found_answer_can_be_rated(self):
+        app = ask(open_page(FixedChat(NOT_FOUND)))
+
+        self.assertEqual(len(app.feedback), 1)
+
+    def test_error_is_logged_without_rating_buttons(self):
+        log_path = temporary_log_path()
+        failure = OllamaError("Không kết nối được Ollama.")
+
+        app = ask(open_page(FailingChat(failure), log_path=log_path))
+
+        [record] = read_lines(log_path)
+        self.assertEqual(record["error"], "Không kết nối được Ollama.")
+        self.assertEqual(len(app.feedback), 0)
 
 
 class StoreTest(unittest.TestCase):

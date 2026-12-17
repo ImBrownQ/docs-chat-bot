@@ -4,9 +4,10 @@ import sys
 from generation.answer import answer_question
 from generation.citations import excerpt, source_label
 from generation.ollama_chat import OllamaChat
+from generation.qa_log import answer_record, append_record
 from ingestion.embedding import OllamaEmbedder
 from ingestion.ollama import OllamaError, ollama_client
-from ingestion.settings import DB_PATH
+from ingestion.settings import DB_PATH, QA_LOG_PATH
 from ingestion.store import open_table
 from retrieval.search import EmptyIndexError
 
@@ -18,6 +19,7 @@ FIX_HINT_LABEL = "Cách sửa:"
 NO_CITATION_WARNING = "⚠ Câu trả lời không có trích dẫn."
 EXCERPT_CHARS = 120
 EXCERPT_INDENT = "    "
+LOG_CHANNEL = "cli"
 
 
 def print_answer(answer):
@@ -33,15 +35,17 @@ def print_answer(answer):
         print(NO_CITATION_WARNING)
 
 
-def run(question, table, embedder, chat):
+def run(question, table, embedder, chat, log_path):
     """Returns the exit code."""
     try:
         answer = answer_question(question, table, embedder, chat)
     except (EmptyIndexError, OllamaError) as failure:
+        append_record(answer_record(question, LOG_CHANNEL, error=str(failure)), log_path)
         print(failure)
         if failure.hint:
             print(f"{FIX_HINT_LABEL} {failure.hint}")
         return EXIT_FAILED
+    append_record(answer_record(question, LOG_CHANNEL, answer=answer), log_path)
     print_answer(answer)
     return EXIT_OK
 
@@ -52,7 +56,7 @@ def main(arguments):
         print(USAGE)
         return EXIT_USAGE
     client = ollama_client()
-    return run(question, open_table(DB_PATH), OllamaEmbedder(client), OllamaChat(client))
+    return run(question, open_table(DB_PATH), OllamaEmbedder(client), OllamaChat(client), QA_LOG_PATH)
 
 
 if __name__ == "__main__":
