@@ -14,3 +14,43 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Generation + CLI hỏi (`python -m generation.ask`), trích dẫn `[n]` | Xong; đã merge vào `main` từ nhánh `feat/generation`, đã push | [docs/handoff/2026-12-13-generation.md](docs/handoff/2026-12-13-generation.md) |
 | Giao diện chat Streamlit + E2E Playwright; MVP chạy được đầu-cuối | Xong; đã merge vào `main` từ nhánh `feat/chat-ui`, đã push | [docs/handoff/2026-12-14-chat-ui.md](docs/handoff/2026-12-14-chat-ui.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
+
+## Trạng thái MVP (17/12/2026)
+
+MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên Streamlit (hoặc `python -m generation.ask`) → trả lời tiếng Việt kèm trích dẫn file / trang / heading, chạy hoàn toàn local (Ollama `bge-m3` + `qwen3.5:9b-mlx`, LanceDB). Lệnh chạy và test: `README.md` mục "Chạy", "Test". File và hợp đồng từng phần: `docs/feature-map.md`. Kết quả cuối: 235 test xanh (3 E2E skip mặc định), E2E 3/3 xanh với `RUN_E2E=1`.
+
+**Đọc file con thế nào:** mục "Trạng thái" và "Việc tiếp theo" trong mỗi file `docs/handoff/` là ảnh chụp lúc viết; nhiều việc ghi "chưa làm" ở đó đã làm ở task sau. Danh sách còn mở hiện tại là bảng dưới.
+
+## Vấn đề còn tồn
+
+| Mảng | Vấn đề | Nguồn chi tiết |
+|---|---|---|
+| Đọc tài liệu | Bỏ header/footer nên mất mã tài liệu chỉ nằm ở đó; OCR scan nằm ngang mất dấu, bảng scan vỡ; không OCR ảnh trong Office, không đọc biểu đồ ảnh | `2026-12-03-docling-tesseract-ingestion.md` |
+| Đọc tài liệu | Bắt cảnh báo Docling qua root logger: nạp song song bằng thread sẽ lẫn cảnh báo | như trên |
+| Chunking | Mảnh vụn biểu đồ OCR gộp vào chunk; câu dẫn tách khỏi bảng; đoạn dài hơn `max_chars` không bị cắt | `2026-12-05-chunking.md` |
+| Ollama | `httpx.TimeoutException` (timeout 300 s) không đổi thành `OllamaError`: CLI ra traceback, UI ra "Có lỗi khi trả lời"; không thử lại lô embed lỗi | `ingestion/ollama.py`, `2026-12-07-embedding.md` |
+| Kho LanceDB | Không dọn phiên bản cũ (`optimize`); `delete` + `add` không nguyên tử; không lưu tên model embedding trong bảng (đổi model phải xoá `.lancedb/`) | `2026-12-07-vector-store.md` |
+| Nạp (CLI) | File đã xoá khỏi đĩa vẫn còn chunk; file ra 0 chunk giữ hàng cũ (cố ý); kết quả nạp chỉ in terminal; không cache hash | `2026-12-09-index-cli.md` |
+| Tìm kiếm | FTS khớp đúng dấu (câu không dấu chỉ còn vector); câu cần OCR: hybrid đạt 7/23; không trả điểm số | `2026-12-11-retrieval.md` |
+| Trả lời | Trích dẫn chỉ kiểm số `[n]` có tồn tại, không kiểm nội dung đúng; model đôi khi quên `[n]` (1/11); không kiểm tràn `num_ctx`; `answer_question("")` lỗi LanceDB (CLI và UI đã chặn câu rỗng) | `2026-12-13-generation.md` |
+| Giao diện | Một Ollama cho mọi người (hai người cùng hỏi chờ gấp đôi); F5 mất lịch sử; **chưa lưu log hỏi đáp**; phải `streamlit run` từ thư mục dự án mới đọc `.streamlit/config.toml` (không gửi thống kê) | `2026-12-14-chat-ui.md` |
+| Kiểm chứng | Chưa thử tay: gửi câu 2 khi câu 1 đang chạy; trạng thái kho rỗng trên app thật; nạp lại file khi app đang mở | `2026-12-14-chat-ui.md` |
+| Nền tảng | Chỉ chạy thử trên macOS; Windows chưa thử | `README.md` |
+
+## Việc tiếp theo (ưu tiên)
+
+1. Lưu log hỏi đáp (UI map U9): `logs/qa.jsonl` (gitignore), ghi từ UI và CLI; sau đó nút 👍/👎.
+2. Eval chất lượng trả lời trên `eval/golden_questions.json` (hiện chỉ đo retrieval hit rate).
+3. U11 cảnh báo file nạp lỗi + bảng `files` + cache hash (làm cùng lúc).
+4. U6 xem đoạn nguồn đầy đủ; U7 tải tài liệu lên (cần thử RAM: Docling + LLM trên 32 GB).
+5. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.
+
+## Tài liệu chỉ có trên máy (gitignore)
+
+Clone mới không có các file này; quyết định chính đã chép vào handoff từng tính năng.
+
+- `docs/superpowers/specs/2026-12-04-mvp-rag-local-design.md`: spec MVP.
+- `docs/superpowers/specs/2026-12-04-ui-map.md`: UI U1–U11, luật hiển thị, backend cần cho từng lát.
+- `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`: plan Task 0–8 (đã xong hết).
+- `learn/01..08-*.md`, `learn/scripts/`: bài học kèm số đo thật (vì sao chọn từng tham số).
+- `data/`, `.lancedb/`, `.venvs/tessdata/`: tài liệu mẫu, kho vector, dữ liệu OCR tiếng Việt.
