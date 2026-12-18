@@ -5,7 +5,7 @@ from eval.answer_metrics import OUT_OF_SCOPE, failed_row, measure
 from eval.question import Question
 from generation.answer import Answer
 from generation.prompt import NOT_FOUND
-from tests.test_search import make_chunk
+from tests.store_fakes import make_chunk
 
 
 def make_question(evidence, kind="note", source="a.pdf"):

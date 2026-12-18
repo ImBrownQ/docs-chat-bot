@@ -1,6 +1,6 @@
 """End-to-end: the real app in a real browser, with the real store and Ollama.
 
-Off by default (needs Ollama, an indexed store and Chromium). Run:
+Off by default (needs Ollama, Qdrant with an indexed store, and Chromium). Run:
     RUN_E2E=1 python -m unittest tests.test_e2e -v
 """
 import os
@@ -15,8 +15,8 @@ from pathlib import Path
 import httpx
 
 from generation.prompt import NOT_FOUND
-from ingestion.settings import DB_PATH
-from ingestion.store import count_rows, list_sources, open_table
+from ingestion.qdrant import build_client
+from ingestion.store import count_rows, list_sources, open_chunks
 from tests.test_qa_log import read_lines
 from ui.chat_page import FULL_TEXT_BUTTON, PLACEHOLDER
 
@@ -69,7 +69,7 @@ def stop_server(server, log):
 
 
 def start_app(test_class, settings):
-    """Starts the app with these environment settings (QA_LOG_PATH, DB_PATH…) and a browser;
+    """Starts the app with these environment settings (QA_LOG_PATH, COLLECTION_PREFIX…) and a browser;
     sets url and browser on the test class and registers their cleanup."""
     test_class.url = f"http://localhost:{free_port()}"
     log = tempfile.TemporaryFile(mode="w+")
@@ -90,7 +90,7 @@ def start_app(test_class, settings):
 class ChatEndToEndTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        table = open_table(DB_PATH)
+        table = open_chunks(build_client(), sparse_embedder=None)      # reads only: no keyword vectors
         if count_rows(table) == 0:
             raise RuntimeError("Empty store: run python -m ingestion.index first")
         cls.source_count = len(list_sources(table))

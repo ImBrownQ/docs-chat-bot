@@ -14,12 +14,12 @@ from eval.question import GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, load_questions
 from generation.answer import answer_question
 from generation.ollama_chat import build_chat
 from generation.qa_log import append_record
-from ingestion.embedding import build_embedder
-from ingestion.ollama import OllamaError
-from ingestion.settings import CHAT_MODEL, DB_PATH, EMBED_MODEL, PROJECT_ROOT
-from ingestion.store import count_rows, open_table
-from retrieval.retriever import ChunkRetriever
-from retrieval.search import TOP_K, EmptyIndexError
+from ingestion.embedding import build_embedder, build_sparse_embedder
+from ingestion.errors import ServiceError
+from ingestion.qdrant import build_client
+from ingestion.settings import CHAT_MODEL, EMBED_MODEL, PROJECT_ROOT
+from ingestion.store import count_rows, open_chunks
+from retrieval.retriever import TOP_K, ChunkRetriever, EmptyIndexError
 
 OUT_OF_SCOPE_QUESTIONS = "eval/out_of_scope_questions.json"
 DEFAULT_QUESTION_FILES = (GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, OUT_OF_SCOPE_QUESTIONS)
@@ -38,7 +38,7 @@ def answer_one(question, retriever, chat):
     started = time.monotonic()
     try:
         answer = answer_question(question.question, retriever, chat)
-    except (OllamaError, EmptyIndexError) as failure:
+    except (ServiceError, EmptyIndexError) as failure:
         if failure.hint:
             raise
         logger.exception("Question %s failed", question.id)
@@ -78,10 +78,10 @@ def print_settings(table, question_count, report_path):
 def run(question_paths, limit, table, retriever, chat, report_path):
     """Returns the exit code."""
     questions = load_all(question_paths, limit)
-    print_settings(table, len(questions), report_path)
     try:
+        print_settings(table, len(questions), report_path)      # counts the chunks: Qdrant may be down
         rows = answer_all(questions, retriever, chat, report_path)
-    except (OllamaError, EmptyIndexError) as failure:
+    except (ServiceError, EmptyIndexError) as failure:
         print(failure)
         if failure.hint:
             print(f"{FIX_HINT_LABEL} {failure.hint}")
@@ -108,7 +108,7 @@ def main(arguments):
     options = parse_arguments(arguments)
     question_paths = options.questions or list(DEFAULT_QUESTION_FILES)
     report_path = report_path_at(datetime.now())
-    table = open_table(DB_PATH)
+    table = open_chunks(build_client(), build_sparse_embedder())
     retriever = ChunkRetriever(table=table, embedder=build_embedder())
     return run(question_paths, options.limit, table, retriever, build_chat(), report_path)
 

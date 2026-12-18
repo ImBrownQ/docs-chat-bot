@@ -10,12 +10,12 @@ from langchain_core.messages import AIMessage
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
-from ingestion.store import open_table
+
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.test_search import DIMENSIONS, stored_table
+from tests.store_fakes import DIMENSIONS, memory_table, stored_table
 
 
 def make_question(identifier):
@@ -123,7 +123,7 @@ class RunTest(unittest.TestCase):
 
     def test_empty_store_prints_fix_and_fails(self):
         questions_file = self.save([make_question("a1")])
-        empty_table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        empty_table = memory_table()
 
         exit_code, output = quietly(run, [questions_file], None, *store_and_retriever(empty_table),
                                     FixedChat("x"), temporary_path("answers.jsonl"))

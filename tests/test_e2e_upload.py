@@ -1,13 +1,15 @@
 """End-to-end upload: send a DOCX from the upload page, then ask about it on the chat page.
 
-The app runs on an empty temporary store and upload folder, so the real store is never touched.
-Off by default (needs Ollama, Tesseract data and Chromium). Run:
+The app runs on its own Qdrant collections (a random prefix, deleted afterwards) and a temporary upload folder,
+so the real store is never touched. Off by default (needs Ollama, Qdrant, Tesseract data and Chromium). Run:
     RUN_E2E=1 python -m unittest tests.test_e2e_upload -v
 """
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
+from ingestion.qdrant import build_client
 from tests.test_e2e import ANSWER_MS, PAGE_LOAD_MS, RUN_E2E, start_app, sync_playwright
 from tests.tiny_docx import write_tiny_docx
 from ui.chat_page import PLACEHOLDER
@@ -23,6 +25,13 @@ FILE_TEXT = "Nhiệt độ kho lạnh số 3 phải giữ ở mức âm 18 độ
 QUESTION = "Kho lạnh số 3 phải giữ nhiệt độ bao nhiêu?"
 
 
+def delete_collections(prefix):
+    client = build_client()
+    for collection in client.get_collections().collections:
+        if collection.name.startswith(prefix):
+            client.delete_collection(collection.name)
+
+
 @unittest.skipUnless(RUN_E2E and sync_playwright, "set RUN_E2E=1 and install the e2e extra")
 class UploadEndToEndTest(unittest.TestCase):
     @classmethod
@@ -30,7 +39,9 @@ class UploadEndToEndTest(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         cls.document = folder / FILE_NAME
         write_tiny_docx(str(cls.document), [FILE_TEXT])
-        start_app(cls, {"DB_PATH": str(folder / "db"), "UPLOAD_FOLDER": str(folder / "uploads"),
+        prefix = f"e2e_{uuid.uuid4().hex}_"
+        cls.addClassCleanup(delete_collections, prefix)
+        start_app(cls, {"COLLECTION_PREFIX": prefix, "UPLOAD_FOLDER": str(folder / "uploads"),
                         "QA_LOG_PATH": str(folder / "qa.jsonl")})
 
     def setUp(self):

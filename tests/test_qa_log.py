@@ -6,7 +6,7 @@ from pathlib import Path
 from generation.answer import Answer
 from generation.qa_log import answer_record, append_record, rating_record
 from ingestion.settings import CHAT_MODEL
-from tests.test_search import make_chunk
+from tests.store_fakes import make_chunk
 
 
 def read_lines(path):

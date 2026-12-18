@@ -1,20 +1,21 @@
 """Fingerprints that tell whether a file must be indexed again: its content, and the pipeline that indexed it.
 
 The pipeline key is derived at run time, not bumped by hand, so it cannot be forgotten: it changes with
-the parsing/chunking/embedding code (constants included), the Docling, langchain-ollama and ollama versions and
-the embedding model.
+the parsing/chunking/embedding/storing code (constants included), the Docling, langchain-ollama, ollama and
+fastembed versions, the embedding model and the keyword (BM25) model.
 It misses Tesseract, its language data and the model weights in the Hugging Face cache: use --force
 after changing those."""
 import hashlib
 from importlib import metadata
 
 from ingestion.ollama import model_digest
-from ingestion.settings import EMBED_DIMENSIONS, EMBED_MODEL, PROJECT_ROOT
+from ingestion.settings import EMBED_DIMENSIONS, EMBED_MODEL, PROJECT_ROOT, SPARSE_MODEL
 
 INGESTION_FOLDER = PROJECT_ROOT / "ingestion"
-PIPELINE_MODULES = ("chunking.py", "embedding.py", "models.py", "text_cleaning.py")
+PIPELINE_MODULES = ("chunking.py", "embedding.py", "models.py", "text_cleaning.py", "store.py")
 PIPELINE_PACKAGES = ("docling", "docling-core", "docling-parse", "docling-ibm-models", "pypdfium2",
-                     "langchain-ollama", "ollama")     # they pass the parameters and build the /api/embed body
+                     "langchain-ollama", "ollama",     # they pass the parameters and build the /api/embed body
+                     "fastembed")                      # it turns the text into keyword vectors
 HASH_NAME = "sha256"
 
 
@@ -50,6 +51,7 @@ def pipeline_key(embed_model_digest, files=None, versions=None, root=INGESTION_F
     for package in sorted(versions):
         digest.update(f"{package}=={versions[package]}".encode())
     digest.update(f"{EMBED_MODEL}@{embed_model_digest}/{EMBED_DIMENSIONS}".encode())
+    digest.update(SPARSE_MODEL.encode())
     return digest.hexdigest()
 
 

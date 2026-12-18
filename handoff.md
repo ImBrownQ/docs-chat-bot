@@ -19,6 +19,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong; đã merge vào `main` từ nhánh `feat/source-view`, đã push | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
 | Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; đã merge vào `main` từ nhánh `refactor/langchain-core`, đã push; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
+| Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong trên nhánh `refactor/qdrant-store`, chưa commit | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -35,10 +36,10 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 | Đọc tài liệu | Bắt cảnh báo Docling qua root logger: nạp song song bằng thread sẽ lẫn cảnh báo | như trên |
 | Chunking | Mảnh vụn biểu đồ OCR gộp vào chunk; câu dẫn tách khỏi bảng; đoạn dài hơn `max_chars` không bị cắt | `2026-12-05-chunking.md` |
 | Ollama | `httpx.TimeoutException` (timeout 300 s) không đổi thành `OllamaError`: CLI ra traceback, UI ra "Có lỗi khi trả lời"; không thử lại lô embed lỗi | `ingestion/ollama.py`, `2026-12-07-embedding.md` |
-| Kho LanceDB | Không dọn phiên bản cũ (`optimize`); `delete` + `add` không nguyên tử; không lưu tên model embedding trong bảng (đổi model phải xoá `.lancedb/`) | `2026-12-07-vector-store.md` |
+| Kho Qdrant | Top-5 hybrid khác LanceDB cũ ở 141/220 câu do BM25 khác FTS ("đủ bằng chứng" 109 so với 112); hai bên cùng tạo collection lần đầu có thể lỗi; `langchain-qdrant` chặn `qdrant-client` ≥ 1.16; không lưu tên model embedding trong collection | `2026-12-18-qdrant-store.md` |
 | Nạp (CLI) | File đã xoá khỏi đĩa vẫn còn chunk; file ra 0 chunk giữ hàng cũ (cố ý); hàng `files` của file đã xoá nằm lại mãi | `2026-12-09-index-cli.md`, `2026-12-17-index-status.md` |
-| Tìm kiếm | FTS khớp đúng dấu (câu không dấu chỉ còn vector); câu cần OCR: hybrid đạt 7/23; không trả điểm số | `2026-12-11-retrieval.md` |
-| Trả lời | Trích dẫn chỉ kiểm số `[n]` có tồn tại, không kiểm nội dung đúng; model đôi khi quên `[n]` (1/11); không kiểm tràn `num_ctx`; `answer_question("")` lỗi LanceDB (CLI và UI đã chặn câu rỗng) | `2026-12-13-generation.md` |
+| Tìm kiếm | BM25 khớp đúng dấu (câu không dấu chỉ còn vector); chỉ vector (184/220) cao hơn hybrid (182/220), có từ trước Phase 2 (LanceDB 184 so với 181), chưa rõ vì sao; câu cần OCR: hybrid đạt 7/23; không trả điểm số | `2026-12-11-retrieval.md` |
+| Trả lời | Trích dẫn chỉ kiểm số `[n]` có tồn tại, không kiểm nội dung đúng; model đôi khi quên `[n]` (1/11); không kiểm tràn `num_ctx`; `answer_question("")` chưa kiểm lại trên Qdrant (CLI và UI đã chặn câu rỗng) | `2026-12-13-generation.md` |
 | Giao diện | Một Ollama cho mọi người (hai người cùng hỏi chờ gấp đôi); F5 mất lịch sử; log hỏi đáp không khoá file khi nhiều phiên cùng ghi, không xoay vòng; phải `streamlit run` từ thư mục dự án mới đọc `.streamlit/config.toml` (không gửi thống kê) | `2026-12-14-chat-ui.md`, `2026-12-17-qa-log.md` |
 | Kiểm chứng | Chưa thử tay: gửi câu 2 khi câu 1 đang chạy; trạng thái kho rỗng trên app thật; nạp lại file khi app đang mở; đổi/bỏ 👍/👎, F5, hai tab ghi log | `2026-12-14-chat-ui.md` |
 | Nền tảng | Chỉ chạy thử trên macOS; Windows chưa thử | `README.md` |
@@ -60,4 +61,5 @@ Clone mới không có các file này; quyết định chính đã chép vào ha
 - `docs/superpowers/plans/2026-12-17-qa-log.md`: plan log hỏi đáp + 👍/👎 (đã xong).
 - `logs/qa.jsonl`: log hỏi đáp thật.
 - `learn/01..08-*.md`, `learn/scripts/`: bài học kèm số đo thật (vì sao chọn từng tham số).
-- `data/`, `.lancedb/`, `.venvs/tessdata/`: tài liệu mẫu, kho vector, dữ liệu OCR tiếng Việt.
+- `data/`, `.qdrant/` (kho vector), `.lancedb/` (kho cũ, để so), `.venvs/tessdata/`, `.venvs/fastembed/`: tài liệu mẫu, kho, dữ liệu OCR tiếng Việt, model BM25.
+- `docs/superpowers/plans/2026-12-17-langchain-phase1.md`, `docs/superpowers/plans/2026-12-17-qdrant-store.md`: plan Phase 1, Phase 2.

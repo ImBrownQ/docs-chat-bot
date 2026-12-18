@@ -1,8 +1,7 @@
-import tempfile
 import unittest
 
-from ingestion.file_status import (FileStatus, cached_status, files_to_check, load_statuses,
-                                   open_files_table, save_status)
+from ingestion.file_status import FileStatus, cached_status, files_to_check, load_statuses, open_files, save_status
+from tests.store_fakes import memory_client
 
 
 def make_status(source="data/a.pdf", status="ok", content_hash="h1", key="k1", reason=""):
@@ -13,10 +12,8 @@ def make_status(source="data/a.pdf", status="ok", content_hash="h1", key="k1", r
 
 class FileStatusTestCase(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.db_path = folder.name
-        self.table = open_files_table(self.db_path)
+        self.client = memory_client()
+        self.table = open_files(self.client)
 
 
 class TestSaveStatus(FileStatusTestCase):
@@ -35,7 +32,7 @@ class TestSaveStatus(FileStatusTestCase):
     def test_reopening_keeps_rows(self):
         save_status(self.table, make_status())
 
-        self.assertEqual(len(load_statuses(open_files_table(self.db_path))), 1)
+        self.assertEqual(len(load_statuses(open_files(self.client))), 1)
 
     def test_source_with_quote(self):
         save_status(self.table, make_status(source="data/o'neil.pdf"))
@@ -75,6 +72,14 @@ class TestCachedStatus(FileStatusTestCase):
         self.assertIsNone(cached_status(self.table, "data/b.pdf", "h1", "k1"))
 
 
+class TestManyFiles(FileStatusTestCase):
+    def test_load_reads_past_one_page(self):
+        for index in range(1005):
+            save_status(self.table, make_status(source=f"data/{index:04}.pdf"))
+
+        self.assertEqual(len(load_statuses(self.table)), 1005)
+
+
 class TestFilesToCheck(FileStatusTestCase):
     def test_lists_everything_but_ok_sorted_by_source(self):
         save_status(self.table, make_status(source="data/c.pdf", status="no_text"))
@@ -85,7 +90,10 @@ class TestFilesToCheck(FileStatusTestCase):
 
         self.assertEqual(sources, ["data/b.pdf", "data/c.pdf"])
 
-    def test_new_table_has_nothing_to_check(self):
+    def test_unknown_file_before_any_save(self):
+        self.assertIsNone(cached_status(open_files(memory_client()), "data/a.pdf", "h1", "k1"))
+
+    def test_new_collection_has_nothing_to_check(self):
         self.assertEqual(files_to_check(self.table), [])
 
 

@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from ingestion.fingerprint import content_hash, package_versions, pipeline_files, pipeline_key
@@ -49,6 +50,11 @@ class TestPipelineKey(unittest.TestCase):
 
         self.assertNotEqual(one_file, two_files)
 
+    def test_new_keyword_model_changes_the_key(self):
+        before = self.key()
+        with mock.patch("ingestion.fingerprint.SPARSE_MODEL", "other/bm25"):
+            self.assertNotEqual(self.key(), before)
+
     def test_new_model_or_library_changes_the_key(self):
         self.assertNotEqual(self.key(digest="other"), self.key())
         self.assertNotEqual(self.key(versions={**VERSIONS, "docling": "2.0.1"}), self.key())
@@ -59,7 +65,8 @@ class TestPipelineFiles(unittest.TestCase):
         covered = {path.relative_to(PROJECT_ROOT).as_posix() for path in pipeline_files()}
         parser_modules = {path.relative_to(PROJECT_ROOT).as_posix()
                           for path in (PROJECT_ROOT / "ingestion" / "documents").glob("*.py")}
-        expected = parser_modules | {"ingestion/chunking.py", "ingestion/embedding.py", "ingestion/text_cleaning.py"}
+        expected = parser_modules | {"ingestion/chunking.py", "ingestion/embedding.py", "ingestion/text_cleaning.py",
+                                     "ingestion/store.py"}       # the payload layout and the keyword vectors
 
         self.assertEqual(expected - covered, set())
 
@@ -71,6 +78,9 @@ class TestPackageVersions(unittest.TestCase):
 
     def test_the_libraries_that_build_the_embed_request_are_in_the_key(self):
         self.assertTrue({"langchain-ollama", "ollama"} <= set(package_versions()))
+
+    def test_the_keyword_vector_library_is_in_the_key(self):
+        self.assertIn("fastembed", package_versions())
 
 
 if __name__ == "__main__":

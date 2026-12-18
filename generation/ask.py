@@ -5,12 +5,12 @@ from generation.answer import answer_question
 from generation.citations import excerpt, source_label
 from generation.ollama_chat import build_chat
 from generation.qa_log import answer_record, append_record
-from ingestion.embedding import build_embedder
-from ingestion.ollama import OllamaError
-from ingestion.settings import DB_PATH, QA_LOG_PATH
-from ingestion.store import open_table
-from retrieval.retriever import ChunkRetriever
-from retrieval.search import EmptyIndexError
+from ingestion.embedding import build_embedder, build_sparse_embedder
+from ingestion.errors import ServiceError
+from ingestion.qdrant import build_client
+from ingestion.settings import QA_LOG_PATH
+from ingestion.store import open_chunks
+from retrieval.retriever import ChunkRetriever, EmptyIndexError
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -40,7 +40,7 @@ def run(question, retriever, chat, log_path):
     """Returns the exit code."""
     try:
         answer = answer_question(question, retriever, chat)
-    except (EmptyIndexError, OllamaError) as failure:
+    except (EmptyIndexError, ServiceError) as failure:
         append_record(answer_record(question, LOG_CHANNEL, error=str(failure)), log_path)
         print(failure)
         if failure.hint:
@@ -56,7 +56,8 @@ def main(arguments):
     if not question:
         print(USAGE)
         return EXIT_USAGE
-    retriever = ChunkRetriever(table=open_table(DB_PATH), embedder=build_embedder())
+    table = open_chunks(build_client(), build_sparse_embedder())
+    retriever = ChunkRetriever(table=table, embedder=build_embedder())
     return run(question, retriever, build_chat(), QA_LOG_PATH)
 
 

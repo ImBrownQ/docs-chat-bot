@@ -9,7 +9,7 @@ from ingestion.documents.parser import SUPPORTED_SUFFIXES
 from ingestion.fingerprint import current_pipeline_key
 from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING
 from ingestion.index import SKIPPED
-from ingestion.ollama import OllamaError
+from ingestion.errors import ServiceError
 from ingestion.upload import UploadError, index_uploads, save_upload
 
 TITLE = "Tải tài liệu lên"
@@ -58,7 +58,7 @@ def index_with_progress(paths, table, files_table, client, embedder, converter):
             key = current_pipeline_key(client)
             for result in index_uploads(paths, converter, embedder, table, files_table, key):
                 results.append(result)
-        except OllamaError as failure:
+        except ServiceError as failure:
             progress.update(label=FAILED_LABEL, state="error")
             st.error(str(failure))          # the hint holds a command: CLIs only
             return results

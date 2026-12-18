@@ -7,11 +7,11 @@ from pathlib import Path
 from generation.ask import main, run
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
-from ingestion.store import open_table, replace_source
+from ingestion.store import replace_source
 from tests.test_answer import FixedChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.test_search import DIMENSIONS, make_chunk, stored_table, vector_at_rank
+from tests.store_fakes import DIMENSIONS, make_chunk, memory_table, stored_table, vector_at_rank
 
 
 class FailingChat:
@@ -29,7 +29,7 @@ def temporary_log_path():
 
 
 def run_quietly(chat, table=None, log_path=None):
-    if table is None:           # not "table or ...": an empty LanceDB table has len 0, so it is falsy
+    if table is None:
         table = stored_table()
     if log_path is None:
         log_path = temporary_log_path()
@@ -49,7 +49,7 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("⚠", output)
 
     def test_source_text_is_cut_to_120_characters_on_one_line(self):
-        table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        table = memory_table()
         long_text = "dòng một\n" + "chữ " * 100
         replace_source(table, [make_chunk(0, long_text)], [vector_at_rank(0)])
 
@@ -71,7 +71,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(output, NOT_FOUND + "\n")
 
     def test_empty_index_prints_message_and_fix(self):
-        empty_table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        empty_table = memory_table()
 
         exit_code, output = run_quietly(FixedChat("ok"), empty_table)
 

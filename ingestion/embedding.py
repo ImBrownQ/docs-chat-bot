@@ -1,8 +1,9 @@
 """Turn texts into vectors with an embedding model served by Ollama, through LangChain's OllamaEmbeddings."""
 from langchain_ollama import OllamaEmbeddings
+from langchain_qdrant import FastEmbedSparse
 
 from ingestion.ollama import REQUEST_TIMEOUT, ollama_errors
-from ingestion.settings import EMBED_MODEL, OLLAMA_URL
+from ingestion.settings import EMBED_MODEL, OLLAMA_URL, SPARSE_CACHE, SPARSE_MODEL
 
 EMBED_BATCH_SIZE = 32
 
@@ -24,3 +25,8 @@ def embed_in_batches(embedder, texts):
             batch = texts[start:start + EMBED_BATCH_SIZE]
             vectors.extend(embedder.embed_documents(batch))
     return vectors
+
+
+def build_sparse_embedder():
+    """BM25 keyword vectors, computed on this machine; the first call downloads the small model."""
+    return FastEmbedSparse(model_name=SPARSE_MODEL, cache_dir=SPARSE_CACHE)

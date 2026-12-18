@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import httpx
 from streamlit.testing.v1 import AppTest
 
-from ingestion.file_status import open_files_table
 from ingestion.models import ParseError
 from ingestion.ollama import OllamaError
-from ingestion.store import count_rows, open_table
+from ingestion.store import count_rows
 from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
 from ui.upload_page import BUSY_MESSAGE, INDEX_BUTTON, save_all
+from tests.store_fakes import memory_table, memory_files_table
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -40,8 +40,8 @@ def ollama_client_with(handler):
 class UploadPageTest(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp()).resolve()
-        self.table = open_table(str(self.folder / "db"), dimensions=DIMENSIONS)
-        self.files_table = open_files_table(str(self.folder / "db"))
+        self.table = memory_table()
+        self.files_table = memory_files_table()
         self.upload_folder = self.folder / "uploads"
         self.lock = threading.Lock()
 

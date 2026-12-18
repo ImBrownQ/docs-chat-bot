@@ -8,12 +8,13 @@ import streamlit as st
 
 from generation.ollama_chat import build_chat
 from ingestion.documents.converter import build_converter
-from ingestion.embedding import build_embedder
-from ingestion.file_status import open_files_table
+from ingestion.embedding import build_embedder, build_sparse_embedder
+from ingestion.file_status import open_files
 from ingestion.models import ParseError
 from ingestion.ollama import ollama_client
-from ingestion.settings import DB_PATH, QA_LOG_PATH, UPLOAD_FOLDER
-from ingestion.store import open_table
+from ingestion.qdrant import build_client
+from ingestion.settings import QA_LOG_PATH, UPLOAD_FOLDER
+from ingestion.store import open_chunks
 from retrieval.retriever import ChunkRetriever
 from ui.chat_page import render_page
 from ui.upload_page import TITLE as UPLOAD_TITLE
@@ -38,13 +39,18 @@ def shared_chat():
 
 
 @st.cache_resource
+def shared_store_client():
+    return build_client()
+
+
+@st.cache_resource
 def shared_table():
-    return open_table(DB_PATH)
+    return open_chunks(shared_store_client(), build_sparse_embedder())
 
 
 @st.cache_resource
 def shared_files_table():
-    return open_files_table(DB_PATH)
+    return open_files(shared_store_client())
 
 
 @st.cache_resource

@@ -1,15 +1,17 @@
-"""The outcome of the last indexing of each file, in a `files` table next to the chunks.
+"""The outcome of the last indexing of each file, in a `files` collection next to the chunks.
 
 The UI reads it to warn about files that failed (U11); indexing reads it to skip files whose content and
-pipeline have not changed. A separate table, because a file without chunks has no chunk row to hold it."""
+pipeline have not changed. A separate collection, because a file without chunks has no chunk point to hold it.
+It has no vectors: one point per file, its id derived from the source path."""
 from dataclasses import asdict, dataclass
 
-import pyarrow as pa
+from qdrant_client import models
 
-from ingestion.store import connect, sql_string
+from ingestion.qdrant import qdrant_errors
+from ingestion.settings import COLLECTION_PREFIX
+from ingestion.store import SCROLL_PAGE, Collection, exists, point_id
 
-FILES_TABLE_NAME = "files"
-SOURCE_COLUMN = "source"
+FILES = "files"
 OK = "ok"
 WARNING = "warning"                 # indexed, with parser warnings (blurry page, garbled text)
 PARSE_ERROR = "parse_error"         # the store keeps what it had for the file
@@ -30,41 +32,41 @@ class FileStatus:
     indexed_at: str
 
 
-FILES_SCHEMA = pa.schema([
-    pa.field(SOURCE_COLUMN, pa.string()),
-    pa.field("status", pa.string()),
-    pa.field("reason", pa.string()),
-    pa.field("warnings", pa.list_(pa.string())),
-    pa.field("chunk_count", pa.int32()),
-    pa.field("in_store", pa.bool_()),
-    pa.field("content_hash", pa.string()),
-    pa.field("pipeline_key", pa.string()),
-    pa.field("indexed_at", pa.string()),
-])
+def open_files(client, prefix=COLLECTION_PREFIX):
+    """No call to the server, as for the chunks: the first save creates the collection."""
+    return Collection(client=client, name=prefix + FILES)
 
 
-def open_files_table(db_path):
-    return connect(db_path).create_table(FILES_TABLE_NAME, schema=FILES_SCHEMA, exist_ok=True)
-
-
-def row_to_status(row):
-    fields = dict(row)
-    fields["warnings"] = tuple(row["warnings"])
+def payload_to_status(payload):
+    fields = dict(payload)
+    fields["warnings"] = tuple(payload["warnings"])
     return FileStatus(**fields)
 
 
 def save_status(table, status):
-    row = asdict(status)
-    row["warnings"] = list(status.warnings)
-    new_rows = pa.Table.from_pylist([row], schema=FILES_SCHEMA)
-    # one commit: a reader (the UI) never sees the file missing, as it would between a delete and an add
-    upsert = table.merge_insert(SOURCE_COLUMN).when_matched_update_all().when_not_matched_insert_all()
-    upsert.execute(new_rows)
+    """An upsert is one write: a reader (the UI) never sees the file missing."""
+    payload = asdict(status)
+    payload["warnings"] = list(status.warnings)
+    point = models.PointStruct(id=point_id(status.source), vector={}, payload=payload)
+    if not exists(table):
+        with qdrant_errors():
+            table.client.create_collection(table.name, vectors_config={})
+    with qdrant_errors():
+        table.client.upsert(table.name, points=[point], wait=True)
 
 
 def load_statuses(table):
-    rows = table.to_arrow().to_pylist()
-    statuses = [row_to_status(row) for row in rows]
+    if not exists(table):
+        return []
+    statuses = []
+    offset = None
+    with qdrant_errors():
+        while True:
+            points, offset = table.client.scroll(table.name, limit=SCROLL_PAGE, offset=offset)
+            for point in points:
+                statuses.append(payload_to_status(point.payload))
+            if offset is None:
+                break
     return sorted(statuses, key=status_source)
 
 
@@ -73,10 +75,13 @@ def status_source(status):
 
 
 def find_status(table, source):
-    rows = table.search().where(f"{SOURCE_COLUMN} = {sql_string(source)}").limit(1).to_list()
-    if not rows:
+    if not exists(table):
         return None
-    return row_to_status(rows[0])
+    with qdrant_errors():
+        points = table.client.retrieve(table.name, ids=[point_id(source)])
+    if not points:
+        return None
+    return payload_to_status(points[0].payload)
 
 
 def cached_status(table, source, content_hash, pipeline_key):

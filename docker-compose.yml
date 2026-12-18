@@ -1,0 +1,11 @@
+# Qdrant, the vector store. Start it with: docker compose up -d qdrant
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.5       # same 1.15 line as qdrant-client (langchain-qdrant 1.2.0 needs <1.16)
+    ports:
+      - "127.0.0.1:6333:6333"          # this machine only
+    volumes:
+      - ./.qdrant:/qdrant/storage
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    restart: unless-stopped

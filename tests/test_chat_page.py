@@ -1,5 +1,4 @@
 import dataclasses
-import tempfile
 import unittest
 
 from streamlit.testing.v1 import AppTest
@@ -8,16 +7,17 @@ from langchain_core.messages import AIMessage
 
 from generation.citations import source_label
 from generation.prompt import NOT_FOUND
-from ingestion.file_status import open_files_table, save_status
+from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
-from ingestion.store import open_table, replace_source
-from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from ingestion.store import replace_source
+from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.test_search import DIMENSIONS, make_chunk, stored_table, vector_at_rank
+from tests.store_fakes import (DIMENSIONS, make_chunk, memory_files_table, memory_table, stored_table,
+                               unreachable_store, vector_at_rank)
 from ui.chat_page import FULL_TEXT_BUTTON, NO_CITATION_WARNING, UNEXPECTED_ERROR
 
 QUESTION = "Làm tại nhà mấy ngày?"
@@ -30,12 +30,12 @@ def page(table, files_table, retriever, chat, log_path):
 
 
 def open_page(chat, table=None, log_path=None, files_table=None):
-    if table is None:           # an empty LanceDB table is falsy
+    if table is None:
         table = stored_table()
     if log_path is None:
         log_path = temporary_log_path()
     if files_table is None:
-        files_table = open_files_table(tempfile.mkdtemp())
+        files_table = memory_files_table()
     return AppTest.from_function(page, args=(table, files_table, retriever_for(table), chat, log_path)).run()
 
 
@@ -44,10 +44,7 @@ def ask(app, question=QUESTION):
 
 
 def empty_table():
-    folder = tempfile.TemporaryDirectory()
-    table = open_table(folder.name, dimensions=DIMENSIONS)
-    table.folder = folder       # keep the folder alive as long as the table
-    return table
+    return memory_table()
 
 
 def assistant_messages(app):
@@ -152,7 +149,7 @@ LONG_TEXT = "Điều khoản dài. " * 40 + "CÂU CUỐI CỦA ĐOẠN."
 
 
 def long_chunk_table():
-    table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+    table = memory_table()
     replace_source(table, [make_chunk(0, LONG_TEXT)], [vector_at_rank(0)])
     return table
 
@@ -173,7 +170,7 @@ class FullSourceTest(unittest.TestCase):
 
     def test_table_chunk_is_shown_as_markdown(self):
         table_text = "| Mục | Giá |\n|---|---|\n| Phí | 100$ |"
-        table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        table = memory_table()
         chunk = dataclasses.replace(make_chunk(0, table_text), element_kinds=("table",))
         replace_source(table, [chunk], [vector_at_rank(0)])
         app = ask(open_page(FixedChat("Phí 100$ [1]."), table=table))
@@ -263,7 +260,7 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(len(app.sidebar.warning), 0)
 
     def test_files_to_check_are_listed_in_the_sidebar(self):
-        files_table = open_files_table(tempfile.mkdtemp())
+        files_table = memory_files_table()
         save_status(files_table, make_status(source="data/a.pdf", status="ok"))
         save_status(files_table, make_status(source="data/b.pdf", status="no_text", reason="không có chữ"))
 
@@ -280,6 +277,14 @@ class StoreTest(unittest.TestCase):
         self.assertEqual([info.value for info in app.main.info], [EMPTY_INDEX_MESSAGE])
         self.assertTrue(app.chat_input[0].proto.disabled)
         self.assertEqual(len(app.error), 0)
+
+    def test_qdrant_down_shows_message_without_command(self):
+        table, files_table = unreachable_store()
+
+        app = open_page(FixedChat(""), table=table, files_table=files_table)
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual([error.value for error in app.error], ["Không kết nối được Qdrant."])
 
 
 if __name__ == "__main__":

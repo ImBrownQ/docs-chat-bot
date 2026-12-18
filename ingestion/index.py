@@ -12,18 +12,20 @@ from pathlib import Path
 from ingestion.chunking import chunk_document, embedding_text
 from ingestion.documents.converter import build_converter
 from ingestion.documents.parser import SUPPORTED_SUFFIXES, parse_document
-from ingestion.embedding import build_embedder, embed_in_batches
+from ingestion.embedding import build_embedder, build_sparse_embedder, embed_in_batches
 from ingestion.file_status import (NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status,
-                                   open_files_table, save_status)
+                                   open_files, save_status)
 from ingestion.fingerprint import content_hash, current_pipeline_key
 from ingestion.models import ParseError
-from ingestion.ollama import OllamaError, ollama_client
-from ingestion.settings import DB_PATH, PROJECT_ROOT
-from ingestion.store import has_source, open_table, replace_source
+from ingestion.errors import ServiceError
+from ingestion.ollama import ollama_client
+from ingestion.qdrant import build_client
+from ingestion.settings import PROJECT_ROOT
+from ingestion.store import has_source, open_chunks, replace_source
 
 DEFAULT_FOLDER = PROJECT_ROOT / "data"
 EXIT_OK = 0
-EXIT_OLLAMA_DOWN = 1            # every later file would fail the same way, so the run stops
+EXIT_SERVICE_DOWN = 1           # Ollama or Qdrant: every later file would fail the same way, so the run stops
 EXIT_SOME_FILES_FAILED = 2      # the other files were indexed
 FAILURE_MARK = "!!!"
 SKIPPED_MARK = "="
@@ -153,9 +155,9 @@ def run(paths, converter, embedder, table, files_table, key, force=False, root=P
     for path in paths:
         try:
             status, stored = index_and_record(path, converter, embedder, table, files_table, key, force, root)
-        except OllamaError as failure:
-            print_ollama_error(failure)
-            return EXIT_OLLAMA_DOWN
+        except ServiceError as failure:
+            print_service_error(failure)
+            return EXIT_SERVICE_DOWN
         status_counts[status] += 1
         chunk_count += stored
     failed_count = status_counts[PARSE_ERROR] + status_counts[NO_TEXT]
@@ -166,7 +168,7 @@ def run(paths, converter, embedder, table, files_table, key, force=False, root=P
     return EXIT_OK
 
 
-def print_ollama_error(failure):
+def print_service_error(failure):
     print(f"{FAILURE_MARK} {failure}")
     if failure.hint:
         print(f"{FIX_HINT_LABEL} {failure.hint}")
@@ -185,12 +187,13 @@ def main(arguments):
     client = ollama_client()
     try:
         key = current_pipeline_key(client)
-    except OllamaError as failure:
-        print_ollama_error(failure)
-        return EXIT_OLLAMA_DOWN
+    except ServiceError as failure:
+        print_service_error(failure)
+        return EXIT_SERVICE_DOWN
     converter = build_converter()
-    return run(paths, converter, build_embedder(), open_table(DB_PATH), open_files_table(DB_PATH), key,
-               force=options.force)
+    store_client = build_client()
+    table = open_chunks(store_client, build_sparse_embedder())
+    return run(paths, converter, build_embedder(), table, open_files(store_client), key, force=options.force)
 
 
 if __name__ == "__main__":

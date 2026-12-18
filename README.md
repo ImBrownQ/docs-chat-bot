@@ -40,6 +40,8 @@ Chưa có: API (`api/`), tải tài liệu lên từ giao diện, hội thoại 
 
 Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull qwen3.5:9b-mlx`.
 
+Cần Qdrant (kho vector) chạy bằng Docker: `docker compose up -d qdrant` (file `docker-compose.yml`; chỉ mở cổng `127.0.0.1:6333` cho máy này, dữ liệu ở `.qdrant/`, tắt gửi thống kê). Lần nạp đầu tải model BM25 `Qdrant/bm25` (vài MB) về `.venvs/fastembed/`, sau đó chạy không cần mạng. Biến môi trường: `QDRANT_URL` (mặc định `http://localhost:6333`), `COLLECTION_PREFIX` (mặc định rỗng: collection `chunks` và `files`).
+
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
@@ -48,18 +50,19 @@ python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực 
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở bảng `files` trong `.lancedb/`; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N file cần kiểm tra"). Kho tạo trước bản này chưa có bảng `files`: lần nạp đầu sẽ nạp lại mọi file. Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N file cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 
-Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) bọc hybrid search của LanceDB. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
+Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) dùng `QdrantVectorStore` (`langchain-qdrant`) tìm hybrid: vector ngữ nghĩa + từ khoá BM25 (giữ dấu tiếng Việt), trộn bằng RRF. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
 
 ## Test
 
 ```bash
-python -m unittest discover -s tests              # unit + giao diện (AppTest), không cần Ollama
+python -m unittest discover -s tests              # unit + giao diện (AppTest), không cần Ollama, Docker hay mạng (Qdrant chạy trong RAM)
+RUN_QDRANT=1 python -m unittest tests.test_qdrant_live -v   # kho trên Qdrant thật + BM25 thật; cần docker compose up -d qdrant
 python -m playwright install chromium             # một lần: tải Chromium (~100 MB); gói playwright đã có trong requirements.lock
-RUN_E2E=1 python -m unittest tests.test_e2e -v    # E2E: app thật trên Chromium; cần Ollama và kho đã nạp
+RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v    # E2E: app thật trên Chromium; cần Ollama, Qdrant và kho đã nạp
 python -m eval.answers --limit 20                 # đo chất lượng trả lời (bỏ --limit: 231 câu, ~30 phút); cần Ollama và kho đã nạp
 ```
 

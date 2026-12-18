@@ -1,117 +1,168 @@
-"""Keep chunks and their vectors in a LanceDB table, with a full-text index on the text."""
-from datetime import timedelta
+"""Keep chunks in a Qdrant collection, each with a dense vector (meaning) and a sparse one (BM25 keywords).
 
-import lancedb
-import pyarrow as pa
-from lancedb.index import FTS
+The payload has the layout LangChain's QdrantVectorStore reads: {"page_content": text, "metadata": {...}}."""
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from qdrant_client import models
 
 from ingestion.models import Chunk
-from ingestion.settings import EMBED_DIMENSIONS, TABLE_NAME
+from ingestion.qdrant import qdrant_errors
+from ingestion.settings import COLLECTION_PREFIX, EMBED_DIMENSIONS
 
-TEXT_COLUMN = "text"
-ALWAYS_CHECK_LATEST = timedelta(0)
-SOURCE_COLUMN = "source"
-
-
-def chunk_schema(dimensions):
-    return pa.schema([
-        pa.field("chunk_id", pa.string()),
-        pa.field(SOURCE_COLUMN, pa.string()),
-        pa.field("title", pa.string()),
-        pa.field("heading_path", pa.list_(pa.string())),
-        pa.field(TEXT_COLUMN, pa.string()),
-        pa.field("pages", pa.list_(pa.int32())),
-        pa.field("element_kinds", pa.list_(pa.string())),
-        pa.field("vector", pa.list_(pa.float32(), dimensions)),
-    ])
+CHUNKS = "chunks"
+DENSE = "dense"
+SPARSE = "sparse"
+CONTENT_KEY = "page_content"
+METADATA_KEY = "metadata"
+SOURCE_KEY = "metadata.source"
+POINT_NAMESPACE = uuid.UUID("6f0c5f5e-4f43-4c8e-9a54-1c7d3b2a9e10")    # fixed: a key always maps to one id
+SCROLL_PAGE = 1000
 
 
-def open_table(db_path, dimensions=EMBED_DIMENSIONS):
-    """Create the table on first use, open it afterwards.
-
-    Every read checks for a newer table version, so a handle kept open (the UI) sees what
-    another handle or process (the indexing CLI) wrote; the default keeps the version it opened.
-    """
-    return connect(db_path).create_table(TABLE_NAME, schema=chunk_schema(dimensions), exist_ok=True)
-
-
-def connect(db_path):
-    return lancedb.connect(db_path, read_consistency_interval=ALWAYS_CHECK_LATEST)
+@dataclass(frozen=True)
+class Collection:
+    client: Any
+    name: str
+    sparse_embedder: Any = None     # chunks only: turns chunk text into BM25 vectors
+    dimensions: int = 0             # chunks only: size of the dense vectors
 
 
-def has_source(table, source):
-    return table.count_rows(f"{SOURCE_COLUMN} = {sql_string(source)}") > 0
+def point_id(key):
+    """Qdrant takes only UUIDs or integers as ids."""
+    return str(uuid.uuid5(POINT_NAMESPACE, key))
 
 
-def chunk_to_row(chunk, vector):
+def source_condition(source):
+    return models.FieldCondition(key=SOURCE_KEY, match=models.MatchValue(value=source))
+
+
+def open_chunks(client, sparse_embedder, prefix=COLLECTION_PREFIX, dimensions=EMBED_DIMENSIONS):
+    """No call to the server: the CLIs and the UI open the store before their error handling starts.
+    The first write creates the collection; until then, reads see an empty store."""
+    return Collection(client=client, name=prefix + CHUNKS, sparse_embedder=sparse_embedder, dimensions=dimensions)
+
+
+def exists(table):
+    with qdrant_errors():
+        return table.client.collection_exists(table.name)
+
+
+def create_chunks(table):
+    dense = models.VectorParams(size=table.dimensions, distance=models.Distance.COSINE)
+    sparse = models.SparseVectorParams(modifier=models.Modifier.IDF)     # IDF makes it BM25
+    with qdrant_errors():
+        table.client.create_collection(table.name, vectors_config={DENSE: dense},
+                                       sparse_vectors_config={SPARSE: sparse})
+        table.client.create_payload_index(table.name, SOURCE_KEY, models.PayloadSchemaType.KEYWORD)
+
+
+def chunk_metadata(chunk):
+    """Plain values only (lists, not tuples): the store saves them as JSON."""
     return {
         "chunk_id": chunk.chunk_id,
-        SOURCE_COLUMN: chunk.source,
+        "source": chunk.source,
         "title": chunk.title,
         "heading_path": list(chunk.heading_path),
-        TEXT_COLUMN: chunk.text,
         "pages": list(chunk.pages),
         "element_kinds": list(chunk.element_kinds),
-        "vector": vector,
     }
 
 
-def row_to_chunk(row):
-    """Search rows also carry vector, _distance and scores; only the chunk fields are kept."""
+def chunk_payload(chunk):
+    return {CONTENT_KEY: chunk.text, METADATA_KEY: chunk_metadata(chunk)}
+
+
+def metadata_to_chunk(text, metadata):
+    """Search results also carry _id and _collection_name in metadata; only the chunk fields are kept."""
     return Chunk(
-        chunk_id=row["chunk_id"],
-        source=row[SOURCE_COLUMN],
-        title=row["title"],
-        heading_path=tuple(row["heading_path"]),
-        text=row[TEXT_COLUMN],
-        pages=tuple(row["pages"]),
-        element_kinds=tuple(row["element_kinds"]),
+        chunk_id=metadata["chunk_id"],
+        source=metadata["source"],
+        title=metadata["title"],
+        heading_path=tuple(metadata["heading_path"]),
+        text=text,
+        pages=tuple(metadata["pages"]),
+        element_kinds=tuple(metadata["element_kinds"]),
     )
 
 
-def sql_string(value):
-    """Quote a value for a LanceDB filter; a quote inside is doubled, as in SQL."""
-    escaped = value.replace("'", "''")
-    return f"'{escaped}'"
+def payload_to_chunk(payload):
+    return metadata_to_chunk(payload[CONTENT_KEY], payload[METADATA_KEY])
+
+
+def has_source(table, source):
+    if not exists(table):
+        return False
+    query_filter = models.Filter(must=[source_condition(source)])
+    with qdrant_errors():
+        return table.client.count(table.name, count_filter=query_filter, exact=True).count > 0
+
+
+def check_vectors(table, chunks, vectors):
+    """Checked before writing: a bad batch must fail while the old points are still there."""
+    if len(chunks) != len(vectors):
+        raise ValueError(f"{len(chunks)} chunks but {len(vectors)} vectors")
+    for vector in vectors:
+        if len(vector) != table.dimensions:
+            raise ValueError(f"vector of size {len(vector)}, the store holds {table.dimensions}")
+
+
+def build_points(table, chunks, vectors):
+    texts = [chunk.text for chunk in chunks]
+    # Keywords come from the text alone, as the old full-text index did; the dense vector also had the headings.
+    sparse_vectors = table.sparse_embedder.embed_documents(texts)
+    points = []
+    for chunk, vector, sparse in zip(chunks, vectors, sparse_vectors):
+        keywords = models.SparseVector(indices=sparse.indices, values=sparse.values)
+        points.append(models.PointStruct(
+            id=point_id(chunk.chunk_id),
+            vector={DENSE: vector, SPARSE: keywords},
+            payload=chunk_payload(chunk),
+        ))
+    return points
 
 
 def replace_source(table, chunks, vectors):
-    """Re-indexing a file replaces its rows instead of adding duplicates."""
-    if len(chunks) != len(vectors):
-        raise ValueError(f"{len(chunks)} chunks but {len(vectors)} vectors")
+    """Re-indexing a file replaces its points instead of adding duplicates.
+
+    The new points are written first, then the file's other points are removed, so a reader
+    (the UI) never sees the file empty, as it would between a delete and an add."""
+    check_vectors(table, chunks, vectors)
     if not chunks:
         return
-    rows = []
-    for chunk, vector in zip(chunks, vectors):
-        rows.append(chunk_to_row(chunk, vector))
-    # Converting before the delete makes a wrong-length vector fail while the old rows are still there.
-    new_rows = pa.Table.from_pylist(rows, schema=table.schema)
+    points = build_points(table, chunks, vectors)
+    if not exists(table):
+        # ponytail: two writers creating it at the same moment would make one fail; only the UI and the CLI write
+        create_chunks(table)
+    new_ids = [point.id for point in points]
     sources = sorted({chunk.source for chunk in chunks})
-    for source in sources:
-        table.delete(f"{SOURCE_COLUMN} = {sql_string(source)}")
-    table.add(new_rows)
-    rebuild_text_index(table)
-
-
-def rebuild_text_index(table):
-    """Vietnamese tones change meaning (bán, bàn, ban), so accents are kept; English stemming is off."""
-    config = FTS(
-        base_tokenizer="simple",
-        stem=False,
-        remove_stop_words=False,
-        ascii_folding=False,
-        lower_case=True,
-    )
-    # The column must be positional: the keyword vector_column_name is rejected for FTS.
-    table.create_index(TEXT_COLUMN, config=config, replace=True)
+    with qdrant_errors():
+        table.client.upsert(table.name, points=points, wait=True)
+        for source in sources:
+            stale = models.Filter(must=[source_condition(source)], must_not=[models.HasIdCondition(has_id=new_ids)])
+            table.client.delete(table.name, points_selector=models.FilterSelector(filter=stale), wait=True)
 
 
 def count_rows(table):
-    return table.count_rows()
+    if not exists(table):
+        return 0
+    with qdrant_errors():
+        return table.client.count(table.name, exact=True).count
 
 
 def list_sources(table):
-    # Only the source column is read; to_arrow() would also read every vector.
-    source_rows = table.search().select([SOURCE_COLUMN]).limit(None).to_arrow()
-    sources = source_rows.column(SOURCE_COLUMN).to_pylist()
-    return sorted(set(sources))
+    if not exists(table):
+        return []
+    sources = set()
+    offset = None
+    with qdrant_errors():
+        while True:
+            # Only the source is read, not the text or the vectors.
+            points, offset = table.client.scroll(table.name, limit=SCROLL_PAGE, offset=offset,
+                                                 with_payload=[SOURCE_KEY], with_vectors=False)
+            for point in points:
+                sources.add(point.payload[METADATA_KEY]["source"])
+            if offset is None:
+                break
+    return sorted(sources)

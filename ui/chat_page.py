@@ -9,10 +9,10 @@ import streamlit as st
 from generation.answer import Answer, answer_question
 from generation.citations import excerpt, source_label
 from generation.qa_log import answer_record, append_record, rating_record
-from ingestion.ollama import OllamaError
+from ingestion.errors import ServiceError
 from ingestion.settings import CHAT_MODEL
 from ingestion.store import count_rows, list_sources
-from retrieval.search import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from ui.file_warnings import render_file_warnings
 
 TITLE = "Hỏi đáp tài liệu nội bộ"
@@ -50,7 +50,7 @@ def answer_or_failure(question, retriever, chat):
         return answer_question(question, retriever, chat), "", ""
     except EmptyIndexError as empty:
         return None, "", str(empty)          # store emptied after the page opened
-    except OllamaError as failure:
+    except ServiceError as failure:
         return None, str(failure), ""        # the hint holds a command: CLIs only
     except Exception:
         logger.exception("Answering %r failed", question)
@@ -137,8 +137,12 @@ def render_sidebar(table, files_table, chunk_count):
 
 def render_page(table, files_table, retriever, chat, log_path):
     st.title(TITLE)
-    chunk_count = count_rows(table)      # read on every run: the indexing CLI may have added files
-    render_sidebar(table, files_table, chunk_count)
+    try:
+        chunk_count = count_rows(table)      # read on every run: the indexing CLI may have added files
+        render_sidebar(table, files_table, chunk_count)
+    except ServiceError as failure:          # Qdrant is down
+        st.error(str(failure))
+        return
     if chunk_count == 0:
         st.info(EMPTY_INDEX_MESSAGE)
     history = st.session_state.setdefault(HISTORY_KEY, [])

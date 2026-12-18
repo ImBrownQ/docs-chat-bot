@@ -6,10 +6,10 @@ from langchain_core.messages import AIMessage
 from generation.answer import answer_question
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
-from ingestion.store import open_table
-from retrieval.search import EmptyIndexError
+
+from retrieval.retriever import EmptyIndexError
 from tests.test_retriever import retriever_for
-from tests.test_search import DIMENSIONS, stored_table
+from tests.store_fakes import DIMENSIONS, memory_table, stored_table
 
 
 class FixedChat:
@@ -86,7 +86,7 @@ class AnswerQuestionTest(unittest.TestCase):
 
     def test_empty_index_propagates_without_calling_chat(self):
         chat = FixedChat("ok")
-        table = open_table(tempfile.mkdtemp(), dimensions=DIMENSIONS)
+        table = memory_table()
 
         with self.assertRaises(EmptyIndexError):
             answer_question("Hỏi gì?", retriever_for(table), chat)

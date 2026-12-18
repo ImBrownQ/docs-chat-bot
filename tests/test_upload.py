@@ -5,12 +5,12 @@ import unicodedata
 import unittest
 from pathlib import Path
 
-from ingestion.file_status import open_files_table
 from ingestion.models import ParseError
-from ingestion.store import count_rows, open_table
+from ingestion.store import count_rows
 from ingestion.upload import UploadError, index_uploads, safe_file_name, save_upload
 from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
 from tests.tiny_docx import write_tiny_docx
+from tests.store_fakes import memory_table, memory_files_table
 
 
 def tiny_docx_bytes(text="Mã kho là KHO-7788."):
@@ -61,8 +61,8 @@ class TestIndexUploads(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()
-        self.table = open_table(str(self.root / "db"), dimensions=DIMENSIONS)
-        self.files_table = open_files_table(str(self.root / "db"))
+        self.table = memory_table()
+        self.files_table = memory_files_table()
 
     def upload(self, name, converter):
         path = save_upload(name, tiny_docx_bytes(), self.root / "uploads")

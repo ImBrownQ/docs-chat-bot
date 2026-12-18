@@ -4,16 +4,14 @@ from contextlib import contextmanager
 import httpx
 import ollama
 
+from ingestion.errors import ServiceError
 from ingestion.settings import OLLAMA_URL
 
 NOT_FOUND = 404
 
 
-class OllamaError(Exception):
-    """str(error) is shown to users, so it holds no command; the command that fixes it is in hint, for the CLIs."""
-    def __init__(self, message, hint=""):
-        super().__init__(message)
-        self.hint = hint
+class OllamaError(ServiceError):
+    pass
 
 
 REQUEST_TIMEOUT = 300       # seconds; the first call loads the model into memory, so allow it time

@@ -7,16 +7,18 @@ from pathlib import Path
 from unittest import mock
 
 import httpx
+from qdrant_client import models
 
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 
 from ingestion.ollama import OllamaError
-from ingestion.file_status import load_statuses, open_files_table
+from ingestion.file_status import load_statuses
 from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
 from ingestion.models import ParseError
-from ingestion.store import count_rows, list_sources, open_table
+from ingestion.store import count_rows, list_sources, source_condition
 from tests.test_document_parser import FakeConverter
 from tests.tiny_docx import write_tiny_docx
+from tests.store_fakes import memory_files_table, memory_table, unreachable_store
 
 DIMENSIONS = 4
 
@@ -71,8 +73,8 @@ class IndexTestCase(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()
-        self.table = open_table(str(self.folder / "db"), dimensions=DIMENSIONS)
-        self.files_table = open_files_table(str(self.folder / "db"))
+        self.table = memory_table()
+        self.files_table = memory_files_table()
 
     def docx(self, relative_path, text="x"):
         path = self.folder / relative_path
@@ -206,6 +208,18 @@ class TestRun(IndexTestCase):
         self.assertNotIn("Cách sửa", output)
 
 
+    def test_qdrant_down_stops_the_run_with_the_fix(self):
+        self.table, self.files_table = unreachable_store()
+        converter = CountingConverter(two_section_document())
+
+        exit_code, output = self.run_quietly([self.docx("a.docx"), self.docx("b.docx")], converter, FakeEmbedder())
+
+        self.assertEqual(exit_code, 1)
+        self.assertIn("Không kết nối được Qdrant.", output)
+        self.assertIn("Cách sửa: docker compose up -d qdrant", output)
+        self.assertEqual(converter.converted, [])       # the cache check reads Qdrant first
+
+
 class TestStatusOf(unittest.TestCase):
     def test_chunks_without_warnings_is_ok(self):
         self.assertEqual(status_of(IndexResult("a.docx", 2, ())), "ok")
@@ -307,7 +321,8 @@ class TestCache(IndexTestCase):
         path = self.docx("a.docx")
         converter = CountingConverter(two_section_document())
         self.run_quietly([path], converter, FakeEmbedder())
-        self.table.delete("source = 'a.docx'")          # e.g. a --force run died between delete and add
+        stored = models.Filter(must=[source_condition("a.docx")])        # e.g. deleted by hand in Qdrant
+        self.table.client.delete(self.table.name, points_selector=models.FilterSelector(filter=stored))
 
         self.run_quietly([path], converter, FakeEmbedder())
 
