@@ -19,7 +19,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Xem đoạn nguồn đầy đủ trong dialog (U6) | Xong; đã merge vào `main` từ nhánh `feat/source-view`, đã push | [docs/handoff/2026-12-17-source-view.md](docs/handoff/2026-12-17-source-view.md) |
 | Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; đã merge vào `main` từ nhánh `refactor/langchain-core`, đã push; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
-| Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong trên nhánh `refactor/qdrant-store`, chưa commit | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
+| Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong; đã merge vào `main` từ nhánh `refactor/qdrant-store`, đã push | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)

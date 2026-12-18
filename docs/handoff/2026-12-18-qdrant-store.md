@@ -11,11 +11,11 @@
 - Kho chunk (`ingestion/store.py`), trạng thái file (`ingestion/file_status.py`), retriever (`retrieval/retriever.py`) trên Qdrant; xoá `retrieval/search.py`: xong.
 - Khoá cache thêm `store.py`, `fastembed`, `SPARSE_MODEL`: xong.
 - Nạp thật, eval đủ 231 câu, E2E, kiểm UI + `--force` chạy cùng lúc: xong.
-- Commit, push, merge: chưa (chờ người dùng).
+- Commit, push, merge: xong (`c41e8ec`, merge fast-forward vào `main`, đã push).
 
 ## Git
 
-- Nhánh `refactor/qdrant-store`, tách từ `main` tại `081451a`. Chưa commit: toàn bộ thay đổi nằm trong working tree.
+- Nhánh `refactor/qdrant-store`, tách từ `main` tại `081451a`. Commit `c41e8ec refactor(ingestion): store chunks in Qdrant with client-side RRF`; nhánh đã push, đã merge fast-forward vào `main`, `main` đã push.
 - File mới: `docker-compose.yml`, `ingestion/errors.py`, `ingestion/qdrant.py`, `tests/store_fakes.py`, `tests/test_qdrant.py`, `tests/test_qdrant_live.py`, file này.
 - File xoá: `retrieval/search.py`, `tests/test_search.py`.
 
@@ -116,11 +116,10 @@ Hợp đồng bước sau phải giữ:
 
 ## Việc tiếp theo
 
-1. Commit, push, merge nhánh này (chờ người dùng).
-2. Phase 3: sửa cách chấm (`answer_evidence`, `NOT_FOUND` không phân biệt hoa/thường), rồi đo lại "đủ bằng chứng".
-3. Thí nghiệm BM25: `disable_stemmer`, tách từ, `avg_len` thật; so với 182/220.
-4. Phase 4–7: re-rank, Self-query (`QdrantTranslator` trên `metadata.source`), multi-query/tóm tắt, LangGraph.
-5. Xoá `.lancedb/` khi không cần so nữa.
+1. Phase 3: sửa cách chấm (`answer_evidence`, `NOT_FOUND` không phân biệt hoa/thường), rồi đo lại "đủ bằng chứng".
+2. Thí nghiệm BM25: `disable_stemmer`, tách từ, `avg_len` thật; so với 182/220.
+3. Phase 4–7: re-rank, Self-query (`QdrantTranslator` trên `metadata.source`), multi-query/tóm tắt, LangGraph.
+4. Xoá `.lancedb/` khi không cần so nữa.
 
 ## File chỉ có trên máy
 
