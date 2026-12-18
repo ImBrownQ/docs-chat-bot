@@ -40,7 +40,9 @@ def ollama_errors(model):
     """Turn the errors of the ollama library (under LangChain's ChatOllama and OllamaEmbeddings) into OllamaError."""
     try:
         yield
-    except ConnectionError as error:       # the library raises the built-in one when the server is down
+    # The library raises the built-in ConnectionError on plain requests, but lets httpx.ConnectError
+    # through on streamed ones, and ChatOllama always streams.
+    except (ConnectionError, httpx.ConnectError) as error:
         raise connection_error() from error
     except ollama.ResponseError as error:
         if error.status_code == NOT_FOUND:

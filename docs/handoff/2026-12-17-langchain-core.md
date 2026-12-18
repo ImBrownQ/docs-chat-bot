@@ -99,6 +99,7 @@ Hợp đồng bước sau phải giữ:
 ## Giới hạn đã biết
 
 - `httpx` timeout (300 s) vẫn không đổi thành `OllamaError` (như trước; thư viện `ollama` để lọt `httpx.TimeoutException`).
+- **Đã sửa (18/12, nhánh `fix/ollama-stream-errors`):** `ChatOllama` luôn stream, và nhánh stream của thư viện `ollama` để lọt `httpx.ConnectError` thay vì đổi thành `ConnectionError`. Khi Ollama tắt giữa lúc tìm xong và lúc gọi chat, lỗi lọt ra người dùng không có `hint`. `ollama_errors` giờ bắt thêm `httpx.ConnectError`; test mới `test_connection_refused_while_chatting_says_how_to_start_it` chạy qua `ChatOllama` thật với `MockTransport`. Test cũ trong `tests/test_answer.py` không bắt được vì hàm giả tự ném `ConnectionError`.
 - `NOT_FOUND in text` phân biệt hoa/thường: ở `gs_docx_07_ta_trinh_mua_sam-note` model viết "…, không tìm thấy thông tin này…" (chữ thường, có câu dẫn) nên bị tính `not_found=False`. Có từ trước, để lại cho phase sửa cách chấm.
 - Kết quả eval dao động giữa các lần chạy dù `temperature: 0` (xem trên): so sánh hai lần chạy cần nhìn theo nhóm, không theo từng câu.
 - LangSmith chỉ gửi trace khi đặt một trong `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` = `true`; dự án không đặt.

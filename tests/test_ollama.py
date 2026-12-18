@@ -3,6 +3,7 @@ import unittest
 import httpx
 import ollama
 
+from generation.ollama_chat import build_chat
 from ingestion.ollama import OllamaError, model_digest, ollama_errors
 
 BASE_URL = "http://ollama.test"
@@ -51,6 +52,12 @@ def embed_through(handler, model="bge-m3"):
         library_client(handler).embed(model, ["a"])
 
 
+def chat_through(handler, model="chat-model"):
+    """ChatOllama streams, and the library's stream path does not turn httpx errors into ConnectionError."""
+    with ollama_errors(model):
+        build_chat(BASE_URL, model=model, transport=httpx.MockTransport(handler)).invoke([("user", "a")])
+
+
 class TestOllamaErrors(unittest.TestCase):
     def test_connection_refused_says_how_to_start_it(self):
         def refuse(request):
@@ -58,6 +65,16 @@ class TestOllamaErrors(unittest.TestCase):
 
         with self.assertRaises(OllamaError) as caught:
             embed_through(refuse)
+
+        self.assertEqual(str(caught.exception), "Không kết nối được Ollama.")
+        self.assertEqual(caught.exception.hint, "ollama serve")
+
+    def test_connection_refused_while_chatting_says_how_to_start_it(self):
+        def refuse(request):
+            raise httpx.ConnectError("refused", request=request)
+
+        with self.assertRaises(OllamaError) as caught:
+            chat_through(refuse)
 
         self.assertEqual(str(caught.exception), "Không kết nối được Ollama.")
         self.assertEqual(caught.exception.hint, "ollama serve")
