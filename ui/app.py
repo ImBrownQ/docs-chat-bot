@@ -15,7 +15,7 @@ from ingestion.ollama import ollama_client
 from ingestion.qdrant import build_client
 from ingestion.settings import QA_LOG_PATH, UPLOAD_FOLDER
 from ingestion.store import open_chunks
-from retrieval.retriever import ChunkRetriever
+from retrieval.rerank import build_retriever
 from ui.chat_page import render_page
 from ui.upload_page import TITLE as UPLOAD_TITLE
 from ui.upload_page import render_upload_page
@@ -66,7 +66,7 @@ def shared_upload_lock():
 
 def chat_view():
     table = shared_table()
-    retriever = ChunkRetriever(table=table, embedder=shared_embedder())
+    retriever = build_retriever(table, shared_embedder())
     render_page(table, shared_files_table(), retriever, shared_chat(), QA_LOG_PATH)
 
 

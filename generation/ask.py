@@ -10,7 +10,8 @@ from ingestion.errors import ServiceError
 from ingestion.qdrant import build_client
 from ingestion.settings import QA_LOG_PATH
 from ingestion.store import open_chunks
-from retrieval.retriever import ChunkRetriever, EmptyIndexError
+from retrieval.rerank import build_retriever
+from retrieval.retriever import EmptyIndexError
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -57,7 +58,7 @@ def main(arguments):
         print(USAGE)
         return EXIT_USAGE
     table = open_chunks(build_client(), build_sparse_embedder())
-    retriever = ChunkRetriever(table=table, embedder=build_embedder())
+    retriever = build_retriever(table, build_embedder())
     return run(question, retriever, build_chat(), QA_LOG_PATH)
 
 

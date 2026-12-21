@@ -42,6 +42,8 @@ Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải 
 
 Cần Qdrant (kho vector) chạy bằng Docker: `docker compose up -d qdrant` (file `docker-compose.yml`; chỉ mở cổng `127.0.0.1:6333` cho máy này, dữ liệu ở `.qdrant/`, tắt gửi thống kê). Lần nạp đầu tải model BM25 `Qdrant/bm25` (vài MB) về `.venvs/fastembed/`, sau đó chạy không cần mạng. Biến môi trường: `QDRANT_URL` (mặc định `http://localhost:6333`), `COLLECTION_PREFIX` (mặc định rỗng: collection `chunks` và `files`).
 
+Re-rank (xếp lại kết quả tìm kiếm bằng cross-encoder): mặc định bật, model `BAAI/bge-reranker-v2-m3-int8` (0,57 GB, tải về `.venvs/fastembed/` ở câu hỏi đầu tiên, sau đó không cần mạng; RAM khoảng 1,7 GB). Tắt bằng `RERANK_MODEL=` (rỗng).
+
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt

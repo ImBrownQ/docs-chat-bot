@@ -20,7 +20,8 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; đã merge vào `main` từ nhánh `refactor/langchain-core`, đã push; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
 | Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong; đã merge vào `main` từ nhánh `refactor/qdrant-store`, đã push | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
-| Phase 3–7 theo roadmap (sửa cách chấm, re-rank, lọc theo tài liệu, multi-query/tóm tắt, CRAG) | Phase 3 xong (test + review), merge vào `main` từ nhánh `fix/eval-scoring`, đã push; Phase 4–7 chưa bắt đầu | [docs/handoff/2026-12-21-eval-scoring.md](docs/handoff/2026-12-21-eval-scoring.md) |
+| Phase 3: sửa cách chấm eval, `eval.retrieval`, `eval.rescore --judge`, prompt "có liên quan thì trả lời" | Xong; đã merge vào `main` từ nhánh `fix/eval-scoring`, đã push | [docs/handoff/2026-12-21-eval-scoring.md](docs/handoff/2026-12-21-eval-scoring.md) |
+| Phase 4: re-rank bằng cross-encoder | Xong; đã merge vào `main` từ nhánh `feat/rerank`, đã push | [docs/handoff/2026-12-21-rerank.md](docs/handoff/2026-12-21-rerank.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)

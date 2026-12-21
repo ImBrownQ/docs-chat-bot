@@ -14,3 +14,7 @@ QDRANT_URL = os.environ.get("QDRANT_URL", "http://localhost:6333")
 COLLECTION_PREFIX = os.environ.get("COLLECTION_PREFIX", "")
 SPARSE_MODEL = "Qdrant/bm25"        # keyword vectors (BM25), computed on this machine by fastembed
 SPARSE_CACHE = str(PROJECT_ROOT / ".venvs" / "fastembed")     # gitignored; the default, /tmp, is wiped on reboot
+# Cross-encoder that re-scores the search results; empty turns re-ranking off. Measured on the eval
+# (21/12/2026): 10 candidates 187/220 found at 1.2 s per question, 20 candidates 189/220 at 2.0 s.
+RERANK_MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8")
+RERANK_CANDIDATES = 10

@@ -18,7 +18,8 @@ from ingestion.embedding import build_embedder, build_sparse_embedder
 from ingestion.errors import ServiceError
 from ingestion.qdrant import build_client
 from ingestion.store import open_chunks
-from retrieval.retriever import ChunkRetriever, EmptyIndexError, document_to_chunk
+from retrieval.rerank import build_retriever
+from retrieval.retriever import EmptyIndexError, document_to_chunk
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -122,7 +123,7 @@ def main(arguments):
     parser.add_argument("--limit", type=int, help="chỉ chạy N câu đầu")
     options = parser.parse_args(arguments)
     table = open_chunks(build_client(), build_sparse_embedder())
-    retriever = ChunkRetriever(table=table, embedder=build_embedder())
+    retriever = build_retriever(table, build_embedder())
     return run(list(DEFAULT_QUESTION_FILES), retriever, report_path_at(datetime.now()), options.compare,
                options.limit)
 

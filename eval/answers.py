@@ -17,9 +17,10 @@ from generation.qa_log import append_record
 from ingestion.embedding import build_embedder, build_sparse_embedder
 from ingestion.errors import ServiceError
 from ingestion.qdrant import build_client
-from ingestion.settings import CHAT_MODEL, EMBED_MODEL, PROJECT_ROOT
+from ingestion.settings import CHAT_MODEL, EMBED_MODEL, PROJECT_ROOT, RERANK_MODEL
 from ingestion.store import count_rows, open_chunks
-from retrieval.retriever import TOP_K, ChunkRetriever, EmptyIndexError
+from retrieval.rerank import build_retriever
+from retrieval.retriever import TOP_K, EmptyIndexError
 
 OUT_OF_SCOPE_QUESTIONS = "eval/out_of_scope_questions.json"
 DEFAULT_QUESTION_FILES = (GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, OUT_OF_SCOPE_QUESTIONS)
@@ -70,7 +71,7 @@ def load_all(question_paths, limit):
 
 
 def print_settings(table, question_count, report_path):
-    print(f"Model: {CHAT_MODEL}, embed: {EMBED_MODEL}, top_k: {TOP_K}, "
+    print(f"Model: {CHAT_MODEL}, embed: {EMBED_MODEL}, rerank: {RERANK_MODEL or 'tắt'}, top_k: {TOP_K}, "
           f"chunk trong kho: {count_rows(table)}, câu hỏi: {question_count}")
     print(f"Kết quả từng câu: {report_path}")
 
@@ -109,7 +110,7 @@ def main(arguments):
     question_paths = options.questions or list(DEFAULT_QUESTION_FILES)
     report_path = report_path_at(datetime.now())
     table = open_chunks(build_client(), build_sparse_embedder())
-    retriever = ChunkRetriever(table=table, embedder=build_embedder())
+    retriever = build_retriever(table, build_embedder())
     return run(question_paths, options.limit, table, retriever, build_chat(), report_path)
 
 
