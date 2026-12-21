@@ -90,7 +90,8 @@ Nhóm giá trị chính xác: `table_row` +1 (`gs_docx_02…-row3`), `ledger` +2
 
 ## Quyết định đã chốt
 
-- **Phương án B thay LLM chọn tài liệu** (khác thiết kế mặc định của plan, theo luật của chính plan ở bước 1): tên trong ngoặc đơn của câu hỏi khớp đúng (không phân biệt hoa/thường) **một** title trong kho thì lọc theo file đó; không khớp, hoặc title trùng ở nhiều file, thì không lọc. Không gọi LLM.
+- **Phương án B thay LLM chọn tài liệu** (khác thiết kế mặc định của plan, theo luật của chính plan ở bước 1): chữ trong ngoặc (`'…'`, `‘…’`, `“…”`, `"…"`) khớp đúng title hoặc tên file (đường dẫn, tên, tên bỏ đuôi; `clean_text` + không phân biệt hoa/thường) của đúng **một** file thì chọn file đó; không khớp, tên trùng nhiều file, hoặc câu nêu nhiều file thì không chọn. Không gọi LLM.
+- **Lọc mềm thay lọc cứng** (review lần 4): có file được chọn thì tìm thêm hai nhánh có lọc và gộp cả 4 danh sách bằng RRF; file được nêu được đẩy lên, file khác vẫn tìm được. Cùng 200/220 như lọc cứng nhưng không loại nhầm file. Test cũ đòi "mọi kết quả từ file được nêu" (lọc cứng) được thay bằng test đòi "file được nêu vào kết quả và file khác vẫn còn"; test mới fail với bản lọc cứng và qua với bản mềm.
 - Không dùng `SelfQueryRetriever` (phương án C): cần `langchain-community` (đã ngừng phát triển) và bỏ qua RRF k = 60.
 
 ## Giới hạn đã biết

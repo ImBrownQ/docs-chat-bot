@@ -64,6 +64,10 @@ Không đạt thì dừng, ghi số; không chỉnh prompt nhiều vòng để g
 - Cả hai cách vi phạm điều kiện 2 (không mất câu). Cách 1 còn đẩy tóm tắt máy sinh chiếm chỗ đoạn gốc trong top-5.
 - **Dừng 6B theo luật, không merge.**
 
+**Review script đo** (agent mới, chỉ được đưa code và đường dẫn mốc): không có lỗi làm đổi quyết định.
+- Đường tìm của `fusion_probe.py` và `summary_probe.py` giống hệt `build_retriever` lúc tạo mốc `retrieval-2026-12-21-182815.jsonl`: 10 ứng viên, lọc mềm, re-rank còn 5, nhãn `evidence`.
+- Một điểm làm lệch số: ở cách "nhánh RRF thứ 3" của 6B, chữ của bản tóm tắt cũng được tính khi kiểm bằng chứng. Vì vậy 3 câu "thêm" có thể bị thổi lên, tức là có lợi cho 6B. 5 câu mất vẫn là mất thật, nên kết luận giữ nguyên.
+
 ## Quyết định đã chốt
 
 - 6A dừng: không đạt cả 3 điều kiện chốt trước (xem bảng). Không thêm `FusionRetriever`, không thêm `langchain-classic`.

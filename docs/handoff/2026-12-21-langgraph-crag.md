@@ -4,13 +4,13 @@ Chấm độ liên quan của đoạn tìm được, chỉ đưa đoạn liên q
 
 ## Trạng thái
 
-Xong: đo trước (bước 1) và **dừng theo luật chốt trước**: cả cách chấm để lọc đoạn lẫn phương án lùi (chấm chỉ để quyết định viết lại) đều không thể vượt mốc. Không viết code, không thêm `langgraph`; chỉ merge handoff.
+Bước 1 xong và **dừng theo luật chốt trước**: cả cách chấm để lọc đoạn lẫn phương án lùi (chấm chỉ để quyết định viết lại) đều không thể vượt mốc. Bước 6b (agent, không dùng bộ chấm) đo riêng trên 30 câu: cũng không đạt. Không viết code, không thêm `langgraph`; chỉ merge handoff.
 
 | Bước | Việc | Trạng thái |
 |---|---|---|
 | 1 | Đo trước: độ chính xác bộ chấm + mô phỏng luồng CRAG trên 231 câu (script tạm) | xong: không đạt |
 | 2–7 | Dependency, node, graph, eval, E2E | không làm (dừng ở bước 1) |
-| 6b | So sánh `create_agent` | không làm: plan chỉ chạy nó để so với bản `StateGraph`, mà bản đó dừng trước khi viết |
+| 6b | So sánh `create_agent` (agent tự quyết tìm gì, không dùng bộ chấm) trên 30 câu | xong: **không đạt** |
 
 ## Git
 
@@ -71,8 +71,37 @@ Mô phỏng chấm để lọc (202 câu có ngữ cảnh đổi, 11 câu viết
 - Thêm 4 (`gs_pdf_07…-note`, `gs_pptx_01…-note`, `gs_pptx_07…-note`, `gs_pptx_09…-summary`), mất 12 (gồm `ledger`, `table_row`, `appendix`, 5 `summary`, `pol-approver`): bộ chấm bỏ đoạn đúng hoặc bỏ ngữ cảnh mà câu tổng quát cần.
 - **Phương án lùi (chấm chỉ để quyết định viết lại):** chỉ 11 câu bị chấm "không đoạn nào liên quan": 10 câu ngoài tài liệu và `gs_pptx_06…-row2`, cả 11 đã đúng ở mốc. 7 câu đích ("không tìm thấy") không câu nào bị chấm như vậy. Mọi câu khác giữ nguyên ngữ cảnh nên giữ nguyên câu trả lời → tối đa 167, không thể > 167 ✗. Không cần chạy thêm.
 
+**Luật 6b (chốt trước khi đo):** `create_agent` (`langchain` 1.7.1, cài vào thư mục tạm, không vào `pyproject.toml`) với `qwen3.5:9b-mlx`, một tool `search_documents(query)` bọc `build_retriever` (trả đoạn đánh số `[n]`). 30 câu: 7 câu "không tìm thấy" của mốc (`gs_pdf_03_kiem_ke_scan_xoay-row1`, `gs_pdf_03_kiem_ke_scan_xoay-row2`, `gs_pdf_03_kiem_ke_scan_xoay-row3`, `gs_xlsx_01_cong_no_phai_thu-note`, `gs_xlsx_08_pipeline_kinh_doanh-note`, `gs_pptx_05_ra_mat_dich_vu_b2b-note`, `gs_pptx_07_postmortem_gian_doan-note`), 10 câu ngoài tài liệu, 13 câu đầu còn lại. Đạt khi đủ:
+1. thêm ít nhất 1 câu trong 7 câu đích;
+2. không mất câu nào so với mốc trên 30 câu;
+3. ngoài tài liệu 10/10 (agent không được tự trả lời từ hiểu biết riêng);
+4. thời gian thêm trung vị ≤ 4 s.
+Đếm riêng số câu agent không gọi tool. Không đạt thì dừng, ghi số.
+
+**6b, đo** (`agent_probe.py`, 30 câu; câu `note`/`summary` tính theo LLM chấm, câu khác theo chuỗi):
+
+| Số đo | Mốc | Agent | Ngưỡng |
+|---|---|---|---|
+| Đúng | 19/30 | 20/30 | — |
+| Thêm trong 7 câu đích | — | 2 (`gs_pptx_05…-note`, `gs_pptx_07…-note`) | ≥ 1 ✓ |
+| Mất | — | 2 (`gs_pdf_01…-summary`, `gs_pdf_01…-note`) | 0 ✗ |
+| Ngoài tài liệu | 10/10 | 10/10 | 10/10 ✓ |
+| Thời gian thêm (trung vị) | — | 5,22 s | ≤ 4 s ✗ |
+
+- Ngoài ra thêm `gs_pdf_04…-summary` (không thuộc 7 câu đích).
+- Không gọi tool: 4/30, cả 4 là câu ngoài tài liệu, agent trả "không tìm thấy" ngay. Lỗi: 0. Trung vị 2 lần gọi model, 1 lần gọi tool.
+- 2 câu mất: agent trả lời có nội dung nhưng LLM chấm thấy thiếu ý (mốc đủ ý).
+- **Dừng theo luật**, không thêm `langchain`/`langgraph` vào dự án.
+
+**Review script đo** (agent mới, chỉ được đưa code và đường dẫn mốc): không có lỗi làm đổi quyết định. Đã khớp với mốc: danh sách 30 câu, cách chấm của agent, điều kiện "không đổi" của CRAG. Bốn điểm làm lệch số, không lật kết luận:
+- `crag_probe.py` cho bộ chấm đọc `page_content[:1500]` trong khi đoạn dài tới 1.800 ký tự: bất lợi cho CRAG ở bảng dài. Dù vậy CRAG vẫn mất 12 câu (159 so với 167).
+- Nhãn "đoạn đúng" đòi chứa đủ `answer_evidence`, nên tỉ lệ bộ chấm sai có thể bị thổi lên. Điểm này chỉ ảnh hưởng bảng đánh giá bộ chấm, không ảnh hưởng mô phỏng.
+- Model chấm 27B chạy xen giữa các câu làm thời gian của agent tăng khoảng 3–4 s ở câu kế tiếp. Riêng điều kiện thời gian có thể lật, nhưng agent vẫn trượt vì mất 2 câu.
+- 7 câu đích ở mốc đều sai, nên điều kiện "không mất câu" thực chất chỉ kiểm trên 23 câu còn lại.
+
 ## Quyết định đã chốt
 
+- 6b (`create_agent`) dừng: mất 2 câu và chậm thêm 5,2 s/câu.
 - Dừng Phase 7 theo luật chốt trước: chấm để lọc không đạt 3/5 điều kiện, phương án lùi không thể tăng câu đúng. Không thêm `langgraph`, không đổi `answer_question`.
 - Không chỉnh prompt chấm theo bộ test (bỏ sót 6,8% gần ngưỡng, nhưng mất 12 câu không đến từ riêng bỏ sót).
 
@@ -88,4 +117,4 @@ Hết các phase của roadmap (3–7). Hướng có lợi nhất còn lại the
 ## File chỉ có trên máy
 
 - `docs/superpowers/plans/2026-12-21-phase7-langgraph-crag.md` (plan).
-- Script đo tạm (scratchpad): `crag_probe.py`; kết quả `crag.json`, `crag.txt`.
+- Script đo tạm (scratchpad): `crag_probe.py`, `agent_probe.py` (chạy với `PYTHONPATH` trỏ tới `langchain` 1.7.1 + `langgraph` 1.3.5 cài tạm bằng `pip install --no-deps --target`); kết quả `crag.json`, `crag.txt`, `agent.json`, `agent_ids.json`.
