@@ -24,6 +24,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Phase 4: re-rank bằng cross-encoder | Xong; đã merge vào `main` từ nhánh `feat/rerank`, đã push | [docs/handoff/2026-12-21-rerank.md](docs/handoff/2026-12-21-rerank.md) |
 | Sửa title tài liệu khi nạp (XLSX lấy tên file) | Xong; đã merge vào `main` từ nhánh `fix/document-titles`, đã push; cần nạp lại kho | [docs/handoff/2026-12-21-document-titles.md](docs/handoff/2026-12-21-document-titles.md) |
 | Phase 5: lọc theo tài liệu (tên trong ngoặc, lọc mềm) | Xong; đã merge vào `main` từ nhánh `feat/document-filter`, đã push | [docs/handoff/2026-12-21-document-filter.md](docs/handoff/2026-12-21-document-filter.md) |
+| Phase 6: multi-query (RAG-Fusion), tóm tắt mỗi tài liệu | Xong, dừng theo luật: đo trước cả hai không có lợi, không merge code; handoff đã merge vào `main` | [docs/handoff/2026-12-21-multi-query.md](docs/handoff/2026-12-21-multi-query.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
