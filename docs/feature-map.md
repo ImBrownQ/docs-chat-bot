@@ -7,7 +7,7 @@ Mục lục: tính năng → file, test, hợp đồng. Đọc khi việc chạm
 Đọc PDF, DOCX, PPTX, XLSX bằng Docling + Tesseract, xuất IR dùng chung cho các bước sau. Trạng thái: xong. Handoff: `docs/handoff/2026-12-03-docling-tesseract-ingestion.md`. Chi tiết: `ingestion/README.md`.
 
 - Điểm vào: `parse_document(path, converter)` và `build_converter()`; CLI `python -m ingestion.documents.parser [file ...]`.
-- Hợp đồng với bước sau: `ParsedDocument` (`source`, `title`, `page_count`, `elements`, `empty_pages`, `warnings`) chứa danh sách `Element`; mọi lỗi (đầu vào, convert, kiểm trang, thiếu Tesseract/dữ liệu ngôn ngữ) raise `ParseError`.
+- Hợp đồng với bước sau: `ParsedDocument` (`source`, `title`, `page_count`, `elements`, `empty_pages`, `warnings`; `title` do `document_title`: heading đầu tiên → với `.xlsx`, `spreadsheet_title` (ô gộp phủ hết dòng đầu của bảng đầu; hoặc nhãn duy nhất trước bảng dữ liệu đầu, cùng sheet và phủ đúng các cột của bảng) → tên file) chứa danh sách `Element`; mọi lỗi (đầu vào, convert, kiểm trang, thiếu Tesseract/dữ liệu ngôn ngữ) raise `ParseError`.
 
 | File | Việc |
 |---|---|

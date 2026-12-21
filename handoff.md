@@ -22,6 +22,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong; đã merge vào `main` từ nhánh `refactor/qdrant-store`, đã push | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
 | Phase 3: sửa cách chấm eval, `eval.retrieval`, `eval.rescore --judge`, prompt "có liên quan thì trả lời" | Xong; đã merge vào `main` từ nhánh `fix/eval-scoring`, đã push | [docs/handoff/2026-12-21-eval-scoring.md](docs/handoff/2026-12-21-eval-scoring.md) |
 | Phase 4: re-rank bằng cross-encoder | Xong; đã merge vào `main` từ nhánh `feat/rerank`, đã push | [docs/handoff/2026-12-21-rerank.md](docs/handoff/2026-12-21-rerank.md) |
+| Sửa title tài liệu khi nạp (XLSX lấy tên file) | Xong; đã merge vào `main` từ nhánh `fix/document-titles`, đã push; cần nạp lại kho | [docs/handoff/2026-12-21-document-titles.md](docs/handoff/2026-12-21-document-titles.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
