@@ -59,6 +59,16 @@ def cross_table(rows):
     return lines
 
 
+def judge_lines(rows, model):
+    """judge_correct per judged kind, next to string matching on the same rows."""
+    judged = [row for row in rows if row.get("judge_correct") is not None]
+    lines = [f"LLM chấm ({model}):", *table_header(["kind", "LLM: đúng", "chuỗi: đủ bằng chứng"])]
+    for kind in sorted({row["kind"] for row in judged}):
+        members = [row for row in judged if row["kind"] == kind]
+        lines.append(table_row([kind, rate_cell(members, "judge_correct"), rate_cell(members, "answer_correct")]))
+    return lines
+
+
 def summary_lines(rows):
     in_scope = [row for row in rows if row["kind"] != OUT_OF_SCOPE]
     lines = table_header(["", *COLUMNS])

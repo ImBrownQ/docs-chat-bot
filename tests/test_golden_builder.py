@@ -40,6 +40,22 @@ class TestBuildQuestions(unittest.TestCase):
         self.assertIn("GH-NV", question.question)
         self.assertEqual(question.answer, "Số chuyến: 24; Đơn giá: 180000")
 
+    def test_table_row_answer_evidence_is_only_the_asked_values(self):
+        question = by_kind(build_questions([ENTRY], "set"), "table_row")[0]
+        self.assertEqual(question.answer_evidence, ["24", "180000"])
+
+    def test_code_questions_answer_with_their_evidence(self):
+        entry = dict(ENTRY, format="xlsx", ledger={"sheet": "Nhật ký", "first_id": "A-1", "last_id": "A-9"})
+        questions = build_questions([entry], "set")
+        for kind in ("appendix_code", "ledger"):
+            for question in by_kind(questions, kind):
+                self.assertEqual(question.answer_evidence, question.evidence)
+
+    def test_prose_questions_have_no_answer_evidence(self):
+        questions = build_questions([ENTRY], "set")
+        for kind in ("summary", "note"):
+            self.assertEqual(by_kind(questions, kind)[0].answer_evidence, [])
+
     def test_native_chart_has_no_category_column_title(self):
         entry = dict(ENTRY, format="pptx", metric_object="native_chart")
         question = by_kind(build_questions([entry], "set"), "table_row")[0]

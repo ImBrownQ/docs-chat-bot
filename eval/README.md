@@ -12,7 +12,7 @@ Bộ câu hỏi mẫu kèm bằng chứng, dùng để đo parser (và sau này 
 | `kind` | loại ca: `summary`, `note`, `table_row`, `appendix_code`, `ledger`, `chart`… |
 | `requires` | `text`, `ocr` hoặc `vlm`: khả năng cần có để trả lời được |
 
-Đáp án neo vào chuỗi bằng chứng, không neo vào ID chunk, nên không phụ thuộc parser hay chunker. So khớp: chuẩn hóa NFC và khoảng trắng, bỏ dấu phân cách nghìn, khớp nguyên token.
+Đáp án neo vào chuỗi bằng chứng, không neo vào ID chunk, nên không phụ thuộc parser hay chunker. `evidence` là chuỗi phải nằm trong đoạn tìm được (có nhãn cột); `answer_evidence` là chuỗi câu trả lời phải có (chỉ giá trị được hỏi; trống với câu `note`/`summary`). So khớp: chuẩn hóa NFC và khoảng trắng, bỏ dấu phân cách nghìn, khớp nguyên token.
 
 ## File
 
@@ -31,6 +31,8 @@ python -m eval.run build    # sinh lại golden_questions.json rồi đo
 python -m unittest discover -s tests
 python -m eval.compare /tmp/ket_qua.json    # so thêm MarkItDown, Docling (cần bench venv)
 python -m eval.answers --limit 20           # đo câu trả lời bằng pipeline thật (cần Ollama, kho đã nạp)
+python -m eval.retrieval                    # chỉ đo tìm kiếm, không gọi model chat
+python -m eval.rescore <answers-….jsonl> --judge   # chấm lại báo cáo cũ; --judge thêm LLM chấm note/summary
 ```
 
 MarkItDown và Docling chỉ dùng để so sánh, không phải dependency của dự án, nên cài ở venv riêng:

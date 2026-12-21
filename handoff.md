@@ -20,6 +20,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Tải tài liệu lên từ UI (U7) | Xong; đã merge vào `main` từ nhánh `feat/upload`, đã push | [docs/handoff/2026-12-17-upload.md](docs/handoff/2026-12-17-upload.md) |
 | Chuyển sang LangChain, Phase 1 (`ChatOllama`, `OllamaEmbeddings`, `ChunkRetriever`), hành vi giữ nguyên | Xong; đã merge vào `main` từ nhánh `refactor/langchain-core`, đã push; bản trước LangChain giữ ở nhánh `v1` | [docs/handoff/2026-12-17-langchain-core.md](docs/handoff/2026-12-17-langchain-core.md) |
 | Chuyển kho sang Qdrant (Docker), Phase 2: hybrid dense + BM25, RRF k = 60 phía client | Xong; đã merge vào `main` từ nhánh `refactor/qdrant-store`, đã push | [docs/handoff/2026-12-18-qdrant-store.md](docs/handoff/2026-12-18-qdrant-store.md) |
+| Phase 3–7 theo roadmap (sửa cách chấm, re-rank, lọc theo tài liệu, multi-query/tóm tắt, CRAG) | Phase 3 xong (test + review), merge vào `main` từ nhánh `fix/eval-scoring`, đã push; Phase 4–7 chưa bắt đầu | [docs/handoff/2026-12-21-eval-scoring.md](docs/handoff/2026-12-21-eval-scoring.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)
@@ -46,7 +47,7 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 
 ## Việc tiếp theo (ưu tiên)
 
-1. Dùng `python -m eval.answers` để thử đổi prompt: 4/20 câu đọc tay trả lời "không tìm thấy" dù đã tìm ra đoạn đúng. Thêm `answer_evidence` cho câu bảng để số đo sát độ đúng hơn.
+1. Phase 4–7 theo `docs/handoff/2026-12-21-eval-scoring.md` (mục Việc tiếp theo). Phase 3 đã thêm `answer_evidence`, LLM chấm và sửa prompt "không tìm thấy dù đã tìm ra".
 2. Dọn hàng của file đã xoá (`--prune` hoặc UI chỉ hiện file còn trên đĩa).
 3. Khoá file giữa UI tải lên và CLI nạp; xoá tài liệu từ UI.
 4. `api/` (FastAPI): ngoài MVP, chỉ làm khi cần client khác ngoài Streamlit.

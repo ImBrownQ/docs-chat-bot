@@ -31,6 +31,13 @@ class TestValidation(unittest.TestCase):
         save_questions(questions, path)
         self.assertEqual(load_questions(path), questions)
 
+    def test_file_without_answer_evidence_still_loads(self):
+        path = os.path.join(self.folder.name, "old.json")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write('[{"id": "a", "question": "?", "answer": "!", "source": "a.pdf", '
+                       '"evidence": ["x"], "kind": "note", "requires": "text"}]')
+        self.assertEqual(load_questions(path)[0].answer_evidence, [])
+
 
 if __name__ == "__main__":
     unittest.main()

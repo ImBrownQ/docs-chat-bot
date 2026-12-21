@@ -3,7 +3,7 @@ import unittest
 
 from langchain_core.messages import AIMessage
 
-from generation.answer import answer_question
+from generation.answer import answer_question, says_not_found
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
 
@@ -68,6 +68,19 @@ class AnswerQuestionTest(unittest.TestCase):
         self.assertEqual(answer.text, NOT_FOUND)
         self.assertEqual(answer.citations, ())
 
+    def test_lowercase_not_found_after_a_lead_in_is_not_found(self):
+        # verbatim answer to gs_docx_07_ta_trinh_mua_sam-note, eval report of 17/12/2026
+        text = ("Dựa trên tài liệu được cung cấp, không tìm thấy thông tin này trong tài liệu.\n\n"
+                "*Lưu ý: Tài liệu [1] chỉ nêu lý do mua (6 xe mới vì 2 xe cũ hỏng), tài liệu [4] mô tả quy trình "
+                "phê duyệt chung cho việc đăng ký nhân sự linh hoạt chứ không phải quy trình cụ thể cho tờ trình "
+                "mua sắm xe đẩy, và tài liệu [5] là hợp đồng dịch vụ vệ sinh kho.*")
+
+        answer = ask(text)
+
+        self.assertTrue(answer.not_found)
+        self.assertEqual(answer.text, NOT_FOUND)
+        self.assertEqual(answer.citations, ())
+
     def test_chat_receives_the_found_chunks(self):
         chat = FixedChat("ok [1]")
 
@@ -101,6 +114,52 @@ class AnswerQuestionTest(unittest.TestCase):
             answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
         self.assertEqual(caught.exception.hint, "ollama serve")
+
+
+class SaysNotFoundTest(unittest.TestCase):
+    def test_exact_sentence(self):
+        self.assertTrue(says_not_found(NOT_FOUND))
+
+    def test_case_is_ignored(self):
+        self.assertTrue(says_not_found("KHÔNG TÌM THẤY THÔNG TIN NÀY TRONG TÀI LIỆU."))
+
+    def test_final_period_is_optional(self):
+        self.assertTrue(says_not_found("Không tìm thấy thông tin này trong tài liệu"))
+
+    def test_other_not_found_wording_is_an_answer(self):
+        self.assertFalse(says_not_found("Hạn nộp là 15/12 [1]; không tìm thấy người ký trong đoạn [2]."))
+
+    def test_partly_answered_question_keeps_its_answer(self):
+        self.assertFalse(says_not_found("Hạn nộp là 15/12 [1]. Về người ký, không tìm thấy thông tin này trong tài liệu."))
+
+    def test_answer_line_then_not_found_line_keeps_its_answer(self):
+        self.assertFalse(says_not_found(f"Hạn nộp là 15/12 [1].\n{NOT_FOUND}"))
+
+    def test_note_after_the_sentence_is_still_not_found(self):
+        self.assertTrue(says_not_found(f"{NOT_FOUND} Ghi chú thêm [1]."))
+
+    def test_lead_in_on_its_own_line(self):
+        self.assertTrue(says_not_found("Theo tài liệu:\nKhông tìm thấy thông tin này trong tài liệu."))
+
+    def test_uncited_partial_answer_keeps_its_answer(self):
+        self.assertFalse(says_not_found("Phần A là 5 triệu đồng. Phần B: không tìm thấy thông tin này trong tài liệu."))
+
+    def test_uncited_answer_line_then_not_found_keeps_its_answer(self):
+        self.assertFalse(says_not_found("Hạn nộp là 15/12.\nKhông tìm thấy thông tin này trong tài liệu."))
+
+    def test_period_in_the_lead_in_keeps_the_text(self):
+        # When unsure, keep the text: the UI warns it has no citation, while dropping it would lose an answer.
+        self.assertFalse(says_not_found("TP. HCM: không tìm thấy thông tin này trong tài liệu."))
+
+    def test_citation_right_after_the_sentence(self):
+        self.assertTrue(says_not_found("Không tìm thấy thông tin này trong tài liệu [1]."))
+
+    def test_sentence_that_goes_on_is_an_answer(self):
+        self.assertFalse(says_not_found(
+            "Không tìm thấy thông tin này trong tài liệu, nhưng theo đoạn [2], mức phạt là 5 triệu [2]."))
+
+    def test_answer_is_not_not_found(self):
+        self.assertFalse(says_not_found("Nhân viên làm tại nhà hai ngày [1]."))
 
 
 if __name__ == "__main__":

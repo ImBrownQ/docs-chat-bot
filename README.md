@@ -62,8 +62,10 @@ Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm 
 python -m unittest discover -s tests              # unit + giao diện (AppTest), không cần Ollama, Docker hay mạng (Qdrant chạy trong RAM)
 RUN_QDRANT=1 python -m unittest tests.test_qdrant_live -v   # kho trên Qdrant thật + BM25 thật; cần docker compose up -d qdrant
 python -m playwright install chromium             # một lần: tải Chromium (~100 MB); gói playwright đã có trong requirements.lock
-RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v    # E2E: app thật trên Chromium; cần Ollama, Qdrant và kho đã nạp
+RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v    # E2E: app thật trên Chromium; cần Ollama, Qdrant, kho đã nạp và TESSDATA_PREFIX (test tải lên đọc DOCX)
 python -m eval.answers --limit 20                 # đo chất lượng trả lời (bỏ --limit: 231 câu, ~30 phút); cần Ollama và kho đã nạp
+python -m eval.retrieval                          # chỉ đo tìm kiếm (220 câu, vài phút, không gọi model chat); --compare <file> để so lần trước
+python -m eval.rescore eval/reports/answers-<…>.jsonl --judge   # chấm lại báo cáo cũ; --judge: qwen3.8:27b-mlx chấm câu note/summary
 ```
 
 ## Cài đặt

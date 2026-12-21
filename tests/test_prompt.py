@@ -26,6 +26,11 @@ class BuildMessagesTest(unittest.TestCase):
         self.assertEqual(NOT_FOUND, "Không tìm thấy thông tin này trong tài liệu.")
         self.assertIn(NOT_FOUND, SYSTEM_PROMPT)
 
+    def test_related_chunks_are_answered_even_when_partial(self):
+        # 6 of 182 questions were "not found" although a found chunk held the answer (eval 21/12/2026)
+        self.assertIn("có thông tin liên quan đến câu hỏi, hãy trả lời", SYSTEM_PROMPT)
+        self.assertIn(f"Chỉ khi không đoạn nào liên quan đến câu hỏi, trả lời đúng một câu: {NOT_FOUND}", SYSTEM_PROMPT)
+
 
 if __name__ == "__main__":
     unittest.main()

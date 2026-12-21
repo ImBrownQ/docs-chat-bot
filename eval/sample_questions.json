@@ -9,7 +9,10 @@
       "01 tháng 01 năm 2027"
     ],
     "kind": "small_font_cell",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "01 tháng 01 năm 2027"
+    ]
   },
   {
     "id": "pol-approver",
@@ -21,7 +24,10 @@
       "Giám đốc Điều hành"
     ],
     "kind": "small_font_cell",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "Giám đốc Điều hành"
+    ]
   },
   {
     "id": "pol-review-cycle",
@@ -33,7 +39,10 @@
       "12 tháng"
     ],
     "kind": "small_font_cell",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "12 tháng"
+    ]
   },
   {
     "id": "pol-core-hours",
@@ -45,7 +54,11 @@
       "9 giờ 30 đến 16 giờ"
     ],
     "kind": "wrapped_cell",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "9 giờ 30",
+      "16 giờ"
+    ]
   },
   {
     "id": "pol-eligibility",
@@ -56,7 +69,10 @@
       "Nhân viên đã hoàn thành thử việc"
     ],
     "kind": "list_item",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "hoàn thành thử việc"
+    ]
   },
   {
     "id": "pol-approval-step",
@@ -68,7 +84,10 @@
       "Phê duyệt, từ chối hoặc đề nghị điều chỉnh trong năm ngày làm việc."
     ],
     "kind": "table_row",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "năm ngày làm việc"
+    ]
   },
   {
     "id": "fin-revenue",
@@ -81,7 +100,11 @@
       "37,0 tỷ"
     ],
     "kind": "table_row",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "38,6 tỷ",
+      "37,0 tỷ"
+    ]
   },
   {
     "id": "fin-receivable-target",
@@ -94,7 +117,10 @@
       "Dưới 9,5 tỷ"
     ],
     "kind": "table_row",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "9,5 tỷ"
+    ]
   },
   {
     "id": "fin-delivery-cost",
@@ -106,7 +132,11 @@
       "từ 18 lên 27 phần trăm"
     ],
     "kind": "list_item",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "18",
+      "27"
+    ]
   },
   {
     "id": "fin-action-owner",
@@ -119,7 +149,11 @@
       "15 tháng 12"
     ],
     "kind": "table_row",
-    "requires": "text"
+    "requires": "text",
+    "answer_evidence": [
+      "Giám đốc Tài chính",
+      "15 tháng 12"
+    ]
   },
   {
     "id": "fin-chart-top-channel",
@@ -128,6 +162,7 @@
     "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
     "evidence": [],
     "kind": "chart",
-    "requires": "vlm"
+    "requires": "vlm",
+    "answer_evidence": []
   }
 ]

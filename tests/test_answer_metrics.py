@@ -8,9 +8,9 @@ from generation.prompt import NOT_FOUND
 from tests.store_fakes import make_chunk
 
 
-def make_question(evidence, kind="note", source="a.pdf"):
-    return Question(id="q1", question="Làm tại nhà mấy ngày?", answer="Hai ngày", source=source,
-                    evidence=evidence, kind=kind, requires="text")
+def make_question(evidence, kind="note", source="a.pdf", answer_evidence=None, text="Làm tại nhà mấy ngày?"):
+    return Question(id="q1", question=text, answer="Hai ngày", source=source,
+                    evidence=evidence, kind=kind, requires="text", answer_evidence=answer_evidence or [])
 
 
 def make_answer(text, chunk_text="Nhân viên làm việc tại nhà hai ngày mỗi tuần.", cited_source="data/a.pdf"):
@@ -108,12 +108,74 @@ class MeasureTest(unittest.TestCase):
         self.assertIsNone(refused["cited_right_source"])
 
 
+class AnswerEvidenceTest(unittest.TestCase):
+    def test_table_answer_without_column_names_is_correct(self):
+        question = make_question(["Mã dịch vụ", "Số chuyến", "Đơn giá VNĐ", "GH-NV", "24", "180000"],
+                                 kind="table_row", answer_evidence=["24", "180000"])
+        answer = make_answer("GH-NV có 24 chuyến, đơn giá 180.000 đồng [1].",
+                             chunk_text="Mã dịch vụ | Số chuyến | Đơn giá VNĐ\nGH-NV | 24 | 180000")
+
+        row = measure(question, answer, 1.0)
+
+        self.assertTrue(row["answer_correct"])
+        self.assertEqual(row["answer_evidence"], 1.0)
+        self.assertTrue(row["retrieved"])      # retrieval still needs the column names
+
+    def test_wrong_value_is_still_wrong(self):
+        question = make_question(["Số chuyến", "24"], kind="table_row", answer_evidence=["24", "180000"])
+
+        row = measure(question, make_answer("Có 124 chuyến, đơn giá 180.000 đồng [1]."), 1.0)
+
+        self.assertFalse(row["answer_correct"])
+        self.assertEqual(row["answer_evidence"], 0.5)
+
+    def test_citation_number_is_not_a_value(self):
+        question = make_question(["Số chuyến", "2"], kind="table_row", answer_evidence=["2", "95000"])
+
+        row = measure(question, make_answer("Có 3 chuyến, đơn giá 95.000 đồng [2]."), 1.0)
+
+        self.assertFalse(row["answer_correct"])
+        self.assertEqual(row["answer_evidence"], 0.5)
+
+    def test_value_echoed_from_the_question_does_not_count(self):
+        question = make_question(["Giờ bố trí", "Giờ hướng dẫn", "8", "3"], kind="table_row",
+                                 answer_evidence=["8", "3"],
+                                 text="Trong 'Hội nhập 3 ngày', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 3' là bao nhiêu?")
+
+        wrong = measure(question, make_answer("Mốc 'Ngày 3' có 8 giờ bố trí và 5 giờ hướng dẫn [1]."), 1.0)
+        right = measure(question, make_answer("Ngày 3: 8 giờ bố trí, 3 giờ hướng dẫn [1]."), 1.0)
+
+        self.assertFalse(wrong["answer_correct"])
+        self.assertTrue(right["answer_correct"])
+
+    def test_echo_removal_keeps_longer_values(self):
+        question = make_question(["Tuần 12", "40"], kind="table_row", answer_evidence=["Tuần 12", "40"],
+                                 text="Trong 'Lịch', Giờ của Mốc 'Tuần 1' là bao nhiêu?")
+
+        row = measure(question, make_answer("Tuần 1 không có; Tuần 12: 40 giờ [1]."), 1.0)
+
+        self.assertTrue(row["answer_correct"])
+
+    def test_sentence_evidence_matches_without_its_final_period(self):
+        question = make_question(["Chốt sổ vào tuần 51."])
+
+        row = measure(question, make_answer("Chốt sổ vào tuần 51 [1]."), 1.0)
+
+        self.assertTrue(row["answer_correct"])
+
+    def test_without_answer_evidence_the_evidence_is_used(self):
+        row = measure(make_question(["hai ngày", "mỗi tuần"], answer_evidence=[]), make_answer("Hai ngày [1]."), 1.0)
+
+        self.assertEqual(row["answer_evidence"], 0.5)
+
+
 class FailedRowTest(unittest.TestCase):
     def test_error_row_keeps_the_question_and_has_no_scores(self):
         row = failed_row(make_question(["hai ngày"]), "timeout", 300.0)
 
         self.assertEqual((row["id"], row["error"], row["seconds"]), ("q1", "timeout", 300.0))
         self.assertIsNone(row["answer_correct"])
+        self.assertIsNone(row["judge_correct"])     # only eval.rescore --judge fills it
         self.assertIsNone(row["retrieved"])
 
 

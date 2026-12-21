@@ -44,7 +44,7 @@ def base_requirement(entry):
     return "text"
 
 
-def make_question(entry, folder, suffix, question, answer, evidence, kind, requires=None):
+def make_question(entry, folder, suffix, question, answer, evidence, kind, requires=None, answer_evidence=None):
     stem = os.path.splitext(entry["path"])[0]
     return Question(
         id=f"{stem}-{suffix}",
@@ -54,6 +54,7 @@ def make_question(entry, folder, suffix, question, answer, evidence, kind, requi
         evidence=evidence,
         kind=kind,
         requires=requires or base_requirement(entry),
+        answer_evidence=answer_evidence or [],
     )
 
 
@@ -80,13 +81,16 @@ def row_question(entry, folder, index, row):
     pairs = [f"{head}: {value}" for head, value in zip(heads[1:], row[1:])]
     values = [str(value) for value in row]
     evidence = column_titles(entry) + values    # without the column names the numbers cannot be interpreted
-    return make_question(entry, folder, f"row{index}", text, "; ".join(pairs), evidence, "table_row")
+    asked_values = values[1:]                   # row[0] is already in the question
+    return make_question(entry, folder, f"row{index}", text, "; ".join(pairs), evidence, "table_row",
+                         answer_evidence=asked_values)
 
 
 def appendix_question(entry, folder):
     text = f"Mã phụ lục bản chụp trong '{entry['title']}' là gì?"
     code = entry["scan"]
-    return make_question(entry, folder, "appendix", text, code, [code], "appendix_code", "ocr")
+    return make_question(entry, folder, "appendix", text, code, [code], "appendix_code", "ocr",
+                         answer_evidence=[code])
 
 
 def ledger_questions(entry, folder):
@@ -95,7 +99,8 @@ def ledger_questions(entry, folder):
     for suffix, label, key in (("first", "đầu tiên", "first_id"), ("last", "cuối cùng", "last_id")):
         text = f"Mã bản ghi {label} trong sheet '{ledger['sheet']}' của '{entry['title']}' là gì?"
         value = ledger[key]
-        questions.append(make_question(entry, folder, f"ledger-{suffix}", text, value, [value], "ledger"))
+        questions.append(make_question(entry, folder, f"ledger-{suffix}", text, value, [value], "ledger",
+                                       answer_evidence=[value]))
     return questions
 
 
