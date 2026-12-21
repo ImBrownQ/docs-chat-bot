@@ -51,6 +51,6 @@ class RerankRetriever(BaseRetriever):
 def build_retriever(table, embedder, rerank_model=RERANK_MODEL, candidates=RERANK_CANDIDATES):
     """The retriever every entry point uses: search only, or search then re-rank when a model is set."""
     if not rerank_model:
-        return ChunkRetriever(table=table, embedder=embedder)
-    search = ChunkRetriever(table=table, embedder=embedder, top_k=candidates)
+        return ChunkRetriever(table=table, embedder=embedder, filter_by_document=True)
+    search = ChunkRetriever(table=table, embedder=embedder, top_k=candidates, filter_by_document=True)
     return RerankRetriever(base=search, model_name=rerank_model)

@@ -3,7 +3,8 @@ import unittest
 import httpx
 
 from ingestion.models import Chunk
-from ingestion.store import (chunk_payload, count_rows, has_source, list_sources, open_chunks, payload_to_chunk,
+from ingestion.store import (chunk_payload, count_rows, has_source, list_sources, list_titles, open_chunks,
+                             payload_to_chunk,
                              replace_source)
 from ingestion.qdrant import build_client
 from tests.store_fakes import DIMENSIONS, WordSparse, memory_client, memory_table
@@ -131,6 +132,14 @@ class TestSources(StoreTestCase):
         store(self.table, [make_chunk("b.pdf", 0), make_chunk("b.pdf", 1)])
         store(self.table, [make_chunk("a.pdf", 0)])
         self.assertEqual(list_sources(self.table), ["a.pdf", "b.pdf"])
+
+    def test_list_titles(self):
+        store(self.table, [make_chunk("b.pdf", 0), make_chunk("b.pdf", 1)])
+
+        self.assertEqual(list_titles(self.table), {"b.pdf": "Tiêu đề"})
+
+    def test_empty_store_has_no_titles(self):
+        self.assertEqual(list_titles(self.table), {})
 
     def test_empty_store_has_no_sources(self):
         self.assertEqual(list_sources(self.table), [])

@@ -17,6 +17,7 @@ SPARSE = "sparse"
 CONTENT_KEY = "page_content"
 METADATA_KEY = "metadata"
 SOURCE_KEY = "metadata.source"
+TITLE_KEY = "metadata.title"
 POINT_NAMESPACE = uuid.UUID("6f0c5f5e-4f43-4c8e-9a54-1c7d3b2a9e10")    # fixed: a key always maps to one id
 SCROLL_PAGE = 1000
 
@@ -151,18 +152,24 @@ def count_rows(table):
         return table.client.count(table.name, exact=True).count
 
 
-def list_sources(table):
+def list_titles(table):
+    """{source: title} of every stored file."""
     if not exists(table):
-        return []
-    sources = set()
+        return {}
+    titles = {}
     offset = None
     with qdrant_errors():
         while True:
-            # Only the source is read, not the text or the vectors.
+            # Only the source and title are read, not the text or the vectors.
             points, offset = table.client.scroll(table.name, limit=SCROLL_PAGE, offset=offset,
-                                                 with_payload=[SOURCE_KEY], with_vectors=False)
+                                                 with_payload=[SOURCE_KEY, TITLE_KEY], with_vectors=False)
             for point in points:
-                sources.add(point.payload[METADATA_KEY]["source"])
+                metadata = point.payload[METADATA_KEY]
+                titles[metadata["source"]] = metadata["title"]
             if offset is None:
                 break
-    return sorted(sources)
+    return titles
+
+
+def list_sources(table):
+    return sorted(list_titles(table))

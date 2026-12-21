@@ -5,10 +5,12 @@ from typing import Any
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from langchain_qdrant import QdrantVectorStore, RetrievalMode
+from qdrant_client import models
 
 from ingestion.ollama import ollama_errors
 from ingestion.qdrant import qdrant_errors
-from ingestion.store import DENSE, SPARSE, chunk_metadata, count_rows, metadata_to_chunk
+from ingestion.store import DENSE, SPARSE, chunk_metadata, count_rows, list_titles, metadata_to_chunk, source_condition
+from retrieval.document_filter import quoted_source
 
 TOP_K = 5
 # Qdrant 1.15 merges with k = 2, fixed: 175/220 eval questions found, against 182/220 with the k = 60
@@ -65,6 +67,17 @@ class ChunkRetriever(BaseRetriever):
     table: Any          # the chunks Collection of ingestion.store
     embedder: Any
     top_k: int = TOP_K
+    filter_by_document: bool = False    # a question quoting one file's name also searches inside that file
+
+    def document_filter(self, query):
+        if not self.filter_by_document:
+            return None
+        # ponytail: reads every title per question (208 points: ms); cache it if the store grows large
+        with qdrant_errors():
+            source = quoted_source(query, list_titles(self.table))
+        if source is None:
+            return None
+        return models.Filter(must=[source_condition(source)])
 
     def _get_relevant_documents(self, query, *, run_manager):
         # An empty collection returns [], so the check is explicit, and done before calling Ollama.
@@ -74,7 +87,13 @@ class ChunkRetriever(BaseRetriever):
         sparse_store = side_store(self.table, self.embedder, RetrievalMode.SPARSE)
         # Embedding the question calls Ollama, the search calls Qdrant: each error says which one failed.
         # top_k candidates per side before merging, as the LanceDB search did.
+        query_filter = self.document_filter(query)
         with ollama_errors(self.embedder.model), qdrant_errors():
-            dense = dense_store.similarity_search(query, k=self.top_k)
-            sparse = sparse_store.similarity_search(query, k=self.top_k)
-        return reciprocal_rank_fusion([dense, sparse], self.top_k)
+            rankings = [dense_store.similarity_search(query, k=self.top_k),
+                        sparse_store.similarity_search(query, k=self.top_k)]
+            # Fused with, not instead of, the search over every file: a quote naming the wrong file (a section
+            # titled like another file) or a second file named without quotes still has its chunks found.
+            if query_filter is not None:
+                rankings.append(dense_store.similarity_search(query, k=self.top_k, filter=query_filter))
+                rankings.append(sparse_store.similarity_search(query, k=self.top_k, filter=query_filter))
+        return reciprocal_rank_fusion(rankings, self.top_k)

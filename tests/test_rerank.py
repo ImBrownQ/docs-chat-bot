@@ -79,12 +79,14 @@ class BuildRetrieverTest(unittest.TestCase):
 
         self.assertIsInstance(retriever, ChunkRetriever)
         self.assertEqual(retriever.top_k, 5)
+        self.assertTrue(retriever.filter_by_document)
 
     def test_with_model_reranks_more_candidates(self):
         retriever = build_retriever(stored_table(), QuestionEmbedder(), rerank_model="some/model", candidates=10)
 
         self.assertIsInstance(retriever, RerankRetriever)
         self.assertEqual(retriever.base.top_k, 10)
+        self.assertTrue(retriever.base.filter_by_document)
         self.assertEqual(retriever.top_k, 5)
         self.assertEqual(retriever.model_name, "some/model")
 
