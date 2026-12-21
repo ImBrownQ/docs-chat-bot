@@ -1,5 +1,6 @@
 import dataclasses
 import unittest
+from unittest import mock
 
 from streamlit.testing.v1 import AppTest
 
@@ -9,6 +10,7 @@ from generation.citations import source_label
 from generation.prompt import NOT_FOUND
 from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
+from ingestion.settings import SIMPLE_MODE
 from ingestion.store import replace_source
 from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
 from tests.test_answer import FixedChat
@@ -19,6 +21,17 @@ from tests.test_retriever import retriever_for
 from tests.store_fakes import (DIMENSIONS, make_chunk, memory_files_table, memory_table, stored_table,
                                unreachable_store, vector_at_rank)
 from ui.chat_page import FULL_TEXT_BUTTON, NO_CITATION_WARNING, UNEXPECTED_ERROR
+
+# These tests drive the simple flow: an ANSWER_MODE exported in the shell must not switch them to the graph.
+SIMPLE_ONLY = mock.patch("generation.answer.ANSWER_MODE", SIMPLE_MODE)
+
+
+def setUpModule():
+    SIMPLE_ONLY.start()
+
+
+def tearDownModule():
+    SIMPLE_ONLY.stop()
 
 QUESTION = "Làm tại nhà mấy ngày?"
 

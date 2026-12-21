@@ -3,8 +3,11 @@ import re
 from dataclasses import dataclass
 
 from generation.citations import CITATION_PATTERN, cited_chunks
+from generation.graph import search_with_grading
 from generation.prompt import NOT_FOUND, build_messages
+from ingestion.errors import ServiceError
 from ingestion.ollama import ollama_errors
+from ingestion.settings import ANSWER_MODE, GRAPH_MODE, SIMPLE_MODE
 from retrieval.retriever import document_to_chunk
 
 
@@ -38,9 +41,20 @@ def says_not_found(text):
     return rest.strip() == "" or rest.startswith(SENTENCE_END)
 
 
-def answer_question(question, retriever, chat):
-    """retriever is any LangChain retriever whose documents come from chunk_to_document."""
-    documents = retriever.invoke(question)
+def answer_question(question, retriever, chat, mode=None):
+    """retriever is any LangChain retriever whose documents come from chunk_to_document.
+    The graph mode also searches a rewritten question when the chat model finds no chunk of the first search relevant."""
+    mode = mode or ANSWER_MODE          # read at call time, so tests can pin it
+    if mode == SIMPLE_MODE:
+        return answer_from_documents(question, retriever.invoke(question), chat)
+    if mode != GRAPH_MODE:
+        raise ServiceError(f"ANSWER_MODE không hợp lệ: {mode!r}.", hint=f"ANSWER_MODE={SIMPLE_MODE} hoặc ANSWER_MODE={GRAPH_MODE}")
+    # The answering model decides "not found" from the chunks, as in simple mode: the grader misses some answers.
+    state = search_with_grading(question, retriever, chat)
+    return answer_from_documents(question, state["documents"], chat)
+
+
+def answer_from_documents(question, documents, chat):
     chunks = tuple(document_to_chunk(document) for document in documents)
     with ollama_errors(chat.model):
         text = chat.invoke(build_messages(question, chunks)).content

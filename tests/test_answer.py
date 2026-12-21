@@ -1,15 +1,29 @@
 import tempfile
 import unittest
+from unittest import mock
 
 from langchain_core.messages import AIMessage
 
-from generation.answer import answer_question, says_not_found
+from generation.answer import GRAPH_MODE, SIMPLE_MODE, answer_question, says_not_found
+from generation.graph import Relevant, Rewritten
 from generation.prompt import NOT_FOUND
+from ingestion.errors import ServiceError
 from ingestion.ollama import OllamaError
 
 from retrieval.retriever import EmptyIndexError
 from tests.test_retriever import retriever_for
 from tests.store_fakes import DIMENSIONS, memory_table, stored_table
+
+# These tests drive the simple flow: an ANSWER_MODE exported in the shell must not switch them to the graph.
+SIMPLE_ONLY = mock.patch("generation.answer.ANSWER_MODE", SIMPLE_MODE)
+
+
+def setUpModule():
+    SIMPLE_ONLY.start()
+
+
+def tearDownModule():
+    SIMPLE_ONLY.stop()
 
 
 class FixedChat:
@@ -23,6 +37,28 @@ class FixedChat:
     def invoke(self, messages):
         self.sent.append(messages)
         return AIMessage(content=self.text)
+
+
+class GradingChat(FixedChat):
+    """FixedChat that also grades: each with_structured_output call returns the next list of relevant numbers,
+    and rewrites a question by adding a suffix."""
+    def __init__(self, text, grades):
+        super().__init__(text)
+        self.grades = list(grades)
+
+    def with_structured_output(self, schema):
+        return GradingReplies(self, schema)
+
+
+class GradingReplies:
+    def __init__(self, chat, schema):
+        self.chat = chat
+        self.schema = schema
+
+    def invoke(self, prompt):
+        if self.schema is Rewritten:
+            return Rewritten(question="Hỏi cách khác?")
+        return Relevant(numbers=self.chat.grades.pop(0))
 
 
 def refuse_connection(messages):
@@ -114,6 +150,40 @@ class AnswerQuestionTest(unittest.TestCase):
             answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
         self.assertEqual(caught.exception.hint, "ollama serve")
+
+
+class GraphModeTest(unittest.TestCase):
+    def test_no_relevant_chunk_still_lets_the_model_answer(self):
+        # The grader misses some chunks that hold the answer: the answering model decides, as in simple mode.
+        chat = GradingChat("Nhân viên làm tại nhà hai ngày [1].", grades=[[]])
+
+        answer = answer_question("Hỏi gì?", retriever_for(stored_table()), chat, mode=GRAPH_MODE)
+
+        self.assertFalse(answer.not_found)
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_relevant_chunk_answers_with_every_found_chunk(self):
+        chat = GradingChat("Nhân viên làm tại nhà hai ngày [1].", grades=[[1]])
+
+        answer = answer_question("Hỏi gì?", retriever_for(stored_table()), chat, mode=GRAPH_MODE)
+
+        self.assertFalse(answer.not_found)
+        self.assertEqual(len(answer.chunks), 5)
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_simple_mode_does_not_grade(self):
+        chat = GradingChat("ok [1]", grades=[])
+
+        answer_question("Hỏi gì?", retriever_for(stored_table()), chat, mode=SIMPLE_MODE)
+
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_unknown_mode_stops_with_how_to_fix(self):
+        # A ServiceError with a hint stops eval.answers and the ask CLI instead of failing every question.
+        with self.assertRaises(ServiceError) as caught:
+            answer_question("Hỏi gì?", retriever_for(stored_table()), FixedChat("ok"), mode="Graph")
+
+        self.assertIn("ANSWER_MODE=graph", caught.exception.hint)
 
 
 class SaysNotFoundTest(unittest.TestCase):

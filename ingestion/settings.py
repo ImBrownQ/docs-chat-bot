@@ -18,3 +18,6 @@ SPARSE_CACHE = str(PROJECT_ROOT / ".venvs" / "fastembed")     # gitignored; the 
 # (21/12/2026): 10 candidates 187/220 found at 1.2 s per question, 20 candidates 189/220 at 2.0 s.
 RERANK_MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8")
 RERANK_CANDIDATES = 10
+SIMPLE_MODE = "simple"      # search once, then answer
+GRAPH_MODE = "graph"        # generation.graph: grade the chunks, rewrite and search again when none helps
+ANSWER_MODE = os.environ.get("ANSWER_MODE", SIMPLE_MODE)

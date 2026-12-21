@@ -2,6 +2,7 @@ import contextlib
 import io
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime
 from pathlib import Path
 
@@ -10,12 +11,24 @@ from langchain_core.messages import AIMessage
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
+from ingestion.settings import SIMPLE_MODE
 
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
 from tests.store_fakes import DIMENSIONS, memory_table, stored_table
+
+# These tests drive the simple flow: an ANSWER_MODE exported in the shell must not switch them to the graph.
+SIMPLE_ONLY = mock.patch("generation.answer.ANSWER_MODE", SIMPLE_MODE)
+
+
+def setUpModule():
+    SIMPLE_ONLY.start()
+
+
+def tearDownModule():
+    SIMPLE_ONLY.stop()
 
 
 def make_question(identifier):

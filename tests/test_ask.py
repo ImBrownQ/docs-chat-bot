@@ -2,16 +2,29 @@ import contextlib
 import io
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from generation.ask import main, run
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
+from ingestion.settings import SIMPLE_MODE
 from ingestion.store import replace_source
 from tests.test_answer import FixedChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
 from tests.store_fakes import DIMENSIONS, make_chunk, memory_table, stored_table, vector_at_rank
+
+# These tests drive the simple flow: an ANSWER_MODE exported in the shell must not switch them to the graph.
+SIMPLE_ONLY = mock.patch("generation.answer.ANSWER_MODE", SIMPLE_MODE)
+
+
+def setUpModule():
+    SIMPLE_ONLY.start()
+
+
+def tearDownModule():
+    SIMPLE_ONLY.stop()
 
 
 class FailingChat:

@@ -17,7 +17,7 @@ from generation.qa_log import append_record
 from ingestion.embedding import build_embedder, build_sparse_embedder
 from ingestion.errors import ServiceError
 from ingestion.qdrant import build_client
-from ingestion.settings import CHAT_MODEL, EMBED_MODEL, PROJECT_ROOT, RERANK_MODEL
+from ingestion.settings import ANSWER_MODE, CHAT_MODEL, EMBED_MODEL, PROJECT_ROOT, RERANK_MODEL
 from ingestion.store import count_rows, open_chunks
 from retrieval.rerank import build_retriever
 from retrieval.retriever import TOP_K, EmptyIndexError
@@ -72,6 +72,7 @@ def load_all(question_paths, limit):
 
 def print_settings(table, question_count, report_path):
     print(f"Model: {CHAT_MODEL}, embed: {EMBED_MODEL}, rerank: {RERANK_MODEL or 'tắt'}, top_k: {TOP_K}, "
+          f"answer mode: {ANSWER_MODE}, "
           f"chunk trong kho: {count_rows(table)}, câu hỏi: {question_count}")
     print(f"Kết quả từng câu: {report_path}")
 

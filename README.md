@@ -44,6 +44,8 @@ Cần Qdrant (kho vector) chạy bằng Docker: `docker compose up -d qdrant` (f
 
 Re-rank (xếp lại kết quả tìm kiếm bằng cross-encoder): mặc định bật, model `BAAI/bge-reranker-v2-m3-int8` (0,57 GB, tải về `.venvs/fastembed/` ở câu hỏi đầu tiên, sau đó không cần mạng; RAM khoảng 1,7 GB). Tắt bằng `RERANK_MODEL=` (rỗng).
 
+Chế độ trả lời `ANSWER_MODE`: `simple` (mặc định, tìm một lần rồi trả lời) hoặc `graph` (LangGraph: model chấm các đoạn tìm được; không đoạn nào liên quan thì viết lại câu hỏi, tìm lại một lần và gộp hai lần tìm). Số đo của `graph` xem `docs/handoff/2026-12-21-langgraph-crag.md`.
+
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
