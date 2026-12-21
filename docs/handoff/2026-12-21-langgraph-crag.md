@@ -4,25 +4,70 @@ Chấm độ liên quan của đoạn tìm được, chỉ đưa đoạn liên q
 
 ## Trạng thái
 
-Bước 1 xong và **dừng theo luật chốt trước**: cả cách chấm để lọc đoạn lẫn phương án lùi (chấm chỉ để quyết định viết lại) đều không thể vượt mốc. Bước 6b (agent, không dùng bộ chấm) đo riêng trên 30 câu: cũng không đạt. Không viết code, không thêm `langgraph`; chỉ merge handoff.
+Bước 1 dừng phương án chấm để lọc (bỏ sót 6,8% > 5%). Theo plan, khi đó dùng **phương án lùi** (chấm chỉ để quyết định viết lại) và làm tiếp bước 2–7 trên nhánh `feat/langgraph-crag-graph`. Xong cả 7 bước; eval đủ 231 câu **không qua ngưỡng** nên code chỉ nằm trên nhánh, không merge vào `main`.
 
 | Bước | Việc | Trạng thái |
 |---|---|---|
-| 1 | Đo trước: độ chính xác bộ chấm + mô phỏng luồng CRAG trên 231 câu (script tạm) | xong: không đạt |
-| 2–7 | Dependency, node, graph, eval, E2E | không làm (dừng ở bước 1) |
-| 6b | So sánh `create_agent` (agent tự quyết tìm gì, không dùng bộ chấm) trên 30 câu | xong: **không đạt** |
+| 1 | Đo trước: bộ chấm + mô phỏng (script tạm) | xong: chấm để lọc không đạt → phương án lùi |
+| 2 | `langgraph==1.3.5` (+4 gói kèm), lock, license | xong |
+| 3–4 | Node `retrieve`, `grade`, `rewrite`, các cạnh điều kiện, giới hạn `MAX_REWRITES = 1` | xong, TDD (`tests/test_graph.py`, 16 ca) |
+| 5 | `answer_question(..., mode=ANSWER_MODE)`: `simple` (mặc định) / `graph` | xong, TDD (`GraphModeTest`, 4 ca) |
+| 6 | `ANSWER_MODE=graph python -m eval.answers` + `eval.rescore --judge` | xong: không đạt (xem Kết quả) |
+| 6b | So sánh `create_agent` trên 30 câu | xong: không đạt |
+| 7 | E2E, review, tài liệu | xong: 497 test OK kể cả E2E/Qdrant/rerank; review 6 vòng, vòng 6 qua |
 
 ## Git
 
-Nhánh `feat/langgraph-crag` tách từ `main` (`d14d73d`, sau Phase 6); chỉ có handoff; commit, push và merge fast-forward vào `main`.
+- `feat/langgraph-crag` tách từ `main` (`d14d73d`): chỉ có handoff bước 1; đã merge fast-forward vào `main`.
+- `feat/langgraph-crag-graph` tách từ `main` (`6c409a7`): code phương án lùi (`generation/graph.py`, `ANSWER_MODE`, `langgraph==1.3.5`); đã commit và push, **không merge** (không qua ngưỡng). Bản handoff này được chép riêng sang `main` (commit chỉ có tài liệu).
 
 ## Cách chạy
 
-Không có lệnh mới. Script đo nằm ngoài repo (xem File chỉ có trên máy): `python crag_probe.py <output.json>` từ thư mục repo, cần Qdrant, Ollama (`qwen3.5:9b-mlx`, `qwen3.8:27b-mlx`).
+Trên nhánh `feat/langgraph-crag-graph`: `pip install -r requirements.lock`, rồi `ANSWER_MODE=graph python -m eval.answers` (mặc định `simple`, chạy như cũ). Script đo nằm ngoài repo (xem File chỉ có trên máy): `python crag_probe.py <output.json>` từ thư mục repo, cần Qdrant, Ollama (`qwen3.5:9b-mlx`, `qwen3.8:27b-mlx`).
 
 ## Kiến trúc và file chính
 
-Không đổi (không merge code).
+```mermaid
+graph TD;
+	__start__([__start__]) --> retrieve;
+	retrieve -.-> grade;
+	retrieve -.-> __end__([__end__]);
+	grade -.-> rewrite;
+	grade -.-> __end__;
+	rewrite -.-> retrieve;
+	rewrite -.-> __end__;
+```
+(vẽ bằng `build_search_graph(...).get_graph().draw_mermaid()`)
+
+| File | Việc |
+|---|---|
+| `generation/graph.py` | `SearchState`; node `retrieve` (lần 2 gộp với lần 1 bằng `reciprocal_rank_fusion`, giữ mọi đoạn), `grade` (chấm gộp các đoạn một lần gọi, đoạn hiện như model trả lời thấy: `numbered_chunk`), `rewrite` (rỗng → giữ lần đầu); `ask_structured` (lỗi định dạng hoặc Ollama lỗi không có cách sửa → rơi về luồng thường); `after_retrieve` (hết lượt → `END`, không chấm lại), `after_grade` (có đoạn liên quan → `END`, không thì `rewrite`), `after_rewrite` (viết lại lỗi → `END`); `search_with_grading` |
+| `generation/answer.py` | `answer_question(question, retriever, chat, mode=None)` (đọc `ANSWER_MODE` lúc gọi): `graph` luôn để model trả lời trên `documents` của graph (model tự nói "không tìm thấy"); mode lạ → `ServiceError` kèm `hint`, dừng eval/CLI; `answer_from_documents` |
+| `ingestion/settings.py` | `ANSWER_MODE` (env, mặc định `simple`), `SIMPLE_MODE`, `GRAPH_MODE` |
+
+- Khác plan: node `generate` nằm ngoài graph (trong `answer.py`), để chỉ một nơi dựng `Answer` và tránh import vòng; hết lượt viết lại thì **không** tự trả `NOT_FOUND` mà để model trả lời (review lần 1: bộ chấm bỏ sót 6,8% đoạn đúng).
+- Chấm và trả lời luôn dùng câu hỏi gốc; chỉ câu tìm kiếm được viết lại.
+- Lỗi định dạng khi chấm → coi là liên quan (trả lời như `simple`); khi viết lại → giữ kết quả lần tìm đầu. Lỗi kết nối → `OllamaError`.
+
+**Review lần 1** (4 phát hiện, sửa cả 4, test viết trước và fail):
+- R1: hết lượt mà bộ chấm vẫn chấm "không liên quan" thì trả `NOT_FOUND` không hỏi model → câu có đáp án mất vì bộ chấm bỏ sót. **Sửa:** luôn để model trả lời.
+- R2: bộ chấm chỉ thấy chữ của đoạn, không thấy file/heading như model trả lời. **Sửa:** dùng lại `numbered_chunk`.
+- R3: viết lại xong thì bỏ kết quả lần đầu. **Sửa:** gộp hai lần tìm bằng RRF; lần tìm cuối không chấm lại.
+- R4: `ANSWER_MODE` sai thì lỗi ở mọi câu mà không dừng. **Sửa:** `ServiceError` kèm `hint`.
+
+**Review lần 2** (4 phát hiện, sửa cả 4, test viết trước):
+- R5: gộp hai lần tìm nhưng cắt còn 5 đoạn → mất đoạn 4–5 của lần đầu (đúng loại đoạn bộ chấm bỏ sót). **Sửa:** giữ mọi đoạn của cả hai lần (tối đa 10), xếp theo RRF.
+- R6: câu viết lại rỗng vẫn đem đi tìm. **Sửa:** coi như viết lại lỗi, giữ lần tìm đầu.
+- R7: Ollama báo lỗi phía server (không có cách sửa, ví dụ 500) khi chấm/viết lại làm hỏng cả câu. **Sửa:** `ask_structured` rơi về luồng thường; lỗi có cách sửa (Ollama tắt, thiếu model) vẫn báo.
+- R8: `export ANSWER_MODE=graph` làm 38 test cũ fail (fake chat không chấm được). **Sửa:** `answer_question(mode=None)` đọc `ANSWER_MODE` lúc gọi; 4 module test đi qua đường thường ghim `simple` (`setUpModule`). Kiểm: 495 OK cả khi có và không có `ANSWER_MODE=graph`.
+
+**Review lần 3** (1 phát hiện, cùng loại R7, sửa): timeout khi chấm/viết lại làm hỏng cả câu. **Sửa:** `ask_structured` coi `httpx.TimeoutException` như lỗi không sửa được → rơi về luồng thường (`test_timeout_while_grading_keeps_the_plain_flow`, fail trước). Chỉ đổi hành vi khi timeout nên lần eval đang chạy vẫn đúng.
+
+**Review lần 4** (1 phát hiện, đóng bằng cách báo cáo): sau khi viết lại, model nhận tới 10 đoạn nên `retrieved` của chế độ `graph` không so được với mốc (5 đoạn). Luật quyết định không dùng `retrieved`; bảng kết quả ghi số câu có hơn 5 đoạn bên cạnh.
+
+**Review lần 5** (1 phát hiện, sửa): rơi về luồng thường mà không có dòng log nào, nên một lần chạy ghi "graph" có thể thật ra là `simple`. **Sửa:** `logger.warning` mỗi lần rơi về (`test_falling_back_is_logged`, fail trước). Chỉ thêm log, kết quả eval không đổi.
+
+**Review lần 6: qua**, không có phát hiện quan trọng.
 
 ## Kết quả test / đo
 
@@ -99,10 +144,27 @@ Mô phỏng chấm để lọc (202 câu có ngữ cảnh đổi, 11 câu viết
 - Model chấm 27B chạy xen giữa các câu làm thời gian của agent tăng khoảng 3–4 s ở câu kế tiếp. Riêng điều kiện thời gian có thể lật, nhưng agent vẫn trượt vì mất 2 câu.
 - 7 câu đích ở mốc đều sai, nên điều kiện "không mất câu" thực chất chỉ kiểm trên 23 câu còn lại.
 
+**Eval phương án lùi** (`ANSWER_MODE=graph`, `eval/reports/answers-2026-12-21-212852-rescored.jsonl`) so với mốc:
+
+| Số đo | Mốc | Graph | Ngưỡng | Đạt |
+|---|---|---|---|---|
+| Đủ bằng chứng | 167/221 | 167/220 (1 câu lỗi timeout) | > 167 | không |
+| LLM chấm `note` | 28/40 | 29/40 | ≥ 28 | có |
+| LLM chấm `summary` | 33/37 | 32/36 (câu lỗi là `summary` mốc trả đúng) | ≥ 33 | không |
+| Ngoài tài liệu | 10/10 | 10/10 | 10/10 | có |
+| Thêm giây (trung vị) | 6,15 s | 10,24 s (+4,09) | ≤ 4 s | không |
+
+- Theo câu (chuỗi hoặc LLM chấm): được 3 (`gs_pdf_06-note`, `gs_docx_05-summary`, `gs_xlsx_01-note`, câu này mốc trả "không tìm thấy"), mất 5 (`gs_pdf_05-row2`, `gs_docx_09-summary`, `gs_xlsx_02-ledger-last`, `gs_xlsx_05-note`, và `gs_pptx_08-summary` lỗi timeout).
+- `retrieved` 199/220 so với 200: không câu nào nhận hơn 5 đoạn trong lần chạy này, nên số này so được với mốc (review lần 4).
+- Không dòng log "falling back" nào: bộ chấm và viết lại đều trả đúng định dạng ở cả 231 câu.
+- Câu lỗi là timeout của lần gọi trả lời cuối (300 s), không phải của bộ chấm; mốc trả lời câu này trong 6 s. Lỗi chỉ gặp một lần, chưa tái hiện.
+- Số này không chứng minh graph tệ hơn: 3 được, 5 mất nằm trong mức dao động đã đo giữa hai lần chạy cùng cấu hình (Phase 4). Nhưng nó cũng không cho thấy lợi, mà chậm thêm hơn 4 s mỗi câu.
+
 ## Quyết định đã chốt
 
 - 6b (`create_agent`) dừng: mất 2 câu và chậm thêm 5,2 s/câu.
-- Dừng Phase 7 theo luật chốt trước: chấm để lọc không đạt 3/5 điều kiện, phương án lùi không thể tăng câu đúng. Không thêm `langgraph`, không đổi `answer_question`.
+- Chấm để lọc dừng ở bước 1: không đạt 3/5 điều kiện.
+- Phương án lùi làm đủ theo plan nhưng không merge: trượt 3/5 ngưỡng (đủ bằng chứng, `summary`, thời gian). `main` không có `langgraph`, `answer_question` không đổi; code để trên nhánh `feat/langgraph-crag-graph` cho ai muốn học LangGraph trên dự án.
 - Không chỉnh prompt chấm theo bộ test (bỏ sót 6,8% gần ngưỡng, nhưng mất 12 câu không đến từ riêng bỏ sót).
 
 ## Giới hạn đã biết
@@ -112,7 +174,7 @@ Mô phỏng chấm để lọc (202 câu có ngữ cảnh đổi, 11 câu viết
 
 ## Việc tiếp theo
 
-Hết các phase của roadmap (3–7). Hướng có lợi nhất còn lại theo số đo: sửa OCR cho PDF scan (`gs_pdf_02/03/05/10`) và `appendix_code`, nơi nằm phần lớn 20 câu tìm trượt.
+Hết các phase của roadmap (3–7). Nếu muốn dùng lại graph: merge `feat/langgraph-crag-graph`, giữ mặc định `simple`. Hướng có lợi nhất còn lại theo số đo: sửa OCR cho PDF scan (`gs_pdf_02/03/05/10`) và `appendix_code`, nơi nằm phần lớn 20 câu tìm trượt.
 
 ## File chỉ có trên máy
 
