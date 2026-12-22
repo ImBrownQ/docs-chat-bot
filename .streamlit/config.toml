@@ -4,3 +4,16 @@ gatherUsageStats = false
 
 [server]
 headless = true
+
+[client]
+toolbarMode = "minimal"       # no Deploy button or developer menu for users
+showErrorDetails = "none"     # a traceback goes to the terminal, not to the page
+
+[theme]
+base = "light"
+primaryColor = "#0b6b63"
+textColor = "#17211f"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef6f5"
+borderColor = "#c4d6d3"
+baseRadius = "0.75rem"

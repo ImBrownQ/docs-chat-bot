@@ -18,7 +18,8 @@ from generation.prompt import NOT_FOUND
 from ingestion.qdrant import build_client
 from ingestion.store import count_rows, list_sources, open_chunks
 from tests.test_qa_log import read_lines
-from ui.chat_page import FULL_TEXT_BUTTON, PLACEHOLDER
+from ui.components.sources import FULL_TEXT_BUTTON
+from ui.views.chat import PLACEHOLDER
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -34,8 +35,12 @@ PAGE_LOAD_MS = 30_000
 ANSWER_MS = 120_000                     # cold model load + reading the prompt
 CITED_QUESTION = "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"
 CITED_SOURCE = "chinh_sach_lam_viec_linh_hoat_2026.pdf"
+CITED_TITLE = "Chính sách làm việc linh hoạt năm 2026"
+CHART_QUESTION = "Vẽ biểu đồ kế hoạch và thực chi trong \"NGÂN SÁCH CHI PHÍ PHÒNG BAN\""
 OUT_OF_SCOPE_QUESTION = "Giá vé máy bay đi Đà Nẵng là bao nhiêu?"
 RATING_SAVED_SECONDS = 10
+SCROLL_SETTLE_MS = 1000
+SCROLL_POSITION = "Math.round(document.getElementById('stMain').scrollTop)"
 
 
 def free_port():
@@ -119,7 +124,44 @@ class ChatEndToEndTest(unittest.TestCase):
 
     def test_sidebar_shows_the_store(self):
         sidebar = self.page.get_by_test_id("stSidebar")
-        expect(sidebar.get_by_test_id("stMetricValue").first).to_have_text(str(self.source_count))
+        expect(sidebar.get_by_test_id("stExpander").first).to_contain_text(f"Tài liệu ({self.source_count})")
+
+    def test_start_screen_is_hidden_while_the_first_question_is_answered(self):
+        cards = self.page.locator("[class*=st-key-home-card-]")
+        examples = self.page.locator("[class*=st-key-example-] button")
+        expect(cards).to_have_count(3)
+
+        examples.first.click()
+
+        expect(self.page.get_by_test_id("stSpinner")).to_be_visible()
+        expect(cards).to_have_count(0, timeout=1000)
+        expect(examples).to_have_count(0, timeout=1000)
+        expect(self.page.get_by_test_id("stSpinner")).to_be_visible()      # hidden during the wait, not after it
+
+    def scroll_position(self):
+        return self.page.evaluate(SCROLL_POSITION)
+
+    def test_opening_the_sources_does_not_move_the_page(self):
+        self.page.set_viewport_size({"width": 1280, "height": 500})
+        self.ask(CITED_QUESTION)
+        self.wait_for_reply(self.assistant_messages().first)
+        self.ask(CITED_QUESTION)
+        expect(self.page.locator("[class*=st-key-rating-]")).to_have_count(2, timeout=ANSWER_MS)
+        second_question = self.page.get_by_test_id("stChatMessage").nth(2)
+        expect(second_question).to_be_in_viewport()             # a new question is brought into view
+        self.page.wait_for_timeout(SCROLL_SETTLE_MS)
+
+        sources = self.assistant_messages().nth(1).get_by_test_id("stExpander").filter(has_text="Nguồn (")
+        sources.get_by_text("Nguồn (").scroll_into_view_if_needed()
+        before = self.scroll_position()
+        sources.get_by_text("Nguồn (").click()
+
+        expect(sources.get_by_role("button", name=FULL_TEXT_BUTTON).first).to_be_attached()
+        positions = []
+        for _sample in range(15):
+            positions.append(self.scroll_position())
+            self.page.wait_for_timeout(80)
+        self.assertEqual(set(positions), {before})
 
     def test_question_is_answered_with_its_source(self):
         self.ask(CITED_QUESTION)
@@ -127,17 +169,17 @@ class ChatEndToEndTest(unittest.TestCase):
         reply = self.assistant_messages().first
         self.wait_for_reply(reply)
         expect(self.page.get_by_test_id("stAlertContentError")).to_have_count(0)
-        sources = reply.get_by_test_id("stExpander")
+        sources = reply.get_by_test_id("stExpander").filter(has_text="Nguồn (")
         expect(sources).to_contain_text("Nguồn (")
         sources.get_by_text("Nguồn (").click()
-        expect(sources).to_contain_text(CITED_SOURCE)
+        expect(sources).to_contain_text(CITED_TITLE)
         expect(self.page.get_by_test_id("stException")).to_have_count(0)
 
     def test_full_source_opens_in_a_dialog(self):
         self.ask(CITED_QUESTION)
         reply = self.assistant_messages().first
         self.wait_for_reply(reply)
-        sources = reply.get_by_test_id("stExpander")
+        sources = reply.get_by_test_id("stExpander").filter(has_text="Nguồn (")
         sources.get_by_text("Nguồn (").click()
 
         sources.get_by_role("button", name=FULL_TEXT_BUTTON).first.click()
@@ -156,7 +198,14 @@ class ChatEndToEndTest(unittest.TestCase):
         second = self.assistant_messages().nth(1)
         self.wait_for_reply(second)
         expect(second.get_by_test_id("stAlertContentInfo")).to_have_text(NOT_FOUND)
-        expect(self.assistant_messages().first.get_by_test_id("stExpander")).to_be_visible()
+        expect(self.assistant_messages().first.get_by_test_id("stExpander").first).to_be_visible()
+
+    def test_chart_is_drawn_from_the_source_table(self):
+        self.ask(CHART_QUESTION)
+
+        reply = self.assistant_messages().first
+        expect(reply.get_by_test_id("stVegaLiteChart").first).to_be_visible(timeout=ANSWER_MS)
+        expect(self.page.get_by_test_id("stException")).to_have_count(0)
 
     def wait_for_rating(self):
         deadline = time.monotonic() + RATING_SAVED_SECONDS

@@ -26,6 +26,7 @@ Chatbot RAG hỏi đáp trên tài liệu tiếng Việt, app nội bộ. Hiện
 | Phase 5: lọc theo tài liệu (tên trong ngoặc, lọc mềm) | Xong; đã merge vào `main` từ nhánh `feat/document-filter`, đã push | [docs/handoff/2026-12-21-document-filter.md](docs/handoff/2026-12-21-document-filter.md) |
 | Phase 6: multi-query (RAG-Fusion), tóm tắt mỗi tài liệu | Xong, dừng theo luật: đo trước cả hai không có lợi, không merge code; handoff đã merge vào `main` | [docs/handoff/2026-12-21-multi-query.md](docs/handoff/2026-12-21-multi-query.md) |
 | Phase 7: CRAG bằng LangGraph | Xong cả 7 bước; phương án lùi (`ANSWER_MODE=graph`) không qua ngưỡng nên code chỉ ở nhánh `feat/langgraph-crag-graph` (đã push, không merge); handoff đã merge vào `main` | [docs/handoff/2026-12-21-langgraph-crag.md](docs/handoff/2026-12-21-langgraph-crag.md) |
+| Giao diện thân thiện, giai đoạn 1: màn hình bắt đầu, biểu đồ từ bảng nguồn, ẩn từ kỹ thuật, gradient | Xong, đã commit trên nhánh `feat/friendly-ui`; chưa push, chưa merge | [docs/handoff/2026-12-22-friendly-ui.md](docs/handoff/2026-12-22-friendly-ui.md) |
 | API (FastAPI) | Ngoài MVP, chưa bắt đầu (thư mục rỗng) | Không có |
 
 ## Trạng thái MVP (17/12/2026)

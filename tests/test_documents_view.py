@@ -3,6 +3,7 @@ import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import httpx
 from streamlit.testing.v1 import AppTest
@@ -13,16 +14,18 @@ from ingestion.store import count_rows
 from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
-from ui.upload_page import BUSY_MESSAGE, INDEX_BUTTON, save_all
 from tests.store_fakes import memory_table, memory_files_table
+from ui.config import SERVICE_ERROR
+from ui.services.api_client import ApiClient
+from ui.views.documents import BUSY_MESSAGE, INDEX_BUTTON
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-def page(table, files_table, client, embedder, converter, lock, folder):
+def page(api):
     # AppTest runs this function's source as a script, so imports live inside it
-    from ui.upload_page import render_upload_page
-    render_upload_page(table, files_table, client, embedder, converter, lock, folder)
+    from ui.views.documents import render_documents
+    render_documents(api)
 
 
 def answer_tags(request):
@@ -45,16 +48,24 @@ class UploadPageTest(unittest.TestCase):
         self.upload_folder = self.folder / "uploads"
         self.lock = threading.Lock()
 
-    def open_page(self, converter=None, embedder=None, handler=answer_tags):
+    def open_page(self, converter=None, embedder=None, handler=answer_tags, load_converter=None):
         converter = converter or CountingConverter(two_section_document())
         embedder = embedder or FakeEmbedder()
-        arguments = (self.table, self.files_table, ollama_client_with(handler), embedder, converter, self.lock,
-                     self.upload_folder)
-        return AppTest.from_function(page, args=arguments).run()
+        api = ApiClient(table=self.table, files_table=self.files_table, ollama=ollama_client_with(handler),
+                        embedder=embedder, load_converter=load_converter or (lambda: converter),
+                        upload_lock=self.lock, upload_folder=self.upload_folder)
+        return AppTest.from_function(page, args=(api,)).run()
 
     def upload_and_index(self, app, files):
         app.file_uploader[0].set_value(files).run()
         return app.button(key="index-uploads").click().run()
+
+    def test_missing_ocr_shows_no_technical_word(self):
+        app = self.open_page(load_converter=Mock(side_effect=ParseError("thiếu Tesseract")))
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
+        self.assertEqual(len(app.file_uploader), 0)
 
     def test_button_is_disabled_until_a_file_is_chosen(self):
         app = self.open_page()
@@ -80,7 +91,8 @@ class UploadPageTest(unittest.TestCase):
 
         app = self.upload_and_index(self.open_page(converter=converter), [("a.docx", tiny_docx_bytes(), DOCX_TYPE)])
 
-        self.assertIn("hỏng", app.error[0].value)
+        self.assertEqual(app.error[0].value, "`a.docx`: không mở được. File có thể bị hỏng hoặc có mật khẩu, "
+                                             "hãy lưu lại rồi thêm lại.")
         self.assertEqual(len(app.success), 0)
 
     def test_ollama_down_is_an_error_without_a_traceback(self):
@@ -88,7 +100,7 @@ class UploadPageTest(unittest.TestCase):
                                     [("a.docx", tiny_docx_bytes(), DOCX_TYPE)])
 
         self.assertEqual(app.exception, [])
-        self.assertIn("Không kết nối được Ollama.", [error.value for error in app.error])
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
 
     def test_embedding_failure_is_an_error_without_a_traceback(self):
         embedder = FakeEmbedder(failure=OllamaError("Ollama báo lỗi 500: out of memory"))
@@ -96,7 +108,7 @@ class UploadPageTest(unittest.TestCase):
         app = self.upload_and_index(self.open_page(embedder=embedder), [("a.docx", tiny_docx_bytes(), DOCX_TYPE)])
 
         self.assertEqual(app.exception, [])
-        self.assertIn("Ollama báo lỗi 500: out of memory", [error.value for error in app.error])
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
         self.assertFalse(self.lock.locked())
 
     def test_files_indexed_before_an_ollama_failure_are_still_reported(self):
@@ -106,8 +118,8 @@ class UploadPageTest(unittest.TestCase):
         app = self.upload_and_index(self.open_page(embedder=embedder), files)
 
         self.assertEqual(len(app.success), 1)
-        self.assertIn("uploads/a.docx", app.success[0].value)
-        self.assertIn("Ollama báo lỗi 500: out of memory", [error.value for error in app.error])
+        self.assertIn("`a.docx`", app.success[0].value)
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
 
     def test_unexpected_error_releases_the_lock(self):
         app = self.upload_and_index(self.open_page(embedder=FakeEmbedder(failure=RuntimeError("bug"))),
@@ -126,12 +138,13 @@ class UploadPageTest(unittest.TestCase):
         self.assertEqual(count_rows(self.table), 0)
 
 
-class SaveAllTest(unittest.TestCase):
+class SaveFilesTest(unittest.TestCase):
     def test_refused_file_is_reported_and_the_others_are_saved(self):
         folder = Path(tempfile.mkdtemp())
         uploads = [SimpleNamespace(name="ghi_chu.txt", getvalue=bytes), SimpleNamespace(name="a.docx", getvalue=bytes)]
 
-        paths, refusals = save_all(uploads, folder)
+        api = ApiClient(table=None, files_table=None, upload_folder=folder)
+        paths, refusals = api.save_files(uploads)
 
         self.assertEqual(paths, [folder / "a.docx"])
         self.assertEqual(len(refusals), 1)

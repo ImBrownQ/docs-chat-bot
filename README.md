@@ -10,7 +10,7 @@ docs-chat-bot/
 ├── retrieval/   # tìm kiếm (hybrid, rerank sau này)
 ├── generation/  # ghép prompt, gọi LLM
 ├── api/         # FastAPI
-├── ui/          # Streamlit
+├── ui/          # Streamlit: app.py (điểm vào), views/, components/, services/, state/
 ├── eval/        # bộ câu hỏi mẫu + đáp án
 ├── data/        # tài liệu mẫu
 └── specs/       # tài liệu đặc tả (project-structure.md)
@@ -52,7 +52,7 @@ python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực 
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở collection `files` trong Qdrant; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N file cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 

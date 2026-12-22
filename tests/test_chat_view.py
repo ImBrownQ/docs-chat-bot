@@ -5,7 +5,6 @@ from streamlit.testing.v1 import AppTest
 
 from langchain_core.messages import AIMessage
 
-from generation.citations import source_label
 from generation.prompt import NOT_FOUND
 from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
@@ -18,15 +17,19 @@ from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
 from tests.store_fakes import (DIMENSIONS, make_chunk, memory_files_table, memory_table, stored_table,
                                unreachable_store, vector_at_rank)
-from ui.chat_page import FULL_TEXT_BUTTON, NO_CITATION_WARNING, UNEXPECTED_ERROR
+from ui.components.answer import NO_CITATION_WARNING
+from ui.components.sidebar import NEW_CHAT_KEY
+from ui.components.sources import FULL_TEXT_BUTTON
+from ui.config import SERVICE_ERROR
+from ui.services.api_client import ApiClient
 
 QUESTION = "Làm tại nhà mấy ngày?"
 
 
-def page(table, files_table, retriever, chat, log_path):
+def page(api):
     # AppTest runs this function's source as a script, so imports live inside it
-    from ui.chat_page import render_page
-    render_page(table, files_table, retriever, chat, log_path)
+    from ui.views.chat import render_chat
+    render_chat(api)
 
 
 def open_page(chat, table=None, log_path=None, files_table=None):
@@ -36,7 +39,8 @@ def open_page(chat, table=None, log_path=None, files_table=None):
         log_path = temporary_log_path()
     if files_table is None:
         files_table = memory_files_table()
-    return AppTest.from_function(page, args=(table, files_table, retriever_for(table), chat, log_path)).run()
+    api = ApiClient(table=table, files_table=files_table, retriever=retriever_for(table), chat=chat, log_path=log_path)
+    return AppTest.from_function(page, args=(api,)).run()
 
 
 def ask(app, question=QUESTION):
@@ -73,7 +77,7 @@ class AnswerTest(unittest.TestCase):
         reply = assistant_messages(app)[0]
         self.assertEqual(reply.markdown[0].value, "Hai ngày [1].")
         self.assertEqual(reply.expander[0].label, "Nguồn (1)")
-        self.assertIn(f"[1] {source_label(make_chunk(0, ''))}", reply.expander[0].markdown[0].value)
+        self.assertIn("[1] Tiêu đề · trang 1 · Chương 1", reply.expander[0].markdown[0].value)
 
     def test_both_exchanges_stay_with_their_sources(self):
         app = open_page(FixedChat("Hai ngày [1]."))
@@ -114,12 +118,12 @@ class AnswerTest(unittest.TestCase):
 
 
 class FailureTest(unittest.TestCase):
-    def test_ollama_error_shows_message_without_command(self):
+    def test_ollama_error_shows_no_technical_word(self):
         failure = OllamaError("Không kết nối được Ollama.", hint="ollama serve")
         app = ask(open_page(FailingChat(failure)))
 
         reply = assistant_messages(app)[0]
-        self.assertEqual([error.value for error in reply.error], ["Không kết nối được Ollama."])
+        self.assertEqual([error.value for error in reply.error], [SERVICE_ERROR])
         self.assertEqual(app.exception, [])
 
     def test_failure_keeps_earlier_exchanges(self):
@@ -131,11 +135,11 @@ class FailureTest(unittest.TestCase):
         self.assertEqual(len(replies[1].error), 1)
 
     def test_unexpected_error_shows_generic_message(self):
-        with self.assertLogs("ui.chat_page", level="ERROR"):
+        with self.assertLogs("ui.services.api_client", level="ERROR"):
             app = ask(open_page(FailingChat(RuntimeError("boom"))))
 
         reply = assistant_messages(app)[0]
-        self.assertEqual([error.value for error in reply.error], [UNEXPECTED_ERROR])
+        self.assertEqual([error.value for error in reply.error], [SERVICE_ERROR])
 
     def test_store_emptied_after_opening_is_not_an_error(self):
         app = ask(open_page(FailingChat(EmptyIndexError())))
@@ -248,16 +252,17 @@ class LogTest(unittest.TestCase):
 
 
 class StoreTest(unittest.TestCase):
-    def test_sidebar_counts_files_and_chunks(self):
+    def test_sidebar_lists_documents_by_name_without_technical_details(self):
         app = open_page(FixedChat(""))
 
-        metrics = {metric.label: metric.value for metric in app.sidebar.metric}
-        self.assertEqual(metrics, {"Tài liệu": "1", "Đoạn": "6"})
+        self.assertEqual(app.sidebar.expander[0].label, "Tài liệu (1)")
+        self.assertEqual([caption.value for caption in app.sidebar.caption], ["Tiêu đề"])
+        self.assertEqual(len(app.sidebar.metric), 0)
 
     def test_no_file_to_check_shows_no_warning(self):
         app = open_page(FixedChat(""))
 
-        self.assertEqual(len(app.sidebar.warning), 0)
+        self.assertEqual(len(app.sidebar.expander), 1)
 
     def test_files_to_check_are_listed_in_the_sidebar(self):
         files_table = memory_files_table()
@@ -266,10 +271,10 @@ class StoreTest(unittest.TestCase):
 
         app = open_page(FixedChat(""), files_table=files_table)
 
-        self.assertEqual([warning.value for warning in app.sidebar.warning], ["1 file cần kiểm tra"])
-        listed = app.sidebar.expander[-1].markdown[0].value
-        self.assertIn("data/b.pdf", listed)
-        self.assertNotIn("data/a.pdf", listed)
+        self.assertEqual(app.sidebar.expander[-1].label, "1 tài liệu cần kiểm tra :material/warning:")
+        self.assertEqual(app.sidebar.expander[-1].icon, "")      # an icon there flickers on hover
+        [listed] = [element.value for element in app.sidebar.expander[-1].markdown]
+        self.assertTrue(listed.startswith("- **b**: không đọc được chữ."))
 
     def test_empty_store_is_an_empty_state(self):
         app = open_page(FixedChat(""), table=empty_table())
@@ -278,13 +283,84 @@ class StoreTest(unittest.TestCase):
         self.assertTrue(app.chat_input[0].proto.disabled)
         self.assertEqual(len(app.error), 0)
 
-    def test_qdrant_down_shows_message_without_command(self):
+    def test_qdrant_down_shows_no_technical_word(self):
         table, files_table = unreachable_store()
 
         app = open_page(FixedChat(""), table=table, files_table=files_table)
 
         self.assertEqual(app.exception, [])
-        self.assertEqual([error.value for error in app.error], ["Không kết nối được Qdrant."])
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
+
+
+def example_buttons(app):
+    return [button for button in app.button if (button.key or "").startswith("example-")]
+
+
+class StartScreenTest(unittest.TestCase):
+    def test_example_question_is_made_from_a_stored_document_and_asked_on_click(self):
+        chat = FixedChat("Hai ngày [1].")
+        app = open_page(chat)
+
+        [example] = example_buttons(app)
+        self.assertIn("“Tiêu đề”", example.label)
+        example.click().run()
+
+        self.assertEqual(app.chat_message[0].markdown[0].value, example.label)
+        self.assertEqual(len(assistant_messages(app)), 1)
+        self.assertEqual(example_buttons(app), [])
+
+    def test_clicked_question_is_asked_once(self):
+        chat = FixedChat("Hai ngày [1].")
+        app = open_page(chat)
+        example_buttons(app)[0].click().run()
+
+        app.run()
+
+        self.assertEqual(len(assistant_messages(app)), 1)
+
+    def test_new_chat_brings_the_start_screen_back(self):
+        app = ask(open_page(FixedChat("Hai ngày [1].")))
+
+        app.button(key=NEW_CHAT_KEY).click().run()
+
+        self.assertEqual(len(app.chat_message), 0)
+        self.assertEqual(len(example_buttons(app)), 1)
+
+
+def table_store():
+    table = memory_table()
+    text = "| Căn | Giá |\n|---|---|\n| A | 10 |\n| B | 20 |"
+    chunk = dataclasses.replace(make_chunk(0, text), element_kinds=("table",))
+    replace_source(table, [chunk], [vector_at_rank(0)])
+    return table
+
+
+class NextStepTest(unittest.TestCase):
+    def test_not_found_offers_the_nearest_document(self):
+        app = ask(open_page(FixedChat(NOT_FOUND)))
+
+        nearest = [button for button in app.button if (button.key or "").startswith("near-")]
+        self.assertEqual([button.label for button in nearest], ["Tiêu đề"])
+        nearest[0].click().run()
+
+        questions = [message.markdown[0].value for message in app.chat_message if message.name == "user"]
+        self.assertEqual(questions[-1], "Nội dung chính của “Tiêu đề” là gì?")
+
+    def test_cited_table_can_be_drawn(self):
+        app = ask(open_page(FixedChat("Giá 10 và 20 [1]."), table=table_store()))
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.get("vega_lite_chart")), 1)
+
+    def test_chart_request_draws_the_table_even_when_the_model_cites_nothing(self):
+        app = ask(open_page(FixedChat(NOT_FOUND), table=table_store()), "vẽ biểu đồ giá theo căn")
+
+        self.assertEqual(len(app.get("vega_lite_chart")), 1)
+
+    def test_answer_without_table_has_no_chart(self):
+        app = ask(open_page(FixedChat("Hai ngày [1].")))
+
+        self.assertEqual(len(app.get("vega_lite_chart")), 0)
 
 
 if __name__ == "__main__":

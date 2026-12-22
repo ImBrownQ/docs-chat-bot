@@ -123,35 +123,55 @@ Test: `tests/test_chunking.py`, `tests/test_embedding.py` (Ollama giả bằng `
 
 ## Giao diện chat (Streamlit)
 
-Trang chat gọi thẳng pipeline (không qua API): thanh bên số tài liệu/đoạn, lịch sử hỏi đáp, nguồn trích dẫn, trạng thái không tìm thấy/thiếu trích dẫn, lỗi Ollama, trạng thái trống khi kho rỗng. Trạng thái: xong (MVP U1–U5 của UI map; U6 xem đoạn nguồn đầy đủ; U9 👍/👎 + log hỏi đáp; U11 cảnh báo file nạp lỗi). Handoff: `docs/handoff/2026-12-14-chat-ui.md`.
+Trang "Trợ lý" gọi thẳng pipeline (không qua API): màn hình bắt đầu có câu hỏi mẫu, hỏi đáp có nguồn, vẽ biểu đồ từ bảng trong nguồn, gợi ý khi không tìm thấy. Người dùng không thấy từ kỹ thuật. Trạng thái: xong. Handoff: `docs/handoff/2026-12-22-friendly-ui.md` (giao diện hiện tại), `docs/handoff/2026-12-14-chat-ui.md` (bản đầu).
 
-- Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_page(table, files_table, retriever, chat, log_path)` cho test (`table` cho thanh bên, `retriever` để hỏi).
-- Hợp đồng: `ui/app.py` chỉ nối (client Ollama, embedder, chat model và bảng dựng một lần bằng `st.cache_resource`, chung mọi session). Lịch sử là list `Exchange(question, record_id, answer, error, notice)` trong `st.session_state["history"]`, chỉ để hiển thị, không đưa vào prompt. `ServiceError` (Ollama hoặc Qdrant) → `st.error(str(error))` (không hiện `hint`); Qdrant tắt khi mở trang → chỉ `st.error`, không traceback; `EmptyIndexError` lúc hỏi → `st.info`; lỗi khác → `st.error(UNEXPECTED_ERROR)` + traceback ra log. Kho rỗng lúc mở → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá. `chat_input(submit_mode="disable")`: không gửi câu mới khi câu trước chưa xong. `.streamlit/config.toml`: không gửi thống kê sử dụng, headless. Mỗi câu hỏi (kể cả lỗi) ghi một dòng `answer` vào `log_path`; dưới câu trả lời (cả "không tìm thấy", không có khi lỗi/kho rỗng) có `st.feedback("thumbs")` key `rating-<id>`, bấm thì ghi thêm dòng `rating` cùng `id`. Thanh bên đọc `files_to_check` mỗi lần chạy: có file `status != ok` thì `st.warning("N file cần kiểm tra")` + expander liệt kê file, tình trạng, lý do/cảnh báo, "đang dùng bản cũ"/"chưa có trong kho"/"đã nạp". Mỗi nguồn trong expander có nút "Xem đầy đủ" (key `full-<record_id>-<n>`) mở `st.dialog` (`width="large"`) hiện toàn bộ `chunk.text`: chunk bảng (`"table"` trong `element_kinds`) bằng `st.markdown`, còn lại bằng `st.text` (giữ nguyên `$`, `~`, `*`). Câu trả lời mới được thêm vào lịch sử ngay sau `ask`, trước mọi lệnh `st` khác: bấm nút khác lúc đang trả lời làm script chạy lại nhưng câu trả lời không mất.
+- Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_chat(api)` cho test, `api` là `ApiClient`.
+- Cấu trúc `ui/`: `views/` (mỗi file một màn hình) → `components/` (mảnh giao diện) → `state/` (session); lớp dưới không import lớp trên. Chỉ `services/` gọi backend; chỗ khác chỉ được import hằng số và `generation.citations` (định dạng chữ). `tests/test_ui_layers.py` kiểm hai luật này. `api/` còn trống nên `ApiClient` gọi thẳng pipeline trong cùng tiến trình; khi có API thì đổi ruột `ui/services/` và thêm `API_URL`, timeout vào `ui/config.py`. Màn hình mới: thêm `views/<tên>.py` có `render_<tên>(api)`, khai báo trong `ui/app.py`.
+- Hợp đồng chung: `ui/app.py` chỉ nối; tài nguyên dùng chung nằm ở `ui/services/connection.py`. Lịch sử là list `Exchange(question, record_id, answer, error, notice)` trong `st.session_state["history"]`, chỉ để hiển thị, không đưa vào prompt; "Cuộc trò chuyện mới" xoá lịch sử. Câu trả lời mới được thêm vào lịch sử ngay sau `ApiClient.ask`, trước mọi lệnh `st` khác, để bấm nút lúc đang trả lời không làm mất. `chat_input(submit_mode="disable")`. Câu hỏi từ nút bấm đi qua `queue_question` → `take_question` ở lần chạy sau, chỉ hỏi một lần.
+- Lỗi: mọi lỗi dịch vụ hoặc lỗi bất ngờ hiện `SERVICE_ERROR`; lý do kỹ thuật chỉ vào terminal và trường `error` của log hỏi đáp. `EmptyIndexError` hoặc kho rỗng → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá.
+- Tên tài liệu: UI dùng `display_names` (title nếu riêng cho một file và khác tên file, không thì tên file bỏ `_`); prompt vẫn dùng `source_label`. Tên file thật có trong dialog "Xem đoạn gốc".
+- Biểu đồ: số chỉ lấy từ bảng markdown của chunk (`read_table`), không từ model. Bảng được trích dẫn; nếu câu hỏi có "biểu đồ" thì mọi bảng tìm được. Cột không chắc là số bị bỏ; bảng > 20 dòng, nhãn trùng → không vẽ; khác đơn vị hoặc lệch > 20 lần → biểu đồ riêng, không dùng hai trục.
+- Log: mỗi câu hỏi (kể cả lỗi) ghi một dòng `answer` vào `log_path`; `st.feedback("thumbs")` key `rating-<id>` ghi dòng `rating` cùng `id`.
 
 | File | Việc |
 |---|---|
-| `ui/app.py` | Entry point: `cache_resource` cho client Ollama, bảng `chunks` và bảng `files`, converter, khoá tải lên; `st.navigation` hai trang (chat, tải lên) |
-| `ui/file_warnings.py` | U11: `render_file_warnings`, `describe` (một dòng cho một file cần kiểm tra) |
-| `ui/chat_page.py` | `render_page`, `Exchange`, `ask` (bắt lỗi thành thứ hiển thị, ghi log), `render_rating`/`save_rating` (👍/👎), vẽ câu trả lời, nguồn (`show_full_source`: dialog đoạn đầy đủ), thanh bên |
-| `.streamlit/config.toml` | Tắt gửi thống kê, chạy headless |
+| `ui/app.py` | Entry point: cấu hình trang, nạp `ui/style.css`, `st.navigation` hai màn hình |
+| `ui/config.py` | Tên app, giới hạn tải lên, `SERVICE_ERROR` |
+| `ui/views/chat.py` | `render_chat`: màn hình hỏi đáp; ô hỏi đặt bằng `st.bottom` để tắt tự cuộn xuống cuối của Streamlit |
+| `ui/services/api_client.py` | `ApiClient` (`ask`, `rate`, `document_titles`, `documents_to_check`, `save_files`, `index_files`…), `Exchange`; bắt lỗi, ghi log hỏi đáp |
+| `ui/services/connection.py` | `connect`: dựng `ApiClient`; client, model, bảng, khoá dùng chung bằng `st.cache_resource` |
+| `ui/state/session.py` | Lịch sử hỏi đáp và câu hỏi chờ trong `st.session_state` |
+| `ui/components/start_screen.py` | Màn hình bắt đầu: 3 thẻ giới thiệu, câu hỏi mẫu; màn hình khi kho rỗng |
+| `ui/components/sidebar.py` | Thanh bên: cuộc trò chuyện mới, danh sách tài liệu, cảnh báo |
+| `ui/components/exchange.py` | Một lượt hỏi đáp, cũ hoặc mới; 👍/👎 |
+| `ui/components/answer.py` | Câu trả lời, biểu đồ đi kèm, gợi ý khi không tìm thấy |
+| `ui/components/sources.py` | Nguồn trích dẫn, dialog đoạn gốc |
+| `ui/components/suggested_question.py` | Nút hỏi nhanh |
+| `ui/components/scroll.py` | Cuộn tới câu hỏi mới một lần |
+| `ui/components/document_names.py` | `display_names`, `readable_titles` |
+| `ui/components/file_warnings.py` | U11: tài liệu cần kiểm tra và việc nên làm |
+| `ui/components/charts/maker.py` | `render_chart_maker`: chọn bảng, cột, kiểu biểu đồ |
+| `ui/components/charts/drawing.py` | `build_chart`, `chart_kinds`: vẽ cột, đường, tròn bằng Altair; không có widget, để báo cáo dùng lại |
+| `ui/components/charts/table_data.py` | `read_table`: bảng markdown → nhãn + cột số; đọc số kiểu Việt Nam, đơn vị |
+| `.streamlit/config.toml` | Màu, ẩn menu nhà phát triển và traceback, tắt gửi thống kê, chạy headless |
 
-Test: `tests/test_chat_page.py` (`streamlit.testing.v1.AppTest`, chat/embedder giả, Qdrant trong RAM; không cần Ollama, Docker), `tests/test_file_warnings.py`.
+Test: `tests/test_chat_view.py` (`AppTest`, chat/embedder giả, Qdrant trong RAM), `tests/test_charts.py`, `tests/test_table_data.py`, `tests/test_document_names.py`, `tests/test_file_warnings.py`, `tests/test_ui_layers.py` (ranh giới giữa các lớp).
 
-E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, Qdrant (kho thật đã nạp) và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy", bấm 👍 ghi dòng `rating`, "Xem đầy đủ" mở dialog có tên file nguồn (app chạy với `QA_LOG_PATH` tạm, không ghi vào `logs/`).
+E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, Qdrant (kho thật đã nạp) và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: thanh bên, câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy", bấm 👍 ghi dòng `rating`, "Xem đoạn gốc" mở dialog có tên file nguồn (app chạy với `QA_LOG_PATH` tạm, không ghi vào `logs/`).
 
 ## Tải tài liệu lên (U7)
 
-Trang thứ hai của app: chọn file, bấm "Nạp vào kho", file được lưu vào `data/uploads/` rồi nạp như CLI (cùng cache hash, cùng bảng `files`). Trạng thái: xong. Handoff: `docs/handoff/2026-12-17-upload.md`.
+Trang thứ hai của app: chọn file, bấm "Thêm vào thư viện", file được lưu vào `data/uploads/` rồi nạp như CLI (cùng cache hash, cùng bảng `files`). Trạng thái: xong. Handoff: `docs/handoff/2026-12-17-upload.md`.
 
-- Điểm vào: trang "Tải tài liệu lên" (`/upload_view`) trong `streamlit run ui/app.py`; `render_upload_page(table, files_table, client, embedder, converter, lock, folder)` cho test; `index_uploads(paths, converter, embedder, table, files_table, key, root)` cho code.
-- Hợp đồng: `safe_file_name` chỉ giữ phần tên cuối (bỏ thư mục, cả `\`), chuẩn hoá NFC, chỉ nhận đuôi trong `SUPPORTED_SUFFIXES`, cần có phần tên; sai → `UploadError`. File trùng tên bị ghi đè; cache hash quyết định có nạp lại không. `UploadResult(source, status, chunk_count, detail)`: `status` là trạng thái của bảng `files` hoặc `skipped`. Một khoá (`threading.Lock`, `cache_resource`) cho cả app: chỉ một lượt nạp chạy một lúc, lượt khác nhận `BUSY_MESSAGE` ngay. Hỏi đáp không bị khoá. `ServiceError` → `st.error`, không traceback. Converter Docling dựng ở lần mở trang tải lên đầu tiên; thiếu Tesseract → `st.error`. `COLLECTION_PREFIX` và `UPLOAD_FOLDER` đổi được bằng biến môi trường (E2E dùng prefix ngẫu nhiên, xoá collection khi xong).
+- Điểm vào: trang "Thêm tài liệu" (`/upload_view`) trong `streamlit run ui/app.py`; `render_documents(api)` cho test; `index_uploads(paths, converter, embedder, table, files_table, key, root)` cho code.
+- Hợp đồng: `safe_file_name` chỉ giữ phần tên cuối (bỏ thư mục, cả `\`), chuẩn hoá NFC, chỉ nhận đuôi trong `SUPPORTED_SUFFIXES`, cần có phần tên; sai → `UploadError`. File trùng tên bị ghi đè; cache hash quyết định có nạp lại không. `UploadResult(source, status, chunk_count, detail)`: `status` là trạng thái của bảng `files` hoặc `skipped`. Một khoá (`threading.Lock`, `cache_resource`) cho cả app: chỉ một lượt nạp chạy một lúc, lượt khác nhận `BUSY_MESSAGE` ngay. Hỏi đáp không bị khoá. `ServiceError` hoặc thiếu Tesseract → `st.error(SERVICE_ERROR)`, chi tiết ra terminal. Lỗi và cảnh báo của parser cũng chỉ ra terminal; người dùng thấy `advice_for(status)`. Converter Docling dựng ở lần mở trang tải lên đầu tiên. `COLLECTION_PREFIX` và `UPLOAD_FOLDER` đổi được bằng biến môi trường (E2E dùng prefix ngẫu nhiên, xoá collection khi xong).
 
 | File | Việc |
 |---|---|
 | `ingestion/upload.py` | `safe_file_name`, `save_upload`, `index_uploads`, `UploadResult`, `UploadError` |
-| `ui/upload_page.py` | `render_upload_page`, `save_all`, `render_result`, `index_with_progress` |
+| `ui/views/documents.py` | `render_documents`, `add_files`, `index_with_progress`, `render_result` |
 
-Test: `tests/test_upload.py` (tên an toàn, ghi đè, nạp/bỏ qua/lỗi đọc), `tests/test_upload_page.py` (AppTest: nút khoá khi chưa chọn file, nạp thành công, lỗi đọc, Ollama tắt, lỗi embed, đang có lượt khác).
+Test: `tests/test_upload.py` (tên an toàn, ghi đè, nạp/bỏ qua/lỗi đọc), `tests/test_documents_view.py` (AppTest: nút khoá khi chưa chọn file, nạp thành công, lỗi đọc, Ollama tắt, lỗi embed, đang có lượt khác).
 
 E2E: `tests/test_e2e_upload.py` (`RUN_E2E=1`): app thật trên kho tạm rỗng, tải một DOCX, hỏi về nó ở trang chat, nguồn đúng file.
 

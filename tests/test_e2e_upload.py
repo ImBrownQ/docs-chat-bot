@@ -12,8 +12,8 @@ from pathlib import Path
 from ingestion.qdrant import build_client
 from tests.test_e2e import ANSWER_MS, PAGE_LOAD_MS, RUN_E2E, start_app, sync_playwright
 from tests.tiny_docx import write_tiny_docx
-from ui.chat_page import PLACEHOLDER
-from ui.upload_page import INDEX_BUTTON
+from ui.views.chat import PLACEHOLDER
+from ui.views.documents import INDEX_BUTTON
 
 if sync_playwright:
     from playwright.sync_api import expect
@@ -21,6 +21,7 @@ if sync_playwright:
 UPLOAD_PATH = "/upload_view"            # st.Page names the URL after the page function
 INDEX_MS = 180_000                      # first upload loads Docling's models
 FILE_NAME = "quy_dinh_kho_lanh.docx"
+FILE_LABEL = "quy dinh kho lanh"      # no heading in the file: its name, made readable
 FILE_TEXT = "Nhiệt độ kho lạnh số 3 phải giữ ở mức âm 18 độ C."
 QUESTION = "Kho lạnh số 3 phải giữ nhiệt độ bao nhiêu?"
 
@@ -65,7 +66,7 @@ class UploadEndToEndTest(unittest.TestCase):
         expect(sources).to_be_visible(timeout=ANSWER_MS)
         expect(reply).to_contain_text("18")
         sources.get_by_text("Nguồn (").click()
-        expect(sources).to_contain_text(FILE_NAME)
+        expect(sources).to_contain_text(FILE_LABEL)
 
 
 if __name__ == "__main__":

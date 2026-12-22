@@ -1,0 +1,51 @@
+"""The chat screen: the documents in the sidebar, a start screen, then one answer per question.
+
+Takes the ApiClient as a parameter, so tests run it with fakes (AppTest)."""
+import logging
+
+import streamlit as st
+
+from ui.components.document_names import display_names
+from ui.components.exchange import render_exchange, render_new_exchange
+from ui.components.sidebar import render_sidebar
+from ui.components.start_screen import render_empty_store, render_start_screen
+from ui.config import SERVICE_ERROR
+from ui.services.api_client import ServiceError
+from ui.state.session import current_history, take_question
+
+PLACEHOLDER = "Nhập câu hỏi về tài liệu…"
+
+logger = logging.getLogger(__name__)
+
+
+def read_question(disabled):
+    """The question typed, or the one of a clicked button; empty when there is none."""
+    # "disable": no second question while this one is answered (the default would rerun and drop it)
+    # st.bottom: without it, Streamlit also makes the page jump to its end whenever a source is opened
+    typed = st.bottom.chat_input(PLACEHOLDER, submit_mode="disable", disabled=disabled)
+    return (typed or take_question() or "").strip()
+
+
+def render_chat(api):
+    try:
+        titles = api.document_titles()       # read on every run: the indexing CLI may have added files
+        names = display_names(titles)
+        render_sidebar(names, api.documents_to_check())
+    except ServiceError as failure:          # Qdrant is down
+        logger.error("Opening the chat page failed: %s %s", failure, failure.hint)
+        st.error(SERVICE_ERROR)
+        return
+    history = current_history()
+    question = read_question(disabled=not titles)
+    # One slot for the whole start screen: Streamlit keeps the last run's elements, greyed out, until the script
+    # ends, but an empty slot replaces them at once, so they are gone while the first question is answered.
+    start_slot = st.empty()
+    scroll_slot = st.empty()
+    if not titles:
+        render_empty_store(start_slot)
+    elif not history and not question:
+        render_start_screen(start_slot, titles)
+    for exchange in history:
+        render_exchange(exchange, names, api)
+    if question:
+        render_new_exchange(question, history, names, api, scroll_slot)

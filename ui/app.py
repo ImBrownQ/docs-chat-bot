@@ -1,88 +1,30 @@
 """Streamlit entry point: streamlit run ui/app.py
 
-Wiring only: build the Ollama client, the embedder, the chat model, the tables, the converter and the upload lock once for every
-session, then route to the chat page or the upload page."""
-import threading
-
+Page settings and the menu only; each screen is in views/."""
 import streamlit as st
 
-from generation.ollama_chat import build_chat
-from ingestion.documents.converter import build_converter
-from ingestion.embedding import build_embedder, build_sparse_embedder
-from ingestion.file_status import open_files
-from ingestion.models import ParseError
-from ingestion.ollama import ollama_client
-from ingestion.qdrant import build_client
-from ingestion.settings import QA_LOG_PATH, UPLOAD_FOLDER
-from ingestion.store import open_chunks
-from retrieval.rerank import build_retriever
-from ui.chat_page import render_page
-from ui.upload_page import TITLE as UPLOAD_TITLE
-from ui.upload_page import render_upload_page
+from ui.config import APP_NAME, STYLE_FILE
+from ui.services.connection import connect
+from ui.views.chat import render_chat
+from ui.views.documents import TITLE as DOCUMENTS_TITLE
+from ui.views.documents import render_documents
 
-CHAT_TITLE = "Hỏi đáp"
-
-
-@st.cache_resource
-def shared_client():
-    return ollama_client()
-
-
-@st.cache_resource
-def shared_embedder():
-    return build_embedder()
-
-
-@st.cache_resource
-def shared_chat():
-    return build_chat()
-
-
-@st.cache_resource
-def shared_store_client():
-    return build_client()
-
-
-@st.cache_resource
-def shared_table():
-    return open_chunks(shared_store_client(), build_sparse_embedder())
-
-
-@st.cache_resource
-def shared_files_table():
-    return open_files(shared_store_client())
-
-
-@st.cache_resource
-def shared_converter():
-    """Built the first time the upload page opens, not for chat-only use; Docling then keeps its models loaded."""
-    return build_converter()
-
-
-@st.cache_resource
-def shared_upload_lock():
-    return threading.Lock()
+CHAT_TITLE = "Trợ lý"
 
 
 def chat_view():
-    table = shared_table()
-    retriever = build_retriever(table, shared_embedder())
-    render_page(table, shared_files_table(), retriever, shared_chat(), QA_LOG_PATH)
+    render_chat(connect())
 
 
 def upload_view():
-    try:
-        converter = shared_converter()
-    except ParseError as failure:        # Tesseract or its Vietnamese data is missing
-        st.error(str(failure))
-        return
-    client = shared_client()
-    render_upload_page(shared_table(), shared_files_table(), client, shared_embedder(), converter,
-                       shared_upload_lock(), UPLOAD_FOLDER)
+    render_documents(connect())
 
 
 def main():
-    pages = [st.Page(chat_view, title=CHAT_TITLE, default=True), st.Page(upload_view, title=UPLOAD_TITLE)]
+    st.set_page_config(page_title=APP_NAME, page_icon=":material/description:", layout="centered")
+    st.html(STYLE_FILE)
+    pages = [st.Page(chat_view, title=CHAT_TITLE, icon=":material/forum:", default=True),
+             st.Page(upload_view, title=DOCUMENTS_TITLE, icon=":material/upload_file:")]
     st.navigation(pages).run()
 
 

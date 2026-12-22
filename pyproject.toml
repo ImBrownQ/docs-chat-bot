@@ -2,10 +2,10 @@
 name = "docs-chat-bot"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["docling==2.156.0", "fastembed==0.10.0", "httpx==0.29.0", "langchain-core==1.9.5", "langchain-ollama==1.2.0", "langchain-qdrant==1.2.0", "ollama==0.6.5", "pillow==13.0.0", "pypdfium2==5.15.2", "qdrant-client==1.15.1", "streamlit==1.68.0"]
+dependencies = ["altair==6.4.0", "docling==2.156.0", "fastembed==0.10.0", "httpx==0.29.0", "langchain-core==1.9.5", "langchain-ollama==1.2.0", "langchain-qdrant==1.2.0", "ollama==0.6.5", "pillow==13.0.0", "pypdfium2==5.15.2", "qdrant-client==1.15.1", "streamlit==1.68.0"]
 
 [project.optional-dependencies]
 e2e = ["playwright==1.66.0"]       # browser test of the UI; then: python -m playwright install chromium
 
 [tool.setuptools]
-packages = ["ingestion", "ingestion.documents", "retrieval", "generation", "api", "ui", "eval"]
+packages = ["ingestion", "ingestion.documents", "retrieval", "generation", "api", "ui", "ui.components", "ui.components.charts", "ui.services", "ui.state", "ui.views", "eval"]
