@@ -2,8 +2,13 @@
 import os
 
 from docling.datamodel.base_models import InputFormat
-from docling.datamodel.pipeline_options import (EasyOcrOptions, OcrMacOptions, PdfPipelineOptions,
-                                                RapidOcrOptions, TesseractCliOcrOptions)
+from docling.datamodel.pipeline_options import (
+    EasyOcrOptions,
+    OcrMacOptions,
+    PdfPipelineOptions,
+    RapidOcrOptions,
+    TesseractCliOcrOptions,
+)
 from docling.document_converter import DocumentConverter, PdfFormatOption
 
 TESSDATA_DIRECTORY = os.path.abspath(".venvs/tessdata")   # eng, osd and vie (tessdata_best)

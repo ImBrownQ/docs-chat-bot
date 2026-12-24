@@ -7,11 +7,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from generation.answer import Answer, answer_question
+from generation.answer import answer_question
 from generation.qa_log import answer_record, append_record, rating_record
-from generation.report import ReportDocument, add_penalty_points as add_penalty_highlights
+from generation.report import ReportDocument, build_report_docx, shorten_highlights
+from generation.report import add_penalty_points as add_penalty_highlights
 from generation.report import build_report as build_comparison
-from generation.report import build_report_docx, shorten_highlights
 from generation.summary import summarize_document
 from ingestion.document_kind import guess_kind
 from ingestion.errors import ServiceError
@@ -22,6 +22,7 @@ from ingestion.source_files import read_source
 from ingestion.store import list_source_chunks, list_titles
 from ingestion.upload import UploadError, index_uploads, save_upload
 from retrieval.retriever import EmptyIndexError
+from ui.services.api_types import DocumentRow, Exchange, UploadBusyError
 
 LOG_CHANNEL = "ui"
 UNEXPECTED_ERROR = "Có lỗi khi trả lời. Xem terminal."       # for the question log; users read SERVICE_ERROR
@@ -30,36 +31,8 @@ EMPTY_DOCUMENT_NOTICE = "Tài liệu này chưa có nội dung để tóm tắt.
 logger = logging.getLogger(__name__)
 
 
-class UploadBusyError(Exception):
-    """Another upload is being indexed."""
-
-
 def summary_question(title):
     return f"Tóm tắt tài liệu “{title}”"
-
-
-@dataclass(frozen=True)
-class DocumentRow:
-    """One file in the library: its name, kind, when it was indexed and its last status."""
-    source: str
-    title: str
-    kind: str
-    indexed_at: str
-    status: str
-    in_store: bool
-
-
-@dataclass(frozen=True)
-class Exchange:
-    """One question and its outcome: an answer, an error, or a notice (empty store).
-
-    record_id: the id of its line in the question log, so a rating can point to it.
-    error: the technical reason, for the log; users read SERVICE_ERROR instead."""
-    question: str
-    record_id: str
-    answer: Answer | None = None
-    error: str = ""
-    notice: str = ""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -97,8 +70,21 @@ class ApiClient:
             rows.append(DocumentRow(source=source, title=title, kind=saved_kind or guess_kind(title, source),
                                     indexed_at=status.indexed_at if status is not None else "",
                                     status=status.status if status is not None else "",
-                                    in_store=source in titles))
+                                    in_store=source in titles,
+                                    content_hash=status.content_hash if status is not None else ""))
         return rows
+
+    def report_versions(self, sources):
+        """Fingerprint of each source in the store, so a changed file invalidates an old draft."""
+        statuses = {status.source: status for status in load_statuses(self.files_table)}
+        versions = []
+        for source in sources:
+            status = statuses.get(source)
+            if status is None:
+                versions.append("")
+            else:
+                versions.append(f"{status.content_hash}:{status.indexed_at}:{status.pipeline_key}")
+        return tuple(versions)
 
     def document_chunks(self, source):
         """Every chunk of a document, in reading order; empty when the store cannot be read."""

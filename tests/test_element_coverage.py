@@ -1,7 +1,7 @@
 import unittest
 
 from eval.element_coverage import measure_coverage, parse_sources, units_of
-from eval.parsers import Parser, ParseOutput
+from eval.parsers import ParseOutput, Parser
 from eval.question import Question
 
 UNITS = ["Ma GH-NV gia 180.000", "Ghi chu rieng CL-02"]

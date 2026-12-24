@@ -10,12 +10,11 @@ from langchain_core.messages import AIMessage
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
-
+from tests.store_fakes import memory_table, stored_table
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.store_fakes import DIMENSIONS, memory_table, stored_table
 
 
 def make_question(identifier):

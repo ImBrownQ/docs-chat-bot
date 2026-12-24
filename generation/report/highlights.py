@@ -1,22 +1,14 @@
-"""Highlights above the comparison table, and the two adjustments the report page offers."""
+"""Adjustments to the report highlights: shorter wording and penalty clauses from the documents."""
 import re
 from dataclasses import replace
-from pathlib import Path
 
-from generation.citations import source_label
+from generation.citations import cited_numbers, source_label
 from generation.model_call import complete
 from generation.report.models import ReportHighlight
 
-MAX_HIGHLIGHTS = 4
-MAX_PENALTY_CHARS = 8000
+MAX_PENALTY_PER_DOCUMENT = 4000
 BULLET_PREFIX = re.compile(r"^[-*•]\s+")
-DOCUMENT_CITATION = re.compile(r"\[(\d+)\]")
 PENALTY_HINTS = ("phạt", "chậm thanh toán", "bồi thường", "vi phạm")
-HIGHLIGHT_SYSTEM = (
-    "Bạn là trợ lý so sánh tài liệu nội bộ. Chỉ dùng bảng số liệu được đưa, không thêm thông tin ngoài. "
-    "Nêu 2 đến 4 điểm cần chú ý khi so sánh, mỗi điểm một dòng bắt đầu bằng dấu -, ghi nguồn bằng [n] theo số tài liệu. "
-    "Không thêm số liệu mới ngoài bảng."
-)
 SHORTEN_SYSTEM = (
     "Bạn là trợ lý so sánh tài liệu nội bộ. Viết lại các điểm cần chú ý cho ngắn hơn, "
     "giữ nguyên số nguồn [n] và không thêm thông tin mới. Mỗi điểm một dòng bắt đầu bằng dấu -."
@@ -28,31 +20,7 @@ PENALTY_SYSTEM = (
 )
 
 
-def document_label(row):
-    return row.title or Path(row.source).name
-
-
-def table_for_prompt(rows, fields):
-    lines = []
-    for row in rows:
-        cells = []
-        for field, cell in zip(fields, row.cells):
-            shown = cell.value if cell.found else "không có"
-            cells.append(f"{field.label}: {shown}")
-        lines.append(f"[{row.number}] {document_label(row)} — " + "; ".join(cells))
-    return "\n".join(lines)
-
-
-def compare_messages(rows, fields):
-    user_content = (
-        "Bảng số liệu đã trích (số [n] là nguồn tài liệu):\n" + table_for_prompt(rows, fields)
-        + "\n\nNêu các điểm cần chú ý khi so sánh các tài liệu trên. "
-          "Mỗi điểm một dòng bắt đầu bằng dấu -, ghi nguồn bằng [n]."
-    )
-    return [{"role": "system", "content": HIGHLIGHT_SYSTEM}, {"role": "user", "content": user_content}]
-
-
-def parse_highlights(text, documents_count, limit=MAX_HIGHLIGHTS):
+def parse_highlights(text, documents_count, limit):
     highlights = []
     for line in text.splitlines():
         stripped = line.strip()
@@ -61,19 +29,13 @@ def parse_highlights(text, documents_count, limit=MAX_HIGHLIGHTS):
         content = BULLET_PREFIX.sub("", stripped).strip()
         if not content:
             continue
-        numbers = [int(number) for number in DOCUMENT_CITATION.findall(content)]
+        numbers = cited_numbers(content)
         if not numbers or any(not 1 <= number <= documents_count for number in numbers):
             continue
-        sources = tuple(dict.fromkeys(numbers))
-        highlights.append(ReportHighlight(content, sources))
-        if len(highlights) >= limit:
+        highlights.append(ReportHighlight(content, tuple(numbers)))
+        if limit is not None and len(highlights) >= limit:
             break
     return tuple(highlights)
-
-
-def compare_highlights(rows, fields, chat):
-    response = complete(chat, compare_messages(rows, fields))
-    return parse_highlights(response, len(rows))
 
 
 def shorten_messages(highlights):
@@ -86,23 +48,24 @@ def shorten_highlights(report, chat):
     if not report.highlights:
         return report
     response = complete(chat, shorten_messages(report.highlights))
-    shorter = parse_highlights(response, len(report.rows))
+    shorter = parse_highlights(response, len(report.rows), limit=len(report.highlights))
     if not shorter:
         return report
     return replace(report, highlights=shorter)
 
 
-def penalty_chunks(documents, max_chars=MAX_PENALTY_CHARS):
+def penalty_chunks(documents):
+    """Penalty clauses of every document, each document getting its own character budget."""
     blocks = []
-    size = 0
     for number, document in enumerate(documents, 1):
+        size = 0
         for chunk in document.chunks:
             text = chunk.text.casefold()
             if not any(hint in text for hint in PENALTY_HINTS):
                 continue
             block = f"[{number}] ({source_label(chunk)})\n{chunk.text}"
-            if blocks and size + len(block) > max_chars:
-                return blocks
+            if size and size + len(block) > MAX_PENALTY_PER_DOCUMENT:
+                break
             blocks.append(block)
             size += len(block)
     return blocks
@@ -121,7 +84,7 @@ def add_penalty_points(report, documents, chat):
     if not blocks:
         return report
     response = complete(chat, penalty_messages(blocks))
-    added = parse_highlights(response, len(report.rows))
+    added = parse_highlights(response, len(report.rows), limit=None)
     if not added:
         return report
     existing = {highlight.text for highlight in report.highlights}

@@ -8,7 +8,7 @@ from ui.state.session import queue_question
 
 TITLE = "Bạn cần gì từ tài liệu?"
 SUBTITLE = "Hỏi bằng câu bình thường, như hỏi một đồng nghiệp."
-EMPTY_STORE_TIP = "Mở trang Thêm tài liệu ở thanh bên để bắt đầu."
+EMPTY_STORE_TIP = "Mở trang Tài liệu ở thanh bên rồi bấm Thêm tài liệu để bắt đầu."
 HERO_FORM_KEY = "hero-question-form"
 HERO_INPUT_KEY = "hero-question-input"
 HERO_PLACEHOLDER = "Ví dụ: Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"
@@ -18,8 +18,6 @@ CARDS = [
     ("Tóm tắt", "Chọn một tài liệu, nhận ý chính, mốc ngày và số tiền.", "Chọn tài liệu"),
     ("Lập báo cáo", "Chọn nhiều tài liệu, nhận bảng so sánh và file Word.", "Chọn các tài liệu"),
 ]
-SUMMARY_CARD = 1
-REPORT_CARD = 2
 EXAMPLES_TITLE = "Thử một câu hỏi"
 EXAMPLE_COUNT = 3
 EXAMPLE_KEY_PREFIX = "example-"
@@ -58,13 +56,12 @@ def render_card(index, card, examples, open_library):
                       on_click=queue_question, args=(question,), width="stretch")
             return
         if st.button(action, key=f"home-action-{index}", width="stretch"):
-            if open_library is not None:
-                open_library()
+            open_library()
 
 
 def render_cards(examples, open_library):
     columns = st.columns(len(CARDS))
-    for index, (column, card) in enumerate(zip(columns, CARDS)):
+    for index, (column, card) in enumerate(zip(columns, CARDS, strict=True)):
         with column:
             render_card(index, card, examples, open_library)
 
@@ -78,7 +75,7 @@ def render_examples(titles):
         render_question_button(question, question, key=f"{EXAMPLE_KEY_PREFIX}{index}")
 
 
-def render_start_screen(slot, titles, open_library=None):
+def render_start_screen(slot, titles, open_library):
     examples = example_questions(titles)
     with slot.container():
         st.title(TITLE)

@@ -139,8 +139,8 @@ class AnswerEvidenceTest(unittest.TestCase):
 
     def test_value_echoed_from_the_question_does_not_count(self):
         question = make_question(["Giờ bố trí", "Giờ hướng dẫn", "8", "3"], kind="table_row",
-                                 answer_evidence=["8", "3"],
-                                 text="Trong 'Hội nhập 3 ngày', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 3' là bao nhiêu?")
+                                 answer_evidence=["8", "3"], text=(
+            "Trong 'Hội nhập 3 ngày', Giờ bố trí và Giờ hướng dẫn của Mốc 'Ngày 3' là bao nhiêu?"))
 
         wrong = measure(question, make_answer("Mốc 'Ngày 3' có 8 giờ bố trí và 5 giờ hướng dẫn [1]."), 1.0)
         right = measure(question, make_answer("Ngày 3: 8 giờ bố trí, 3 giờ hướng dẫn [1]."), 1.0)

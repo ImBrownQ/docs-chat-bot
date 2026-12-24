@@ -1,8 +1,18 @@
 import unicodedata
 import unittest
 
-from docling_core.types.doc import (BoundingBox, CoordOrigin, DocItemLabel, DoclingDocument, PictureMeta,
-                                    ProvenanceItem, Size, TableCell, TableData, TabularChartMetaField)
+from docling_core.types.doc import (
+    BoundingBox,
+    CoordOrigin,
+    DocItemLabel,
+    DoclingDocument,
+    PictureMeta,
+    ProvenanceItem,
+    Size,
+    TableCell,
+    TableData,
+    TabularChartMetaField,
+)
 from docling_core.types.doc.common.content_layer import ContentLayer
 
 from ingestion.documents.elements import elements_from_document

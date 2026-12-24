@@ -72,7 +72,7 @@ def add_files(uploaded_files, api, kind=None):
         render_result(result)
 
 
-@st.dialog(TITLE, width="large")
+@st.dialog(TITLE, width="large", on_dismiss="rerun")
 def open_upload_dialog(api):
     try:
         api.prepare_uploads()

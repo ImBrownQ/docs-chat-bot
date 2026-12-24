@@ -7,8 +7,14 @@ from ingestion.models import Chunk
 from ingestion.ollama import OllamaError
 from ingestion.qdrant import QdrantError, build_client
 from ingestion.store import Collection
-from retrieval.retriever import (RRF_K, ChunkRetriever, EmptyIndexError, chunk_to_document, document_to_chunk,
-                                 reciprocal_rank_fusion)
+from retrieval.retriever import (
+    RRF_K,
+    ChunkRetriever,
+    EmptyIndexError,
+    chunk_to_document,
+    document_to_chunk,
+    reciprocal_rank_fusion,
+)
 from tests.store_fakes import KEYWORD_INDEX, QuestionEmbedder, WordSparse, memory_table, stored_table
 
 

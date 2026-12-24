@@ -1,11 +1,11 @@
 import unicodedata
 import unittest
 
+from ingestion.models import Chunk
 from ingestion.store import replace_source
 from retrieval.document_filter import quoted_source
 from retrieval.retriever import ChunkRetriever, document_to_chunk
 from tests.store_fakes import QuestionEmbedder, memory_table, vector_at_rank
-from ingestion.models import Chunk
 
 TITLES = {"data/a.pdf": "Hóa đơn dịch vụ", "data/b.xlsx": "ĐỐI CHIẾU TỒN KHO",
           "data/c.pdf": "Bản lưu", "data/d.pdf": "Bản lưu"}

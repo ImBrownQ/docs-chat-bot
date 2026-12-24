@@ -8,9 +8,9 @@ from pathlib import Path
 from ingestion.models import ParseError
 from ingestion.store import count_rows
 from ingestion.upload import UploadError, index_uploads, safe_file_name, save_upload
-from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
+from tests.store_fakes import memory_files_table, memory_table
+from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.tiny_docx import write_tiny_docx
-from tests.store_fakes import memory_table, memory_files_table
 
 
 def tiny_docx_bytes(text="Mã kho là KHO-7788."):

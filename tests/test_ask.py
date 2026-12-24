@@ -8,10 +8,10 @@ from generation.ask import main, run
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
 from ingestion.store import replace_source
+from tests.store_fakes import make_chunk, memory_table, stored_table, vector_at_rank
 from tests.test_answer import FixedChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.store_fakes import DIMENSIONS, make_chunk, memory_table, stored_table, vector_at_rank
 
 
 class FailingChat:

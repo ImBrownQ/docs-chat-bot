@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ingestion.documents.parser import SUPPORTED_SUFFIXES
 from ingestion.file_status import find_status
-from ingestion.index import index_and_record, source_name
+from ingestion.indexing import IndexJob, index_and_record, source_name
 from ingestion.settings import PROJECT_ROOT
 
 WINDOWS_SEPARATOR = "\\"
@@ -59,7 +59,7 @@ def result_of(path, status, chunk_count, files_table, root):
 def index_uploads(paths, converter, embedder, table, files_table, key, root=PROJECT_ROOT, kind=None):
     """Yields one result per file as soon as it is indexed, so the files done before an error are known.
     OllamaError is not caught: every later file would fail the same way."""
+    job = IndexJob(converter, embedder, table, files_table, key, root=root, kind=kind)
     for path in paths:
-        status, chunk_count = index_and_record(path, converter, embedder, table, files_table, key, False, root,
-                                               kind)
+        status, chunk_count = index_and_record(path, job)
         yield result_of(path, status, chunk_count, files_table, root)

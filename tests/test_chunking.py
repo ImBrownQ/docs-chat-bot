@@ -164,3 +164,25 @@ class TestEmbeddingText(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTableHeaderYears(unittest.TestCase):
+    def table(self, header, rows, page=1, heading_path=("A",)):
+        text = header + "\n" + "|" + "---|" * (header.count("|") - 1) + "\n" + "\n".join(rows)
+        return element(text, kind="table", page=page, heading_path=heading_path)
+
+    def test_new_table_with_year_column_names_is_not_merged(self):
+        first = self.table("| Mục | 2024 | 2025 |", ["| A | 10 | 20 |", "| B | 30 | 40 |"], page=1)
+        second = self.table("| Khoản | 2025 | 2026 |", ["| C | 50 | 60 |", "| D | 70 | 80 |"], page=2)
+
+        chunks = chunk_document(document([first, second]))
+
+        self.assertEqual([chunk.table_id for chunk in chunks], ["f.pdf#table-1", "f.pdf#table-2"])
+
+    def test_data_row_starting_with_a_year_does_not_continue_a_different_table(self):
+        first = self.table("| Mục | 2024 | 2025 |", ["| A | 10 | 20 |", "| B | 30 | 40 |"], page=1)
+        second = self.table("| Khoản | Giá trị | 2026 |", ["| C | 50 | 60 |"], page=2)
+
+        chunks = chunk_document(document([first, second]))
+
+        self.assertEqual(chunks[-1].table_id, "f.pdf#table-2")

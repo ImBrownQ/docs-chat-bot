@@ -1,4 +1,3 @@
-import tempfile
 import unittest
 
 from langchain_core.messages import AIMessage
@@ -6,10 +5,9 @@ from langchain_core.messages import AIMessage
 from generation.answer import answer_question, says_not_found
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
-
 from retrieval.retriever import EmptyIndexError
+from tests.store_fakes import memory_table, stored_table
 from tests.test_retriever import retriever_for
-from tests.store_fakes import DIMENSIONS, memory_table, stored_table
 
 
 class FixedChat:
@@ -130,7 +128,8 @@ class SaysNotFoundTest(unittest.TestCase):
         self.assertFalse(says_not_found("Hạn nộp là 15/12 [1]; không tìm thấy người ký trong đoạn [2]."))
 
     def test_partly_answered_question_keeps_its_answer(self):
-        self.assertFalse(says_not_found("Hạn nộp là 15/12 [1]. Về người ký, không tìm thấy thông tin này trong tài liệu."))
+        self.assertFalse(says_not_found(
+            "Hạn nộp là 15/12 [1]. Về người ký, không tìm thấy thông tin này trong tài liệu."))
 
     def test_answer_line_then_not_found_line_keeps_its_answer(self):
         self.assertFalse(says_not_found(f"Hạn nộp là 15/12 [1].\n{NOT_FOUND}"))

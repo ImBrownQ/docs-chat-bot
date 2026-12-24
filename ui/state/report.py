@@ -4,6 +4,7 @@ import streamlit as st
 CHARTS_KEY = "report_charts"
 SELECTED_KEY = "report_sources"
 DRAFT_KEY = "report_draft"
+VERSIONS_KEY = "report_versions"
 
 
 def pinned_charts():
@@ -17,12 +18,13 @@ def pin_chart(entry):
     charts.append(entry)
 
 
+def unpin_chart(chart_id):
+    charts = pinned_charts()
+    charts[:] = [chart for chart in charts if chart["id"] != chart_id]
+
+
 def selected_sources():
     return st.session_state.setdefault(SELECTED_KEY, [])
-
-
-def set_selected_sources(sources):
-    st.session_state[SELECTED_KEY] = list(sources)
 
 
 def toggle_source(source, chosen):
@@ -37,5 +39,11 @@ def report_draft():
     return st.session_state.get(DRAFT_KEY)
 
 
-def set_report_draft(report):
+def draft_versions():
+    return st.session_state.get(VERSIONS_KEY)
+
+
+def set_report_draft(report, versions=None):
     st.session_state[DRAFT_KEY] = report
+    if versions is not None:
+        st.session_state[VERSIONS_KEY] = tuple(versions)

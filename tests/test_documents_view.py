@@ -11,13 +11,13 @@ from streamlit.testing.v1 import AppTest
 from ingestion.models import ParseError
 from ingestion.ollama import OllamaError
 from ingestion.store import count_rows
-from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
+from tests.store_fakes import memory_files_table, memory_table
+from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
-from tests.store_fakes import memory_table, memory_files_table
+from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
-from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON
 from ui.views.library import ADD_BUTTON_KEY
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -26,7 +26,14 @@ DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 def page(api):
     # AppTest runs this function's source as a script, so imports live inside it
     from ui.views.library import render_library
-    render_library(api)
+
+    def open_chat():
+        pass
+
+    def on_report():
+        pass
+
+    render_library(api, open_chat, on_report)
 
 
 def answer_tags(request):

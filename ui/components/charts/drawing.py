@@ -12,6 +12,7 @@ LINE = "Đường"
 PIE = "Tròn"
 MAX_SLICES = 6
 CHART_HEIGHT = 320
+CHART_PADDING = 80
 BAR_SIZE = 24
 PNG_SCALE = 2
 # in fixed order, checked for colour blindness
@@ -41,7 +42,7 @@ def chart_kinds(data, columns):
 def chart_rows(data, columns):
     rows = []
     for column in columns:
-        for label, value in zip(data.labels, column.values):
+        for label, value in zip(data.labels, column.values, strict=True):
             if value is not None:
                 rows.append({"label": label, "series": column.name, "value": value,
                              "shown": vietnamese_number(value)})
@@ -117,6 +118,13 @@ def chart_png(chart):
     return chart_png_from_spec(json.dumps(chart.to_dict(), sort_keys=True))
 
 
+def chart_height(data, kind):
+    """Horizontal bars need room per row; a fixed 320 px makes them overlap past about 14 rows."""
+    if kind != BAR:
+        return CHART_HEIGHT
+    return max(CHART_HEIGHT, len(data.labels) * BAR_SIZE + CHART_PADDING)
+
+
 def build_chart(data, columns, kind, colors):
     labels = list(data.labels)
     tooltip = [alt.Tooltip("label:N", title="Mục"), alt.Tooltip("series:N", title="Số liệu"),
@@ -128,4 +136,4 @@ def build_chart(data, columns, kind, colors):
         chart = line_chart(with_axes(base, labels, columns, colors))
     else:
         chart = bar_chart(base, labels, columns, colors)
-    return chart.properties(height=CHART_HEIGHT)
+    return chart.properties(height=chart_height(data, kind))

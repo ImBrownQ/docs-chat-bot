@@ -3,7 +3,7 @@ import unicodedata
 
 LIGATURE_CHARS = "ﬀﬁﬂﬃﬄﬅﬆ"
 LIGATURE_TABLE = {ord(char): unicodedata.normalize("NFKC", char) for char in LIGATURE_CHARS}
-INVISIBLE_PATTERN = re.compile("[​‌‍⁠﻿­]")
+INVISIBLE_PATTERN = re.compile("[\u200b‌‍⁠﻿­]")
 CONTROL_PATTERN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 BAD_CHAR_PATTERN = re.compile("[�-]")
 MAX_BAD_CHAR_RATIO = 0.1

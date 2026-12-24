@@ -4,9 +4,19 @@ import unittest
 import httpx
 
 from ingestion.models import Chunk
-from ingestion.store import (chunk_payload, count_rows, has_source, list_source_chunks, list_sources, list_titles,
-                             metadata_to_chunk, open_chunks, payload_to_chunk, replace_source)
 from ingestion.qdrant import build_client
+from ingestion.store import (
+    chunk_payload,
+    count_rows,
+    has_source,
+    list_source_chunks,
+    list_sources,
+    list_titles,
+    metadata_to_chunk,
+    open_chunks,
+    payload_to_chunk,
+    replace_source,
+)
 from tests.store_fakes import DIMENSIONS, WordSparse, memory_client, memory_table
 
 
