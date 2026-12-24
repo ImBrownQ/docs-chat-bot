@@ -118,7 +118,7 @@ def build_points(table, chunks, vectors):
     # Keywords come from the text alone, as the old full-text index did; the dense vector also had the headings.
     sparse_vectors = table.sparse_embedder.embed_documents(texts)
     points = []
-    for chunk, vector, sparse in zip(chunks, vectors, sparse_vectors):
+    for chunk, vector, sparse in zip(chunks, vectors, sparse_vectors, strict=True):
         keywords = models.SparseVector(indices=sparse.indices, values=sparse.values)
         points.append(models.PointStruct(
             id=point_id(chunk.chunk_id),

@@ -16,7 +16,8 @@ REQUIRED_DATA = OCR_LANGUAGES + ("osd",)     # osd turns sideways scans before r
 LOAD_FAILURE = "Failed loading language"
 TRIAL_IMAGE_SIZE = (200, 60)
 INSTALL_HINT = ("macOS: brew install tesseract. Windows: install the UB Mannheim build and add it to PATH. "
-                "Vietnamese needs vie.traineddata (tessdata_best) next to eng and osd; set TESSDATA_PREFIX to its folder.")
+                "Vietnamese needs vie.traineddata (tessdata_best) next to eng and osd; "
+                "set TESSDATA_PREFIX to its folder.")
 
 
 def run_tesseract(arguments, tessdata_directory, run):

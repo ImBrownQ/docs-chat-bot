@@ -30,12 +30,12 @@ def add_table(document, report, names):
     table = document.add_table(rows=1, cols=len(report.fields) + 2)
     table.style = "Table Grid"
     headers = [DOCUMENT_HEADER, *[field.label for field in report.fields], SOURCE_HEADER]
-    for cell, label in zip(table.rows[0].cells, headers):
+    for cell, label in zip(table.rows[0].cells, headers, strict=True):
         cell.text = label
     for row in report.rows:
         cells = table.add_row().cells
         cells[0].text = name_for(row, names)
-        for cell, report_cell in zip(cells[1:], row.cells):
+        for cell, report_cell in zip(cells[1:-1], row.cells, strict=True):
             cell.text = report_cell.value
         cells[-1].text = row_source_text(row)
 

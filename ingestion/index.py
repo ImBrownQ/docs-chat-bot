@@ -10,15 +10,14 @@ from datetime import datetime
 from pathlib import Path
 
 from ingestion.chunking import chunk_document, embedding_text
-from ingestion.documents.converter import build_converter
 from ingestion.document_kind import KINDS, guess_kind
+from ingestion.documents.converter import build_converter
 from ingestion.documents.parser import SUPPORTED_SUFFIXES, parse_document
 from ingestion.embedding import build_embedder, build_sparse_embedder, embed_in_batches
-from ingestion.file_status import (NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status,
-                                   open_files, save_status)
+from ingestion.errors import ServiceError
+from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status, open_files, save_status
 from ingestion.fingerprint import content_hash, current_pipeline_key
 from ingestion.models import ParseError
-from ingestion.errors import ServiceError
 from ingestion.ollama import ollama_client
 from ingestion.qdrant import build_client
 from ingestion.settings import PROJECT_ROOT

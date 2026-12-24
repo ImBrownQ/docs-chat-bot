@@ -41,7 +41,7 @@ def chart_kinds(data, columns):
 def chart_rows(data, columns):
     rows = []
     for column in columns:
-        for label, value in zip(data.labels, column.values):
+        for label, value in zip(data.labels, column.values, strict=True):
             if value is not None:
                 rows.append({"label": label, "series": column.name, "value": value,
                              "shown": vietnamese_number(value)})

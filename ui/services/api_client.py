@@ -9,9 +9,9 @@ from typing import Any
 
 from generation.answer import Answer, answer_question
 from generation.qa_log import answer_record, append_record, rating_record
-from generation.report import ReportDocument, add_penalty_points as add_penalty_highlights
+from generation.report import ReportDocument, build_report_docx, shorten_highlights
+from generation.report import add_penalty_points as add_penalty_highlights
 from generation.report import build_report as build_comparison
-from generation.report import build_report_docx, shorten_highlights
 from generation.summary import summarize_document
 from ingestion.document_kind import guess_kind
 from ingestion.errors import ServiceError

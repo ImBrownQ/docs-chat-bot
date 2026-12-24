@@ -78,7 +78,7 @@ def row_question(entry, folder, index, row):
     heads = entry["heads"]
     columns = " và ".join(heads[1:])
     text = f"Trong '{entry['title']}', {columns} của {heads[0]} '{row[0]}' là bao nhiêu?"
-    pairs = [f"{head}: {value}" for head, value in zip(heads[1:], row[1:])]
+    pairs = [f"{head}: {value}" for head, value in zip(heads[1:], row[1:], strict=True)]
     values = [str(value) for value in row]
     evidence = column_titles(entry) + values    # without the column names the numbers cannot be interpreted
     asked_values = values[1:]                   # row[0] is already in the question

@@ -38,7 +38,7 @@ def chat_view():
 
 
 def library_view():
-    render_library(connect(), open_chat, on_report)
+    render_library(connect(), open_chat, open_report)
 
 
 def report_view():

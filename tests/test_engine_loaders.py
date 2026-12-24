@@ -1,5 +1,4 @@
 import unittest
-
 from types import SimpleNamespace
 
 from eval.engine_loaders import element_markdown, marker_environment, mineru_tier

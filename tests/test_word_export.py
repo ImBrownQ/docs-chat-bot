@@ -4,10 +4,8 @@ from io import BytesIO
 
 from docx import Document
 
-from generation.report import (FIELDS, NOT_IN_DOCUMENT, Report, ReportCell, ReportHighlight, ReportRow,
-                               build_report_docx)
-from generation.report.word import (CHARTS_HEADING, DRAFT_NOTE, HIGHLIGHTS_HEADING, NO_HIGHLIGHTS, TABLE_HEADING,
-                                    TITLE)
+from generation.report import FIELDS, NOT_IN_DOCUMENT, Report, ReportCell, ReportHighlight, ReportRow, build_report_docx
+from generation.report.word import CHARTS_HEADING, DRAFT_NOTE, HIGHLIGHTS_HEADING, NO_HIGHLIGHTS, TABLE_HEADING, TITLE
 
 PNG_1X1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")

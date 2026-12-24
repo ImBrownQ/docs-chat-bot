@@ -10,8 +10,15 @@ from tests.test_ask import temporary_log_path
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
 from ui.state.report import CHARTS_KEY, SELECTED_KEY
-from ui.views.report import (ADD_BUTTON, CHANGE_BUTTON, DRAFT_NOTE, DOWNLOAD_BUTTON, NEED_SELECTION, PENALTY_BUTTON,
-                             SHORTEN_BUTTON)
+from ui.views.report import (
+    ADD_BUTTON,
+    CHANGE_BUTTON,
+    DOWNLOAD_BUTTON,
+    DRAFT_NOTE,
+    NEED_SELECTION,
+    PENALTY_BUTTON,
+    SHORTEN_BUTTON,
+)
 
 SOURCE_A = "data/hop_dong_a.pdf"
 SOURCE_B = "data/hop_dong_b.pdf"
@@ -62,6 +69,7 @@ class DownChat:
 
 def page(api):
     import streamlit as st
+
     from ui.views.report import render_report
 
     def open_library():

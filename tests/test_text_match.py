@@ -1,5 +1,5 @@
-import unittest
 import unicodedata
+import unittest
 
 from eval.text_match import contains_all, contains_evidence
 

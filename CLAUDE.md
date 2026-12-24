@@ -6,6 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Venv lives in `.venv/` (gitignored). Activate: `source .venv/bin/activate`
 
+### Lint and type check
+
+- Lint: `ruff check .`
+- Type check: `ty check ingestion retrieval generation ui`
+- Both tools are pinned in `[project.optional-dependencies] dev` and `requirements.lock`; CI runs them in `.github/workflows/ci.yml`.
+
 ### Shell Output
 
 - If a command's output would exceed 50 lines, write it to a file and read only the error/failure part.

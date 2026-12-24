@@ -2,8 +2,15 @@ import dataclasses
 import unittest
 
 from tests.store_fakes import make_chunk
-from ui.components.charts.table_data import (Column, TableData, fits_one_axis, has_time_labels, read_number, read_table,
-                                            read_table_parts)
+from ui.components.charts.table_data import (
+    Column,
+    TableData,
+    fits_one_axis,
+    has_time_labels,
+    read_number,
+    read_table,
+    read_table_parts,
+)
 
 
 def table_chunk(text, source="data/a.docx"):
@@ -48,7 +55,9 @@ class ReadTableTest(unittest.TestCase):
     def test_title_and_note_rows_before_the_header_are_skipped(self):
         text = ("| CÔNG NỢ | CÔNG NỢ |\n|---|---|\n| Mã 01 | Mã 01 |\n| Khách | Dư cuối |\n| A | 10 |\n| B | 20 |")
 
-        self.assertEqual(read_table(table_chunk(text)), TableData(("A", "B"), (Column("Dư cuối", "", (10, 20)),), False))
+        self.assertEqual(
+            read_table(table_chunk(text)),
+            TableData(("A", "B"), (Column("Dư cuối", "", (10, 20)),), False))
 
     def test_empty_cell_is_a_gap_not_a_zero(self):
         text = "| Tháng | Thu |\n|---|---|\n| 1 | 10 |\n| 2 | |\n| 3 | 30 |"

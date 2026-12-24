@@ -7,19 +7,18 @@ from pathlib import Path
 from unittest import mock
 
 import httpx
+from docling_core.types.doc import DocItemLabel, DoclingDocument
 from qdrant_client import models
 
-from docling_core.types.doc import DocItemLabel, DoclingDocument
-
-from ingestion.ollama import OllamaError
+from ingestion.document_kind import CONTRACT, LEGAL, PRICE_LIST
 from ingestion.file_status import load_statuses
 from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
-from ingestion.document_kind import CONTRACT, LEGAL, PRICE_LIST
 from ingestion.models import ParseError
+from ingestion.ollama import OllamaError
 from ingestion.store import count_rows, list_sources, source_condition
+from tests.store_fakes import memory_files_table, memory_table, unreachable_store
 from tests.test_document_parser import FakeConverter
 from tests.tiny_docx import write_tiny_docx
-from tests.store_fakes import memory_files_table, memory_table, unreachable_store
 
 DIMENSIONS = 4
 

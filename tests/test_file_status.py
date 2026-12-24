@@ -1,7 +1,14 @@
 import unittest
 
-from ingestion.file_status import (FileStatus, cached_status, files_to_check, load_statuses, open_files,
-                                   payload_to_status, save_status)
+from ingestion.file_status import (
+    FileStatus,
+    cached_status,
+    files_to_check,
+    load_statuses,
+    open_files,
+    payload_to_status,
+    save_status,
+)
 from tests.store_fakes import memory_client
 
 

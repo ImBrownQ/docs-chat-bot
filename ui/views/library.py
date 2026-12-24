@@ -110,7 +110,7 @@ def render_filters():
 
 def render_header_row():
     columns = st.columns(COLUMN_WIDTHS)
-    for column, title in zip(columns, COLUMN_TITLES):
+    for column, title in zip(columns, COLUMN_TITLES, strict=True):
         column.markdown(f"**{title}**")
 
 

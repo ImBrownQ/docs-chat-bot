@@ -58,6 +58,16 @@ Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào 
 
 Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) dùng `QdrantVectorStore` (`langchain-qdrant`) tìm hybrid: vector ngữ nghĩa + từ khoá BM25 (giữ dấu tiếng Việt), trộn bằng RRF. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
 
+## Lint và kiểm tra kiểu
+
+```bash
+source .venv/bin/activate
+ruff check .                                    # lint (cấu hình trong pyproject.toml)
+ty check ingestion retrieval generation ui      # kiểm tra kiểu; cần dependency đã cài (requirements.lock)
+```
+
+CI chạy `ruff check .`, `python -m unittest discover -s tests` và `ty check` trên mỗi pull request; cấu hình ở `.github/workflows/ci.yml`.
+
 ## Test
 
 ```bash

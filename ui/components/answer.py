@@ -3,7 +3,7 @@ import streamlit as st
 
 from ui.components.charts.maker import render_chart_maker
 from ui.components.document_names import display_name
-from ui.components.sources import friendly_label, render_sources
+from ui.components.sources import render_sources
 from ui.components.suggested_question import main_points_question, render_question_button
 
 NO_CITATION_WARNING = "Câu trả lời này chưa có nguồn. Hãy kiểm tra lại với tài liệu gốc trước khi dùng."

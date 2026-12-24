@@ -1,7 +1,7 @@
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 from ingestion.fingerprint import content_hash, package_versions, pipeline_files, pipeline_key
 from ingestion.settings import PROJECT_ROOT

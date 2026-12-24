@@ -12,8 +12,8 @@ from pathlib import Path
 from ingestion.qdrant import build_client
 from tests.test_e2e import ANSWER_MS, PAGE_LOAD_MS, RUN_E2E, start_app, sync_playwright
 from tests.tiny_docx import write_tiny_docx
-from ui.views.chat import PLACEHOLDER
 from ui.components.upload import INDEX_BUTTON
+from ui.views.chat import PLACEHOLDER
 from ui.views.library import ADD_BUTTON
 
 if sync_playwright:

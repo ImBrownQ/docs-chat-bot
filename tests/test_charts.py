@@ -4,7 +4,16 @@ import unittest
 from streamlit.testing.v1 import AppTest
 
 from tests.store_fakes import make_chunk
-from ui.components.charts.drawing import BAR, LINE, PIE, build_chart, chart_kinds, chart_png, chart_rows, vietnamese_number
+from ui.components.charts.drawing import (
+    BAR,
+    LINE,
+    PIE,
+    build_chart,
+    chart_kinds,
+    chart_png,
+    chart_rows,
+    vietnamese_number,
+)
 from ui.components.charts.maker import chartable
 from ui.components.charts.table_data import Column, TableData
 
@@ -38,7 +47,9 @@ class ChartKindsTest(unittest.TestCase):
         self.assertNotIn(PIE, chart_kinds(parts, MONTHS.columns))
 
     def test_rows_leave_gaps_out(self):
-        self.assertEqual(chart_rows(MONTHS, MONTHS.columns[:1]), [{"label": "Tháng 1", "series": "Thu", "value": 10, "shown": "10"}])
+        self.assertEqual(
+            chart_rows(MONTHS, MONTHS.columns[:1]),
+            [{"label": "Tháng 1", "series": "Thu", "value": 10, "shown": "10"}])
 
     def test_numbers_are_written_the_vietnamese_way(self):
         shown = [vietnamese_number(value) for value in (18600000, 1234.5, -0.1, 0)]
@@ -65,7 +76,9 @@ class ChartMakerTest(unittest.TestCase):
         self.assertEqual(len(charts(app)), 1)
 
     def test_columns_of_different_scales_get_a_chart_each(self):
-        app = self.open(table_chunk(0, "| Mục | SL | Giá |\n|---|---|---|\n| A | 6 | 18.600.000 |\n| B | 8 | 3.200.000 |"))
+        app = self.open(table_chunk(0, (
+            "| Mục | SL | Giá |\n|---|---|---|\n"
+            "| A | 6 | 18.600.000 |\n| B | 8 | 3.200.000 |")))
 
         app.pills[0].set_value(["SL", "Giá"]).run()
 

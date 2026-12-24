@@ -42,7 +42,8 @@ def cited_numbers(text):
 
 
 def cited_chunks(text, chunks):
-    """Keeps the model's own numbers, so [3] in the answer matches [3] in the source list; drops numbers with no chunk."""
+    """Keeps the model's own numbers, so [3] in the answer matches [3] in the source list;
+    drops numbers with no chunk."""
     citations = []
     for number in cited_numbers(text):
         if 1 <= number <= len(chunks):

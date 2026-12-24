@@ -10,8 +10,18 @@ from tests.store_fakes import make_chunk, memory_files_table, memory_table, unre
 from tests.test_ask import temporary_log_path
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
-from ui.views.library import (ADD_BUTTON_KEY, KIND_KEY, NO_DOCUMENTS, NO_MATCH, REPORT_BUTTON, REPORT_KEY,
-                              SEARCH_KEY, SUMMARY_BUTTON, SUMMARY_KEY, SUMMARY_NONE)
+from ui.views.library import (
+    ADD_BUTTON_KEY,
+    KIND_KEY,
+    NO_DOCUMENTS,
+    NO_MATCH,
+    REPORT_BUTTON,
+    REPORT_KEY,
+    SEARCH_KEY,
+    SUMMARY_BUTTON,
+    SUMMARY_KEY,
+    SUMMARY_NONE,
+)
 
 CONTRACT_SOURCE = "data/hop_dong_a.pdf"
 LEGAL_SOURCE = "data/quy_dinh.pdf"
@@ -31,6 +41,7 @@ class SummaryChat:
 
 def page(api):
     import streamlit as st
+
     from ui.views.library import render_library
 
     def open_chat():

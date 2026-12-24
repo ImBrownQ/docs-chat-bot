@@ -3,8 +3,15 @@ import unittest
 
 from langchain_core.messages import AIMessage
 
-from generation.report import (FIELDS, NOT_IN_DOCUMENT, ReportDocument, ReportHighlight, add_penalty_points,
-                               build_report, shorten_highlights)
+from generation.report import (
+    FIELDS,
+    NOT_IN_DOCUMENT,
+    ReportDocument,
+    ReportHighlight,
+    add_penalty_points,
+    build_report,
+    shorten_highlights,
+)
 from ingestion.ollama import OllamaError
 from tests.store_fakes import make_chunk
 

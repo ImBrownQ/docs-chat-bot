@@ -2,11 +2,11 @@ import json
 import unittest
 
 from eval.answer_metrics import OUT_OF_SCOPE
-from eval.question import Question, save_questions
 from eval.judge import JUDGED_KINDS, Verdict
+from eval.question import Question, save_questions
 from eval.rescore import EXIT_FAILED, judge_rows, parse_arguments, rescore_rows, rescored_path, run, write_report
-from ingestion.ollama import OllamaError
 from generation.prompt import NOT_FOUND
+from ingestion.ollama import OllamaError
 from tests.test_answers import quietly, temporary_path
 from tests.test_qa_log import read_lines
 

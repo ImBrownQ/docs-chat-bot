@@ -64,7 +64,7 @@ def render_card(index, card, examples, open_library):
 
 def render_cards(examples, open_library):
     columns = st.columns(len(CARDS))
-    for index, (column, card) in enumerate(zip(columns, CARDS)):
+    for index, (column, card) in enumerate(zip(columns, CARDS, strict=True)):
         with column:
             render_card(index, card, examples, open_library)
 

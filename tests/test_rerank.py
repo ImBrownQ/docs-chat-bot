@@ -2,7 +2,6 @@ import os
 import tempfile
 import unittest
 
-from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 
 from ingestion.chunking import embedding_text

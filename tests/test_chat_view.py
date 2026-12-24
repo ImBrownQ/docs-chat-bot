@@ -1,22 +1,27 @@
 import dataclasses
 import unittest
 
-from streamlit.testing.v1 import AppTest
-
 from langchain_core.messages import AIMessage
+from streamlit.testing.v1 import AppTest
 
 from generation.prompt import NOT_FOUND
 from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
 from ingestion.store import replace_source
 from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from tests.store_fakes import (
+    make_chunk,
+    memory_files_table,
+    memory_table,
+    stored_table,
+    unreachable_store,
+    vector_at_rank,
+)
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.store_fakes import (DIMENSIONS, make_chunk, memory_files_table, memory_table, stored_table,
-                               unreachable_store, vector_at_rank)
 from ui.components.answer import NO_CITATION_WARNING
 from ui.components.sidebar import NEW_CHAT_KEY
 from ui.components.sources import FULL_TEXT_BUTTON
@@ -374,11 +379,13 @@ class NextStepTest(unittest.TestCase):
 
     def test_chart_loads_every_part_of_the_table_from_the_document(self):
         header = "| Tháng | Thu |\n|---|---|\n"
-        first = dataclasses.replace(make_chunk(0, header + "\n".join(f"| Tháng {month} | {month * 10} |" for month in range(1, 9))),
-                                    element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=0)
-        second = dataclasses.replace(make_chunk(1, header + "\n".join(f"| Tháng {month} | {month * 10} |" for month in range(9, 13))),
-                                     element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=1,
-                                     pages=(2,))
+        first = dataclasses.replace(make_chunk(0, header + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(1, 9))),
+            element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=0)
+        second = dataclasses.replace(make_chunk(1, header + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(9, 13))),
+            element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=1,
+            pages=(2,))
         table = memory_table()
         replace_source(table, [first, second], [vector_at_rank(0), vector_at_rank(1)])
         app = ask(open_page(FixedChat("Tháng 1 là 10 [1]."), table=table,
@@ -400,6 +407,7 @@ if __name__ == "__main__":
 
 def page_with_library(api):
     import streamlit as st
+
     from ui.views.chat import render_chat
 
     def open_library():
@@ -424,7 +432,9 @@ class InterfaceTest(unittest.TestCase):
         self.assertEqual(len(assistant_messages(app)), 1)
 
     def test_summary_and_report_cards_open_the_library(self):
-        app = AppTest.from_function(page_with_library, args=(ApiClient(table=stored_table(), files_table=memory_files_table()),)).run()
+        table = stored_table()
+        files = memory_files_table()
+        app = AppTest.from_function(page_with_library, args=(ApiClient(table=table, files_table=files),)).run()
 
         app.button(key="home-action-1").click().run()
         self.assertEqual(app.session_state["opened"], "library")

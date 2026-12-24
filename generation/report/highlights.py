@@ -14,7 +14,8 @@ DOCUMENT_CITATION = re.compile(r"\[(\d+)\]")
 PENALTY_HINTS = ("phạt", "chậm thanh toán", "bồi thường", "vi phạm")
 HIGHLIGHT_SYSTEM = (
     "Bạn là trợ lý so sánh tài liệu nội bộ. Chỉ dùng bảng số liệu được đưa, không thêm thông tin ngoài. "
-    "Nêu 2 đến 4 điểm cần chú ý khi so sánh, mỗi điểm một dòng bắt đầu bằng dấu -, ghi nguồn bằng [n] theo số tài liệu. "
+    "Nêu 2 đến 4 điểm cần chú ý khi so sánh, mỗi điểm một dòng bắt đầu bằng dấu -, "
+    "ghi nguồn bằng [n] theo số tài liệu. "
     "Không thêm số liệu mới ngoài bảng."
 )
 SHORTEN_SYSTEM = (
@@ -36,7 +37,7 @@ def table_for_prompt(rows, fields):
     lines = []
     for row in rows:
         cells = []
-        for field, cell in zip(fields, row.cells):
+        for field, cell in zip(fields, row.cells, strict=True):
             shown = cell.value if cell.found else "không có"
             cells.append(f"{field.label}: {shown}")
         lines.append(f"[{row.number}] {document_label(row)} — " + "; ".join(cells))
