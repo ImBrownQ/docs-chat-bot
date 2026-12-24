@@ -51,6 +51,7 @@ class FileRecord:
     chunk_count: int = 0
     fingerprint: tuple = ("", "")
     kind: str = ""
+    kind_chosen: bool = False
 
 
 @dataclass(frozen=True)
@@ -117,7 +118,8 @@ def record(job, entry):
     in_store = has_source(job.table, entry.source)
     status_row = FileStatus(source=entry.source, status=entry.status, reason=entry.reason,
                             warnings=tuple(entry.warnings), chunk_count=entry.chunk_count, in_store=in_store,
-                            content_hash=content, pipeline_key=key, indexed_at=now_text(), kind=entry.kind)
+                            content_hash=content, pipeline_key=key, indexed_at=now_text(), kind=entry.kind,
+                            kind_chosen=entry.kind_chosen)
     save_status(job.files_table, status_row)
 
 
@@ -130,6 +132,20 @@ def print_result(result):
         print(f"  ⚠ {warning}")
 
 
+def saved_kind_choice(saved):
+    if saved is not None and saved.kind and saved.kind_chosen:
+        return saved.kind
+    return ""
+
+
+def resolved_kind(explicit_kind, chosen_kind, guessed_kind):
+    if explicit_kind:
+        return explicit_kind, True
+    if chosen_kind:
+        return chosen_kind, True
+    return guessed_kind, False
+
+
 def index_and_record(path, job):
     """Returns (status, chunk count). The status row is written after the chunks: a crash in between
     only makes the next run index the file again, while the other order would hide stale chunks.
@@ -137,11 +153,11 @@ def index_and_record(path, job):
     source = source_name(path, job.root)
     fingerprint = (hash_or_empty(path), job.key)
     saved = find_status(job.files_table, source)
-    saved_kind = saved.kind if saved is not None and saved.kind else ""
+    chosen_kind = saved_kind_choice(saved)
     # chunks are checked too: a --force run may have died after deleting them, or the table was rebuilt
     cached = cached_status(job.files_table, source, *fingerprint)
     unchanged = cached is not None and has_source(job.table, source)
-    same_kind = job.kind is None or cached is None or cached.kind == job.kind
+    same_kind = job.kind is None or (cached is not None and cached.kind == job.kind and cached.kind_chosen)
     if not job.force and unchanged and same_kind:
         print(f"{SKIPPED_MARK} {source}: không đổi, bỏ qua")
         return SKIPPED, 0
@@ -149,17 +165,18 @@ def index_and_record(path, job):
         result = index_file(path, job.converter, job.embedder, job.table, job.root)
     except ParseError as failure:
         print(f"{FAILURE_MARK} {failure}")
-        kind = job.kind or saved_kind or guess_kind("", source)
-        record(job, FileRecord(source, PARSE_ERROR, reason=str(failure), kind=kind))
+        kind, kind_chosen = resolved_kind(job.kind, chosen_kind, guess_kind("", source))
+        record(job, FileRecord(source, PARSE_ERROR, reason=str(failure), kind=kind, kind_chosen=kind_chosen))
         return PARSE_ERROR, 0
     print_result(result)
     status = status_of(result)
-    kind = job.kind or saved_kind or result.kind
+    kind, kind_chosen = resolved_kind(job.kind, chosen_kind, result.kind)
     if status == NO_TEXT:
-        entry = FileRecord(source, status, reason=NO_TEXT_REASON, warnings=result.warnings, kind=kind)
+        entry = FileRecord(source, status, reason=NO_TEXT_REASON, warnings=result.warnings, kind=kind,
+                           kind_chosen=kind_chosen)
     else:
         entry = FileRecord(source, status, warnings=result.warnings, chunk_count=result.chunk_count,
-                           fingerprint=fingerprint, kind=kind)
+                           fingerprint=fingerprint, kind=kind, kind_chosen=kind_chosen)
     record(job, entry)
     return status, result.chunk_count
 

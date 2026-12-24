@@ -6,12 +6,16 @@ from langchain_core.messages import AIMessage
 from generation.report import (
     FIELDS,
     NOT_IN_DOCUMENT,
+    ReportCell,
     ReportDocument,
+    ReportField,
     ReportHighlight,
+    ReportRow,
     add_penalty_points,
     build_report,
     shorten_highlights,
 )
+from generation.report.facts import fact_highlights
 from ingestion.ollama import OllamaError
 from tests.store_fakes import make_chunk
 
@@ -187,6 +191,19 @@ class AdjustReportTest(unittest.TestCase):
         shorter = shorten_highlights(report, RecordingChat(["không theo mẫu"]))
 
         self.assertEqual(shorter.highlights, report.highlights)
+
+    def test_shorter_keeps_highlights_without_sources_as_they_are(self):
+        report = report_fixture()
+        note = ReportHighlight("Không tài liệu nào ghi Đặt cọc", ())
+        report = dataclasses.replace(report, highlights=(note,) + report.highlights)
+        replies = [f"- Ý ngắn {index} [1]" for index in range(1, len(report.highlights))]
+        chat = RecordingChat(["\n".join(replies)])
+
+        shorter = shorten_highlights(report, chat)
+
+        self.assertEqual(shorter.highlights[0], note)
+        self.assertEqual(len(shorter.highlights), len(report.highlights))
+        self.assertNotIn(note.text, user_text(chat.sent[0]))
 
     def test_shorter_does_not_drop_points_after_penalty_additions(self):
         report = report_fixture()
@@ -382,11 +399,54 @@ class FactParsingTest(unittest.TestCase):
 
         self.assertEqual(parse_amount("18.000.000 đồng/tháng"), 18_000_000)
         self.assertEqual(parse_amount("14,5 triệu đồng"), 14_500_000)
+        self.assertIsNone(parse_amount("1000 đến 2000"))
         self.assertIsNone(parse_amount("30/06/2027"))
         self.assertIsNone(parse_amount("Bên thuê"))
         self.assertEqual(str(parse_date("30 tháng 06 năm 2027")), "2027-06-30")
         self.assertEqual(str(parse_date("31/03/2027")), "2027-03-31")
+        self.assertEqual(str(parse_date("Từ 01/01/2025 đến 31/12/2026")), "2026-12-31")
+        self.assertEqual(str(parse_date("Từ 01/06/2025 đến 30/06/2026")), "2026-06-30")
         self.assertIsNone(parse_date("18.000.000 đồng"))
+
+
+class FactComparisonTest(unittest.TestCase):
+    EXPIRY = ReportField("expiry", "Hết hạn", ())
+
+    def expiry_rows(self, first, second):
+        return (
+            ReportRow(1, SOURCE_A, TITLE_A, (ReportCell(first, (), True),)),
+            ReportRow(2, SOURCE_B, TITLE_B, (ReportCell(second, (), True),)),
+        )
+
+    def test_expiry_compares_end_dates(self):
+        rows = self.expiry_rows("Từ 01/01/2025 đến 31/12/2026", "Từ 01/06/2025 đến 30/06/2026")
+
+        highlights = fact_highlights(rows, (self.EXPIRY,))
+
+        self.assertEqual(highlights, (
+            ReportHighlight(f"{TITLE_B} có Hết hạn sớm nhất: Từ 01/06/2025 đến 30/06/2026 [2]", (2,)),
+        ))
+
+    def rent_rows(self, first, second):
+        field = ReportField("rent", "Tiền thuê/tháng", ())
+        rows = (
+            ReportRow(1, SOURCE_A, TITLE_A, (ReportCell(first, (), True),)),
+            ReportRow(2, SOURCE_B, TITLE_B, (ReportCell(second, (), True),)),
+        )
+        return fact_highlights(rows, (field,))
+
+    def test_amounts_in_different_currencies_are_not_compared(self):
+        self.assertEqual(self.rent_rows("18.000.000 đồng/tháng", "1.500 USD/tháng"), ())
+
+    def test_amounts_in_different_periods_are_not_compared(self):
+        self.assertEqual(self.rent_rows("60.000.000 đồng/quý", "18.000.000 đồng/tháng"), ())
+
+    def test_amounts_with_the_same_currency_and_period_are_compared(self):
+        highlights = self.rent_rows("1.500 USD/tháng", "2.000 USD/tháng")
+
+        self.assertEqual(highlights, (
+            ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 2.000 USD/tháng [2]", (2,)),
+        ))
 
 
 if __name__ == "__main__":

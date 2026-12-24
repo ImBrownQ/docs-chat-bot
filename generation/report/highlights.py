@@ -47,11 +47,23 @@ def shorten_messages(highlights):
 def shorten_highlights(report, chat):
     if not report.highlights:
         return report
-    response = complete(chat, shorten_messages(report.highlights))
-    shorter = parse_highlights(response, len(report.rows), limit=len(report.highlights))
+    sourced = [highlight for highlight in report.highlights if highlight.sources]
+    if not sourced:
+        return report
+    response = complete(chat, shorten_messages(sourced))
+    shorter = parse_highlights(response, len(report.rows), limit=len(sourced))
     if not shorter:
         return report
-    return replace(report, highlights=shorter)
+    replacements = iter(shorter)
+    merged = []
+    for highlight in report.highlights:
+        if not highlight.sources:
+            merged.append(highlight)
+            continue
+        replacement = next(replacements, None)
+        if replacement is not None:
+            merged.append(replacement)
+    return replace(report, highlights=tuple(merged))
 
 
 def penalty_chunks(documents):
