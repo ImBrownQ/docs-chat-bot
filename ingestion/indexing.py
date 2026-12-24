@@ -39,6 +39,7 @@ class IndexJob:
     force: bool = False
     root: Any = PROJECT_ROOT
     kind: str | None = None
+    auto_kind: bool = False
 
 
 @dataclass(frozen=True)
@@ -153,12 +154,13 @@ def index_and_record(path, job):
     source = source_name(path, job.root)
     fingerprint = (hash_or_empty(path), job.key)
     saved = find_status(job.files_table, source)
-    chosen_kind = saved_kind_choice(saved)
+    chosen_kind = "" if job.auto_kind else saved_kind_choice(saved)
     # chunks are checked too: a --force run may have died after deleting them, or the table was rebuilt
     cached = cached_status(job.files_table, source, *fingerprint)
     unchanged = cached is not None and has_source(job.table, source)
     same_kind = job.kind is None or (cached is not None and cached.kind == job.kind and cached.kind_chosen)
-    if not job.force and unchanged and same_kind:
+    keep_chosen = job.auto_kind and cached is not None and cached.kind_chosen
+    if not job.force and unchanged and same_kind and not keep_chosen:
         print(f"{SKIPPED_MARK} {source}: không đổi, bỏ qua")
         return SKIPPED, 0
     try:

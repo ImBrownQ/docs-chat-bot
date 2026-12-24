@@ -534,6 +534,12 @@ class InterfaceTest(unittest.TestCase):
         contents["data/a.pdf"] = b"new"
         self.assertEqual(load_file_data(load, "data/a.pdf"), b"new")
 
+    def test_source_download_reports_when_file_disappeared_before_click(self):
+        from ui.components.sources import load_file_data
+
+        with self.assertRaises(FileNotFoundError):
+            load_file_data(lambda source: None, "data/a.pdf")
+
     def test_missing_source_button_recovers_when_file_is_restored(self):
         chunk = dataclasses.replace(make_chunk(0, "Đoạn nguồn."), source="data/a.pdf")
         state = {"exists": False}

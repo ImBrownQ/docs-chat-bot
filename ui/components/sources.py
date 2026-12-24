@@ -48,7 +48,7 @@ def show_full_source(number, chunk, names):
 def load_file_data(load_file, source):
     content = load_file(source)
     if content is None:
-        return b""
+        raise FileNotFoundError(FILE_MISSING_NOTE)
     return content
 
 

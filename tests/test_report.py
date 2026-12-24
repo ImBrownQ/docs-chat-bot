@@ -399,6 +399,14 @@ class FactParsingTest(unittest.TestCase):
 
         self.assertEqual(parse_amount("18.000.000 đồng/tháng"), 18_000_000)
         self.assertEqual(parse_amount("14,5 triệu đồng"), 14_500_000)
+        self.assertEqual(parse_amount("$1.500/tháng"), 1500)
+        self.assertEqual(parse_amount("USD 1.500"), 1500)
+        self.assertEqual(parse_amount("18.000.000 đồng/tháng (chưa gồm VAT)"), 18_000_000)
+        self.assertIsNone(parse_amount("1.500 AUD"))
+        self.assertIsNone(parse_amount("1.500 aud"))
+        self.assertIsNone(parse_amount("60.000.000 đồng/đêm"))
+        self.assertIsNone(parse_amount("60.000.000 đồng một lần"))
+        self.assertIsNone(parse_amount("18.000.000 đồng cho 12 tháng"))
         self.assertIsNone(parse_amount("1000 đến 2000"))
         self.assertIsNone(parse_amount("30/06/2027"))
         self.assertIsNone(parse_amount("Bên thuê"))
@@ -406,6 +414,9 @@ class FactParsingTest(unittest.TestCase):
         self.assertEqual(str(parse_date("31/03/2027")), "2027-03-31")
         self.assertEqual(str(parse_date("Từ 01/01/2025 đến 31/12/2026")), "2026-12-31")
         self.assertEqual(str(parse_date("Từ 01/06/2025 đến 30/06/2026")), "2026-06-30")
+        self.assertEqual(str(parse_date("12 tháng kể từ 01/06/2025 đến 31/05/2026")), "2026-05-31")
+        self.assertIsNone(parse_date("12 tháng kể từ 01/06/2025"))
+        self.assertIsNone(parse_date("24 tháng kể từ ngày 01/01/2025"))
         self.assertIsNone(parse_date("18.000.000 đồng"))
 
 
@@ -446,6 +457,47 @@ class FactComparisonTest(unittest.TestCase):
 
         self.assertEqual(highlights, (
             ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 2.000 USD/tháng [2]", (2,)),
+        ))
+
+    def test_start_dates_are_not_compared_as_expiry(self):
+        rows = self.expiry_rows("12 tháng kể từ 01/06/2025", "31/12/2025")
+
+        self.assertEqual(fact_highlights(rows, (self.EXPIRY,)), ())
+
+    def test_unrecognized_amount_units_are_not_compared(self):
+        pairs = (
+            ("60.000.000 đồng/3 tháng", "18.000.000 đồng"),
+            ("60.000.000 đồng theo quý", "18.000.000 đồng hàng tháng"),
+            ("60.000.000 đồng/đêm", "18.000.000 đồng/tháng"),
+            ("60.000.000 đồng một lần", "18.000.000 đồng/tháng"),
+            ("60.000.000 đồng mỗi giờ", "18.000.000 đồng/tháng"),
+            ("$1.500/tháng", "18 triệu/tháng"),
+            ("USD 1.500", "18.000.000"),
+            ("1.500 aud", "18.000.000 đồng"),
+        )
+        for first, second in pairs:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(self.rent_rows(first, second), ())
+
+    def test_amount_note_with_three_letter_word_is_still_compared(self):
+        highlights = self.rent_rows("18.000.000 đồng/tháng (chưa gồm VAT)", "20.000.000 đồng/tháng")
+
+        self.assertEqual(highlights, (
+            ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 20.000.000 đồng/tháng [2]", (2,)),
+        ))
+
+    def test_vietnamese_scale_without_currency_is_compared_as_vnd(self):
+        highlights = self.rent_rows("18 triệu/tháng", "20.000.000 đồng/tháng")
+
+        self.assertEqual(highlights, (
+            ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 20.000.000 đồng/tháng [2]", (2,)),
+        ))
+
+    def test_missing_period_uses_the_field_period(self):
+        highlights = self.rent_rows("18.000.000 đồng/tháng", "20.000.000 đồng")
+
+        self.assertEqual(highlights, (
+            ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 20.000.000 đồng [2]", (2,)),
         ))
 
 

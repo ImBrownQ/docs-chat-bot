@@ -8,6 +8,7 @@ from unittest.mock import Mock
 import httpx
 from streamlit.testing.v1 import AppTest
 
+from ingestion.document_kind import AUTO_KIND, PRICE_LIST
 from ingestion.models import ParseError
 from ingestion.ollama import OllamaError
 from ingestion.store import count_rows
@@ -15,7 +16,7 @@ from tests.store_fakes import memory_files_table, memory_table
 from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
-from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON
+from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON, kind_choice
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
 from ui.views.library import ADD_BUTTON_KEY
@@ -94,6 +95,10 @@ class UploadPageTest(unittest.TestCase):
         self.assertEqual(len(app.success), 1)
         self.assertIn("hop_dong.docx`", app.success[0].value)
         self.assertFalse(self.lock.locked())
+
+    def test_auto_option_requests_automatic_kind(self):
+        self.assertEqual(kind_choice(AUTO_KIND), (None, True))
+        self.assertEqual(kind_choice(PRICE_LIST), (PRICE_LIST, False))
 
     def test_widget_accepts_only_supported_types(self):
         app = self.open_upload(self.open_page())

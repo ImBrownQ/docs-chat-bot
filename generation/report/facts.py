@@ -6,12 +6,26 @@ from pathlib import Path
 
 from generation.report.models import MAX_HIGHLIGHTS, NOT_IN_DOCUMENT, ReportHighlight
 
+PERIOD_WORDS = ("tháng", "quý", "năm", "ngày", "tuần", "kỳ")
+PERIOD_OPTIONS = "|".join(PERIOD_WORDS)
+PERIOD_PREFIX_WORDS = "mỗi|một|hàng|hằng|theo"
+PERIOD_WORD_PATTERN = re.compile(PERIOD_OPTIONS, re.IGNORECASE)
+PERIOD_PREFIX_PATTERN = re.compile(
+    r"^\s*(?:/|(?:" + PERIOD_PREFIX_WORDS + r")(?![^\W\d_]))", re.IGNORECASE
+)
+FROM_DATE_PREFIX = re.compile(r"(?:^|[^\w])từ(?:\s+ngày)?\s*$", re.IGNORECASE)
 AMOUNT_PATTERN = re.compile(
     r"(?<![\w/.,])"
+    r"(?:(?:(?P<prefix_currency>\$|€|£|usd|eur|gbp|vnd|vnđ)|"
+    r"(?P<other_prefix>[A-Za-z]{3})(?![A-Za-z]))\s*)?"
     r"(?P<digits>\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)"
     r"\s*(?P<scale>triệu|nghìn|ngàn)?\s*"
-    r"(?P<currency>đồng|vnđ|vnd|đô la|đô|đ|usd|euro|eur|gbp|£|€|\$)?(?!\w)"
-    r"(?P<period>\s*/\s*(?:tháng|quý|năm|ngày)|\s*(?:mỗi|một)\s*(?:tháng|quý|năm|ngày))?",
+    r"(?:(?P<currency>đồng|vnđ|vnd|đô la|đô|đ|usd|euro|eur|gbp|£|€|\$)(?!\w))?"
+    r"(?:\s*(?P<other_currency>[A-Za-z]{3})(?![A-Za-z]))?"
+    r"(?P<period>"
+    r"\s*/\s*(?:\d+\s*)?(?:" + PERIOD_OPTIONS + r")"
+    r"|\s*(?:" + PERIOD_PREFIX_WORDS + r")\s*(?:\d+\s*)?(?:" + PERIOD_OPTIONS + r")"
+    r")?",
     re.IGNORECASE,
 )
 GROUPED_NUMBER = re.compile(r"^\d{1,3}(?:[.,]\d{3})+$")
@@ -32,7 +46,6 @@ CURRENCIES = {
     "gbp": "GBP",
     "£": "GBP",
 }
-PERIOD_WORDS = ("tháng", "quý", "năm", "ngày")
 AMOUNT_FLOOR = 1000             # a plain number under this is not treated as money without a unit
 
 
@@ -77,27 +90,55 @@ def normalized_period(text):
     if not text:
         return ""
     folded = text.casefold()
+    numbers = re.findall(r"\d+", folded)
     for word in PERIOD_WORDS:
         if word in folded:
+            if numbers:
+                return f"{numbers[0]} {word}"
             return word
-    return folded
+    return ""
+
+
+def unparsed_period(text, matches):
+    period_spans = [match.span("period") for match in matches if match.group("period")]
+    for word_match in PERIOD_WORD_PATTERN.finditer(text):
+        inside = any(
+            start <= word_match.start() and word_match.end() <= end for start, end in period_spans
+        )
+        if not inside:
+            return True
+    for match in matches:
+        tail = text[match.end():]
+        if PERIOD_PREFIX_PATTERN.match(tail):
+            return True
+    return False
 
 
 def parse_amount_detail(text):
+    matches = list(AMOUNT_PATTERN.finditer(text))
     amounts = []
-    for match in AMOUNT_PATTERN.finditer(text):
+    accepted_matches = []
+    for match in matches:
+        if match.group("other_prefix") or match.group("other_currency"):
+            return None
         digits = match.group("digits")
         scale = match.group("scale")
+        prefix_currency = match.group("prefix_currency")
         currency_text = match.group("currency")
-        if not (any(mark in digits for mark in ".,") or scale or currency_text):
+        if not (any(mark in digits for mark in ".,") or scale or prefix_currency or currency_text):
             continue
         number = amount_number(digits, scale)
         if number < AMOUNT_FLOOR:
             continue
-        currency = normalized_currency(currency_text)
+        currency = normalized_currency(prefix_currency) or normalized_currency(currency_text)
+        if not currency:
+            currency = "VND"
         period = normalized_period(match.group("period"))
         amounts.append(Amount(number, currency, period))
+        accepted_matches.append(match)
     if len(amounts) != 1:
+        return None
+    if unparsed_period(text, accepted_matches):
         return None
     return amounts[0]
 
@@ -114,12 +155,15 @@ def parse_date(text):
     for match in DATE_PATTERN.finditer(text):
         day, month, year = (int(part) for part in match.groups())
         try:
-            dates.append(date(year, month, day))
+            parsed = date(year, month, day)
         except ValueError:
             continue
+        dates.append((match, parsed))
     if not dates:
         return None
-    return max(dates)
+    if len(dates) == 1 and FROM_DATE_PREFIX.search(text[:dates[0][0].start()]):
+        return None
+    return max(parsed for _match, parsed in dates)
 
 
 def all_found_parse(values, parser):
@@ -148,11 +192,16 @@ def extreme_highlights(field, found_rows):
     values = [cell.value for _row, cell in found_rows]
     amounts = all_found_parse(values, parse_amount_detail)
     if amounts is not None:
-        units = {(amount.currency, amount.period) for _index, amount in amounts}
+        default_period = normalized_period(field.label)
+        resolved = [
+            (index, Amount(amount.value, amount.currency, amount.period or default_period))
+            for index, amount in amounts
+        ]
+        units = {(amount.currency, amount.period) for _index, amount in resolved}
         if len(units) != 1:
             return []
-        top = max(amount.value for _index, amount in amounts)
-        winners = [found_rows[index] for index, amount in amounts if amount.value == top]
+        top = max(amount.value for _index, amount in resolved)
+        winners = [found_rows[index] for index, amount in resolved if amount.value == top]
         names = join_names([document_label(row) for row, _cell in winners])
         numbers = tuple(row.number for row, _cell in winners)
         return [ReportHighlight(

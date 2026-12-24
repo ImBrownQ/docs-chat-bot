@@ -190,8 +190,8 @@ class ApiClient:
                 refusals.append(str(refusal))
         return paths, refusals
 
-    def index_files(self, paths, kind=None):
+    def index_files(self, paths, kind=None, auto_kind=False):
         """Yields one result per file as soon as it is indexed. ServiceError stops it: later files would fail too."""
         key = current_pipeline_key(self.ollama)
         yield from index_uploads(paths, self.load_converter(), self.embedder, self.table, self.files_table, key,
-                                 kind=kind)
+                                 kind=kind, auto_kind=auto_kind)

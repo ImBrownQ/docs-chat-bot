@@ -5,11 +5,13 @@ import unicodedata
 import unittest
 from pathlib import Path
 
+from ingestion.document_kind import CONTRACT
+from ingestion.file_status import load_statuses
 from ingestion.models import ParseError
 from ingestion.store import count_rows
 from ingestion.upload import UploadError, index_uploads, safe_file_name, save_upload
 from tests.store_fakes import memory_files_table, memory_table
-from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
+from tests.test_index import CountingConverter, FakeEmbedder, titled_document, two_section_document
 from tests.tiny_docx import write_tiny_docx
 
 
@@ -64,11 +66,11 @@ class TestIndexUploads(unittest.TestCase):
         self.table = memory_table()
         self.files_table = memory_files_table()
 
-    def upload(self, name, converter, kind=None):
+    def upload(self, name, converter, kind=None, auto_kind=False):
         path = save_upload(name, tiny_docx_bytes(), self.root / "uploads")
         with contextlib.redirect_stdout(io.StringIO()):
             return list(index_uploads([path], converter, FakeEmbedder(), self.table, self.files_table, "k1",
-                                      root=self.root, kind=kind))
+                                      root=self.root, kind=kind, auto_kind=auto_kind))
 
     def test_new_file_is_indexed_and_reported(self):
         [result] = self.upload("a.docx", CountingConverter(two_section_document()))
@@ -88,8 +90,26 @@ class TestIndexUploads(unittest.TestCase):
     def test_chosen_kind_is_recorded(self):
         self.upload("a.docx", CountingConverter(two_section_document()), kind="Bảng giá")
 
-        from ingestion.file_status import load_statuses
         self.assertEqual(load_statuses(self.files_table)[0].kind, "Bảng giá")
+
+    def test_auto_kind_after_a_chosen_kind_guesses_again(self):
+        converter = CountingConverter(titled_document("Hợp đồng thuê nhà"))
+        self.upload("a.docx", converter, kind="Bảng giá")
+        self.assertEqual(load_statuses(self.files_table)[0].kind, "Bảng giá")
+
+        self.upload("a.docx", converter, auto_kind=True)
+
+        status = load_statuses(self.files_table)[0]
+        self.assertEqual((status.kind, status.kind_chosen), (CONTRACT, False))
+
+    def test_parse_error_then_auto_kind_uses_a_new_guess(self):
+        failing = CountingConverter(titled_document("Hợp đồng thuê nhà"), failures={"a.docx": ParseError("hỏng")})
+        self.upload("a.docx", failing, kind="Bảng giá")
+
+        self.upload("a.docx", CountingConverter(titled_document("Hợp đồng thuê nhà")), auto_kind=True)
+
+        status = load_statuses(self.files_table)[0]
+        self.assertEqual((status.kind, status.kind_chosen), (CONTRACT, False))
 
     def test_parse_error_is_reported_with_its_reason(self):
         converter = CountingConverter(failures={"a.docx": ParseError("hỏng")})
