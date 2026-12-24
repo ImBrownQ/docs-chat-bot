@@ -68,6 +68,8 @@ def chunk_metadata(chunk):
         "heading_path": list(chunk.heading_path),
         "pages": list(chunk.pages),
         "element_kinds": list(chunk.element_kinds),
+        "table_id": chunk.table_id,
+        "table_part": chunk.table_part,
     }
 
 
@@ -85,6 +87,8 @@ def metadata_to_chunk(text, metadata):
         text=text,
         pages=tuple(metadata["pages"]),
         element_kinds=tuple(metadata["element_kinds"]),
+        table_id=metadata.get("table_id"),
+        table_part=metadata.get("table_part"),
     )
 
 
@@ -114,7 +118,7 @@ def build_points(table, chunks, vectors):
     # Keywords come from the text alone, as the old full-text index did; the dense vector also had the headings.
     sparse_vectors = table.sparse_embedder.embed_documents(texts)
     points = []
-    for chunk, vector, sparse in zip(chunks, vectors, sparse_vectors):
+    for chunk, vector, sparse in zip(chunks, vectors, sparse_vectors, strict=True):
         keywords = models.SparseVector(indices=sparse.indices, values=sparse.values)
         points.append(models.PointStruct(
             id=point_id(chunk.chunk_id),
@@ -169,6 +173,31 @@ def list_titles(table):
             if offset is None:
                 break
     return titles
+
+
+def chunk_order(chunk):
+    """Chunks sort by the number after "#" in their id, not as text ("#2" before "#10")."""
+    suffix = chunk.chunk_id.rsplit("#", 1)[-1]
+    return (int(suffix) if suffix.isdigit() else 0, chunk.chunk_id)
+
+
+def list_source_chunks(table, source):
+    """Every chunk of one document, in reading order (empty when the store or source has none)."""
+    if not exists(table):
+        return []
+    points = []
+    offset = None
+    with qdrant_errors():
+        while True:
+            batch, offset = table.client.scroll(
+                table.name, limit=SCROLL_PAGE, offset=offset,
+                scroll_filter=models.Filter(must=[source_condition(source)]),
+                with_payload=True, with_vectors=False)
+            points.extend(batch)
+            if offset is None:
+                break
+    chunks = [payload_to_chunk(point.payload) for point in points]
+    return sorted(chunks, key=chunk_order)
 
 
 def list_sources(table):

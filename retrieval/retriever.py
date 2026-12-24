@@ -39,14 +39,14 @@ def document_to_chunk(document):
 
 def reciprocal_rank_fusion(rankings, top_k, k=RRF_K):
     """Score each document 1 / (k + rank) in every ranking it appears in; a tie keeps the earlier ranking's order."""
-    scores = {}
-    documents = {}
+    scores: dict[str, float] = {}
+    documents: dict[str, Document] = {}
     for ranking in rankings:
         for rank, document in enumerate(ranking, start=1):
             chunk_id = document.metadata["chunk_id"]
             scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + rank)
             documents.setdefault(chunk_id, document)
-    best_first = sorted(scores, key=scores.get, reverse=True)      # sorted() is stable: ties keep their order
+    best_first = sorted(scores, key=scores.__getitem__, reverse=True)      # sorted() is stable: ties keep their order
     return [documents[chunk_id] for chunk_id in best_first[:top_k]]
 
 

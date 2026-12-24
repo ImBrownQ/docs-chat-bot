@@ -10,7 +10,7 @@ docs-chat-bot/
 ├── retrieval/   # tìm kiếm (hybrid, rerank sau này)
 ├── generation/  # ghép prompt, gọi LLM
 ├── api/         # FastAPI
-├── ui/          # Streamlit
+├── ui/          # Streamlit: app.py (điểm vào), views/, components/, services/, state/
 ├── eval/        # bộ câu hỏi mẫu + đáp án
 ├── data/        # tài liệu mẫu
 └── specs/       # tài liệu đặc tả (project-structure.md)
@@ -32,9 +32,9 @@ docs-chat-bot/
 
 ## Trạng thái
 
-MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
+MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Giao diện v2 có ba trang Trợ lý / Tài liệu / Báo cáo: thư viện tài liệu (tìm, lọc loại, chọn nhiều), tóm tắt một tài liệu, báo cáo so sánh nhiều tài liệu kèm biểu đồ và tải file Word. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
 
-Chưa có: API (`api/`), tải tài liệu lên từ giao diện, hội thoại nhiều lượt.
+Chưa có: API (`api/`), hội thoại nhiều lượt, đăng nhập/phân quyền.
 
 ## Chạy
 
@@ -47,16 +47,26 @@ Re-rank (xếp lại kết quả tìm kiếm bằng cross-encoder): mặc địn
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
-python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...); file không đổi được bỏ qua, --force để nạp lại hết
+python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...); file không đổi được bỏ qua, --force để nạp lại hết, --kind để ép loại tài liệu
 python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"   # hỏi một câu ở terminal
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở collection `files` trong Qdrant; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N file cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
 
-Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
+Mỗi câu hỏi (UI và CLI) và mỗi lần bấm "Hữu ích"/"Chưa đúng" được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 
 Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) dùng `QdrantVectorStore` (`langchain-qdrant`) tìm hybrid: vector ngữ nghĩa + từ khoá BM25 (giữ dấu tiếng Việt), trộn bằng RRF. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
+
+## Lint và kiểm tra kiểu
+
+```bash
+source .venv/bin/activate
+ruff check .                                    # lint (cấu hình trong pyproject.toml)
+ty check ingestion retrieval generation ui      # kiểm tra kiểu; cần dependency đã cài (requirements.lock)
+```
+
+CI chạy `ruff check .`, `python -m unittest discover -s tests` và `ty check` trên mỗi pull request; cấu hình ở `.github/workflows/ci.yml`.
 
 ## Test
 

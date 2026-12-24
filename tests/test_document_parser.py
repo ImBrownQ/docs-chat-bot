@@ -5,8 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from docling.document_converter import DocumentConverter
-from openpyxl import Workbook
 from docling_core.types.doc import DoclingDocument
+from openpyxl import Workbook
 
 from ingestion.documents.parser import document_title, parse_document
 from ingestion.models import Element, ParseError

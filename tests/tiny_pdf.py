@@ -27,7 +27,7 @@ def pdf_objects(page_texts, gray, background, drawing):
     objects = ["<< /Type /Catalog /Pages 2 0 R >>",
                f"<< /Type /Pages /Count {len(page_texts)} /Kids [{kids}] >>",
                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
-    for page_id, text in zip(page_ids, page_texts):
+    for page_id, text in zip(page_ids, page_texts, strict=True):
         objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PAGE_WIDTH} {PAGE_HEIGHT}] "
                        f"/Resources << /Font << /F1 3 0 R >> >> /Contents {page_id + 1} 0 R >>")
         stream = content_stream(text, gray, background, drawing)

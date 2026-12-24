@@ -1,0 +1,254 @@
+[
+  {
+    "id": "hdt-a-rent",
+    "question": "Tiền thuê hàng tháng của căn hộ A-1205 là bao nhiêu?",
+    "answer": "18.000.000 đồng/tháng",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "Tiền thuê căn hộ là",
+      "18.000.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "18.000.000"
+    ]
+  },
+  {
+    "id": "hdt-a-deposit",
+    "question": "Căn hộ A-1205 phải đặt cọc bao nhiêu tiền?",
+    "answer": "36.000.000 đồng",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "đặt cọc cho Bên A số tiền",
+      "36.000.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "36.000.000"
+    ]
+  },
+  {
+    "id": "hdt-a-term-end",
+    "question": "Hợp đồng thuê căn hộ A-1205 kết thúc vào ngày nào?",
+    "answer": "30 tháng 06 năm 2027",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "Thời hạn thuê là 12 tháng",
+      "30 tháng 06 năm 2027"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "30 tháng 06 năm 2027"
+    ]
+  },
+  {
+    "id": "hdt-a-management-fee",
+    "question": "Hợp đồng thuê căn hộ A-1205 quy định phí quản lý là bao nhiêu một tháng?",
+    "answer": "500.000 đồng/tháng",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "trả phí quản lý tòa nhà",
+      "500.000 đồng/tháng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "500.000"
+    ]
+  },
+  {
+    "id": "hdt-a-management-payer",
+    "question": "Ai trả phí quản lý tòa nhà theo hợp đồng thuê căn hộ A-1205?",
+    "answer": "Bên thuê (Bên B) trả phí quản lý",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "Bên thuê chịu trách nhiệm trả phí quản lý tòa nhà",
+      "500.000 đồng/tháng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "Bên thuê"
+    ]
+  },
+  {
+    "id": "hdt-a-late-penalty",
+    "question": "Nếu bên thuê căn hộ A-1205 chậm thanh toán tiền thuê quá 05 ngày thì bị phạt thế nào?",
+    "answer": "Phạt 0,05%/ngày trên số tiền chậm thanh toán, tối đa không quá 10% số tiền thuê của kỳ thanh toán đó.",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "chậm thanh toán tiền thuê quá 05 ngày",
+      "0,05%/ngày"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "0,05%/ngày"
+    ]
+  },
+  {
+    "id": "hdt-a-payment-table",
+    "question": "Theo bảng tổng hợp các khoản thanh toán của hợp đồng A-1205, tiền đặt cọc và tiền thuê tháng đầu là bao nhiêu?",
+    "answer": "Tiền đặt cọc 36.000.000 đồng; tiền thuê tháng đầu 18.000.000 đồng.",
+    "source": "hop_dong_thue/hop_dong_thue_can_A-1205.docx",
+    "evidence": [
+      "Tiền đặt cọc",
+      "36.000.000",
+      "Tiền thuê tháng đầu",
+      "18.000.000"
+    ],
+    "kind": "table_row",
+    "requires": "text",
+    "answer_evidence": [
+      "36.000.000",
+      "18.000.000"
+    ]
+  },
+  {
+    "id": "hdt-b-rent",
+    "question": "Tiền thuê hàng tháng của căn hộ B-0803 là bao nhiêu?",
+    "answer": "14.500.000 đồng/tháng",
+    "source": "hop_dong_thue/hop_dong_thue_can_B-0803.docx",
+    "evidence": [
+      "Tiền thuê căn hộ là",
+      "14.500.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "14.500.000"
+    ]
+  },
+  {
+    "id": "hdt-b-deposit",
+    "question": "Căn hộ B-0803 phải đặt cọc bao nhiêu tiền?",
+    "answer": "29.000.000 đồng",
+    "source": "hop_dong_thue/hop_dong_thue_can_B-0803.docx",
+    "evidence": [
+      "đặt cọc cho Bên A số tiền",
+      "29.000.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "29.000.000"
+    ]
+  },
+  {
+    "id": "hdt-b-term-end",
+    "question": "Hợp đồng thuê căn hộ B-0803 kết thúc vào ngày nào?",
+    "answer": "31 tháng 03 năm 2027",
+    "source": "hop_dong_thue/hop_dong_thue_can_B-0803.docx",
+    "evidence": [
+      "tính từ ngày 01 tháng 04 năm 2026",
+      "31 tháng 03 năm 2027"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "31 tháng 03 năm 2027"
+    ]
+  },
+  {
+    "id": "hdt-b-early-termination",
+    "question": "Nếu bên thuê căn hộ B-0803 đơn phương chấm dứt hợp đồng trước thời hạn thì mất gì?",
+    "answer": "Mất toàn bộ tiền đặt cọc.",
+    "source": "hop_dong_thue/hop_dong_thue_can_B-0803.docx",
+    "evidence": [
+      "đơn phương chấm dứt hợp đồng trước thời hạn",
+      "mất toàn bộ tiền đặt cọc"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "toàn bộ tiền đặt cọc"
+    ]
+  },
+  {
+    "id": "hdt-c-rent",
+    "question": "Tiền thuê hàng tháng của căn hộ C-1502 là bao nhiêu?",
+    "answer": "22.000.000 đồng/tháng",
+    "source": "hop_dong_thue/hop_dong_thue_can_C-1502.docx",
+    "evidence": [
+      "Tiền thuê căn hộ là",
+      "22.000.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "22.000.000"
+    ]
+  },
+  {
+    "id": "hdt-c-deposit",
+    "question": "Căn hộ C-1502 phải đặt cọc bao nhiêu tiền?",
+    "answer": "66.000.000 đồng",
+    "source": "hop_dong_thue/hop_dong_thue_can_C-1502.docx",
+    "evidence": [
+      "đặt cọc cho Bên A số tiền",
+      "66.000.000 đồng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "66.000.000"
+    ]
+  },
+  {
+    "id": "hdt-c-term-end",
+    "question": "Hợp đồng thuê căn hộ C-1502 kết thúc vào ngày nào?",
+    "answer": "31 tháng 12 năm 2027",
+    "source": "hop_dong_thue/hop_dong_thue_can_C-1502.docx",
+    "evidence": [
+      "tính từ ngày 01 tháng 01 năm 2027",
+      "31 tháng 12 năm 2027"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "31 tháng 12 năm 2027"
+    ]
+  },
+  {
+    "id": "hdt-c-management-fee",
+    "question": "Hợp đồng thuê căn hộ C-1502 quy định phí quản lý là bao nhiêu một tháng?",
+    "answer": "700.000 đồng/tháng",
+    "source": "hop_dong_thue/hop_dong_thue_can_C-1502.docx",
+    "evidence": [
+      "trả phí quản lý tòa nhà",
+      "700.000 đồng/tháng"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "700.000"
+    ]
+  },
+  {
+    "id": "hdt-c-late-penalty",
+    "question": "Nếu bên thuê căn hộ C-1502 chậm thanh toán tiền thuê quá 10 ngày thì bị phạt thế nào?",
+    "answer": "Phạt 0,1%/ngày trên số tiền chậm thanh toán.",
+    "source": "hop_dong_thue/hop_dong_thue_can_C-1502.docx",
+    "evidence": [
+      "chậm thanh toán tiền thuê quá 10 ngày",
+      "0,1%/ngày"
+    ],
+    "kind": "contract",
+    "requires": "text",
+    "answer_evidence": [
+      "0,1%/ngày"
+    ]
+  },
+  {
+    "id": "hdt-b-management-fee-missing",
+    "question": "Theo \"Hợp đồng thuê căn hộ B-0803\", bên nào trả phí quản lý?",
+    "answer": "",
+    "source": "",
+    "evidence": [],
+    "kind": "out_of_scope",
+    "requires": "text"
+  }
+]

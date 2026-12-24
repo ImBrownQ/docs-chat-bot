@@ -1,89 +1,65 @@
 """Streamlit entry point: streamlit run ui/app.py
 
-Wiring only: build the Ollama client, the embedder, the chat model, the tables, the converter and the upload lock once for every
-session, then route to the chat page or the upload page."""
-import threading
-
+Page settings and the menu only; each screen is in views/."""
 import streamlit as st
 
-from generation.ollama_chat import build_chat
-from ingestion.documents.converter import build_converter
-from ingestion.embedding import build_embedder, build_sparse_embedder
-from ingestion.file_status import open_files
-from ingestion.models import ParseError
-from ingestion.ollama import ollama_client
-from ingestion.qdrant import build_client
-from ingestion.settings import QA_LOG_PATH, UPLOAD_FOLDER
-from ingestion.store import open_chunks
-from retrieval.rerank import build_retriever
-from ui.chat_page import render_page
-from ui.upload_page import TITLE as UPLOAD_TITLE
-from ui.upload_page import render_upload_page
+from ui.components.sidebar import render_app_sidebar
+from ui.config import APP_NAME, STYLE_FILE
+from ui.services.connection import connect
+from ui.views.chat import render_chat
+from ui.views.library import TITLE as LIBRARY_TITLE
+from ui.views.library import render_library
+from ui.views.report import TITLE as REPORT_TITLE
+from ui.views.report import render_report
 
-CHAT_TITLE = "Hỏi đáp"
+CHAT_TITLE = "Trợ lý"
+LIBRARY_PATH = "tai-lieu"
+REPORT_PATH = "bao-cao"
+PAGES = {}
 
 
-@st.cache_resource
-def shared_client():
-    return ollama_client()
+def go(name):
+    st.switch_page(PAGES[name])
 
 
-@st.cache_resource
-def shared_embedder():
-    return build_embedder()
+def open_library():
+    go("library")
 
 
-@st.cache_resource
-def shared_chat():
-    return build_chat()
+def open_chat():
+    go("chat")
 
 
-@st.cache_resource
-def shared_store_client():
-    return build_client()
-
-
-@st.cache_resource
-def shared_table():
-    return open_chunks(shared_store_client(), build_sparse_embedder())
-
-
-@st.cache_resource
-def shared_files_table():
-    return open_files(shared_store_client())
-
-
-@st.cache_resource
-def shared_converter():
-    """Built the first time the upload page opens, not for chat-only use; Docling then keeps its models loaded."""
-    return build_converter()
-
-
-@st.cache_resource
-def shared_upload_lock():
-    return threading.Lock()
+def open_report():
+    go("report")
 
 
 def chat_view():
-    table = shared_table()
-    retriever = build_retriever(table, shared_embedder())
-    render_page(table, shared_files_table(), retriever, shared_chat(), QA_LOG_PATH)
+    render_app_sidebar()
+    render_chat(connect(), open_library)
 
 
-def upload_view():
-    try:
-        converter = shared_converter()
-    except ParseError as failure:        # Tesseract or its Vietnamese data is missing
-        st.error(str(failure))
-        return
-    client = shared_client()
-    render_upload_page(shared_table(), shared_files_table(), client, shared_embedder(), converter,
-                       shared_upload_lock(), UPLOAD_FOLDER)
+def library_view():
+    render_app_sidebar()
+    render_library(connect(), open_chat, open_report)
+
+
+def report_view():
+    render_app_sidebar()
+    render_report(connect(), open_library)
 
 
 def main():
-    pages = [st.Page(chat_view, title=CHAT_TITLE, default=True), st.Page(upload_view, title=UPLOAD_TITLE)]
-    st.navigation(pages).run()
+    st.set_page_config(page_title=APP_NAME, page_icon=":material/description:", layout="wide")
+    st.html(STYLE_FILE)
+    pages = {
+        "chat": st.Page(chat_view, title=CHAT_TITLE, icon=":material/forum:", default=True),
+        "library": st.Page(library_view, title=LIBRARY_TITLE, icon=":material/folder_open:", url_path=LIBRARY_PATH),
+        "report": st.Page(report_view, title=REPORT_TITLE, icon=":material/summarize:", url_path=REPORT_PATH),
+    }
+    PAGES.clear()
+    PAGES.update(pages)
+    st.navigation(list(pages.values())).run()
 
 
 if __name__ == "__main__":      # streamlit run executes the file as __main__

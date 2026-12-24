@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from docling_core.types.doc import DocItemLabel, DoclingDocument, ProvenanceItem, BoundingBox, Size
+from docling_core.types.doc import BoundingBox, DocItemLabel, DoclingDocument, ProvenanceItem, Size
 
 from ingestion.documents.parser import parse_document
 from tests.tiny_docx import write_tiny_docx

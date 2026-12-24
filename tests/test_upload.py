@@ -8,9 +8,9 @@ from pathlib import Path
 from ingestion.models import ParseError
 from ingestion.store import count_rows
 from ingestion.upload import UploadError, index_uploads, safe_file_name, save_upload
-from tests.test_index import DIMENSIONS, CountingConverter, FakeEmbedder, two_section_document
+from tests.store_fakes import memory_files_table, memory_table
+from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.tiny_docx import write_tiny_docx
-from tests.store_fakes import memory_table, memory_files_table
 
 
 def tiny_docx_bytes(text="Mã kho là KHO-7788."):
@@ -64,11 +64,11 @@ class TestIndexUploads(unittest.TestCase):
         self.table = memory_table()
         self.files_table = memory_files_table()
 
-    def upload(self, name, converter):
+    def upload(self, name, converter, kind=None):
         path = save_upload(name, tiny_docx_bytes(), self.root / "uploads")
         with contextlib.redirect_stdout(io.StringIO()):
             return list(index_uploads([path], converter, FakeEmbedder(), self.table, self.files_table, "k1",
-                                 root=self.root))
+                                      root=self.root, kind=kind))
 
     def test_new_file_is_indexed_and_reported(self):
         [result] = self.upload("a.docx", CountingConverter(two_section_document()))
@@ -84,6 +84,12 @@ class TestIndexUploads(unittest.TestCase):
 
         self.assertEqual(result.status, "skipped")
         self.assertEqual(converter.converted, ["a.docx"])
+
+    def test_chosen_kind_is_recorded(self):
+        self.upload("a.docx", CountingConverter(two_section_document()), kind="Bảng giá")
+
+        from ingestion.file_status import load_statuses
+        self.assertEqual(load_statuses(self.files_table)[0].kind, "Bảng giá")
 
     def test_parse_error_is_reported_with_its_reason(self):
         converter = CountingConverter(failures={"a.docx": ParseError("hỏng")})

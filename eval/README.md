@@ -19,8 +19,9 @@ Bộ câu hỏi mẫu kèm bằng chứng, dùng để đo parser (và sau này 
 - `golden_questions.json`: sinh từ `data/golden_enterprise/manifest.json` (đừng sửa tay).
 - `sample_questions.json`: viết tay cho 2 PDF mẫu trong `data/`.
 - `out_of_scope_questions.json`: viết tay, câu không có trong tài liệu (`kind: out_of_scope`); đúng khi bot trả lời "không tìm thấy". Chỉ `eval.answers` dùng.
+- `contract_questions.json`: viết tay cho 3 hợp đồng thuê mẫu (A-1205, B-0803, C-1502) trong `data/hop_dong_thue/`; câu lấy giá trị (`kind: contract`, một câu `table_row`) và 1 câu `out_of_scope` cho khoản phí quản lý không có trong hợp đồng B-0803. Kiểm tra bằng chứng bằng `tests/test_contract_questions.py` (bỏ qua kiểm tra file khi chưa có dữ liệu local). Chạy: `python -m eval.answers --questions eval/contract_questions.json`.
 
-Dataset không được commit; chép vào `data/` trước khi chạy.
+Dataset không được commit; chép vào `data/` trước khi chạy. Ba hợp đồng mẫu trong `data/hop_dong_thue/` được tạo bằng python-docx, chỉ có trên máy, không nằm trong git.
 
 ## Chạy
 

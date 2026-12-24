@@ -9,7 +9,7 @@ class TestCleanText(unittest.TestCase):
         nfd = unicodedata.normalize("NFD", "Việt Nam")
         self.assertNotEqual(nfd, "Việt Nam")
         self.assertEqual(clean_text(nfd), "Việt Nam")
-        self.assertEqual(clean_text("a​b­c﻿\x07d"), "abcd")
+        self.assertEqual(clean_text("a\u200bb­c﻿\x07d"), "abcd")
         self.assertEqual(clean_text("a\xa0\xa0 b\t c"), "a b c")
         self.assertEqual(clean_text("ﬁnance"), "finance")  # ligature fi
 

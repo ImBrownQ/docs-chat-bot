@@ -1,13 +1,21 @@
 import unittest
 
-from ingestion.file_status import FileStatus, cached_status, files_to_check, load_statuses, open_files, save_status
+from ingestion.file_status import (
+    FileStatus,
+    cached_status,
+    files_to_check,
+    load_statuses,
+    open_files,
+    payload_to_status,
+    save_status,
+)
 from tests.store_fakes import memory_client
 
 
-def make_status(source="data/a.pdf", status="ok", content_hash="h1", key="k1", reason=""):
+def make_status(source="data/a.pdf", status="ok", content_hash="h1", key="k1", reason="", kind=""):
     return FileStatus(source=source, status=status, reason=reason, warnings=("trang 2 mờ",),
                       chunk_count=3, in_store=True, content_hash=content_hash, pipeline_key=key,
-                      indexed_at="2026-12-17T10:00:00+07:00")
+                      indexed_at="2026-12-17T10:00:00+07:00", kind=kind)
 
 
 class FileStatusTestCase(unittest.TestCase):
@@ -33,6 +41,18 @@ class TestSaveStatus(FileStatusTestCase):
         save_status(self.table, make_status())
 
         self.assertEqual(len(load_statuses(open_files(self.client))), 1)
+
+    def test_kind_is_saved_and_read_back(self):
+        save_status(self.table, make_status(kind="Hợp đồng"))
+
+        self.assertEqual(load_statuses(self.table)[0].kind, "Hợp đồng")
+
+    def test_row_from_before_kinds_reads_as_no_kind(self):
+        payload = {"source": "data/a.pdf", "status": "ok", "reason": "", "warnings": [], "chunk_count": 1,
+                   "in_store": True, "content_hash": "h1", "pipeline_key": "k1",
+                   "indexed_at": "2026-12-17T10:00:00+07:00"}
+
+        self.assertEqual(payload_to_status(payload).kind, "")
 
     def test_source_with_quote(self):
         save_status(self.table, make_status(source="data/o'neil.pdf"))

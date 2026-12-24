@@ -6,11 +6,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Venv lives in `.venv/` (gitignored). Activate: `source .venv/bin/activate`
 
+### Run
+
+- Index documents: `python -m ingestion.index [--force] [--kind <Hợp đồng|Pháp lý|Bảng giá|Khác>] [file|folder ...]` (default `data/`)
+- Ask one question: `python -m generation.ask "câu hỏi"`
+- UI: `streamlit run ui/app.py` (open http://localhost:8501; run from the project folder to read `.streamlit/config.toml`)
+- Needs Ollama (`ollama serve`, models `bge-m3` and `qwen3.5:9b-mlx`) and Qdrant (`docker compose up -d qdrant`); setup details in `README.md`.
+
+### Tests
+
+- Unit and UI tests: `python -m unittest discover -s tests` (no Ollama, Docker or network; Qdrant runs in memory)
+- Live Qdrant: `RUN_QDRANT=1 python -m unittest tests.test_qdrant_live -v` (needs `docker compose up -d qdrant`)
+- E2E: `RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v` (after `python -m playwright install chromium`; needs Ollama, Qdrant, a loaded store and `TESSDATA_PREFIX`)
+- Eval commands are in `README.md`.
+
+### Lint and type check
+
+- Lint: `ruff check .`
+- Type check: `ty check ingestion retrieval generation ui`
+- Both tools are pinned in `[project.optional-dependencies] dev` and `requirements.lock`; CI runs them in `.github/workflows/ci.yml`.
+
+### Shell Output
+
+- If a command's output would exceed 50 lines, write it to a file and read only the error/failure part.
+- Do not `cat` entire large files; search with `rg` and read only the relevant section.
+- Skip `node_modules`, `dist`, `build`, and lock files (in searches, greps and diffs).
+- Tests: show only failing tests.
+
 ## Architecture
 
 Planned pipeline (see `README.md`, `specs/project-structure.md`):
 
-`data/` → `ingestion/` (parse, chunk, embed, store in vector DB) → `retrieval/` (hybrid search, rerank later) → `generation/` (build prompt, call LLM) → `api/` (FastAPI) → `ui/` (Streamlit or Chainlit, not chosen yet); `eval/` holds sample questions + expected answers.
+`data/` → `ingestion/` (parse, chunk, embed, store in vector DB) → `retrieval/` (hybrid search, rerank later) → `generation/` (build prompt, call LLM) → `api/` (FastAPI) → `ui/` (Streamlit); `eval/` holds sample questions + expected answers.
 
 - Feature map: `docs/feature-map.md` lists each feature's files, tests and contracts. Read it when a task touches several files or you do not know which feature owns the code, then query `codegraph_explore` with the paths/symbols it names. Update it when adding, removing or renaming files (`tests/test_feature_map.py` checks it).
 - `pyproject.toml` lists packages explicitly (`[tool.setuptools] packages = [...]`). A new top-level package must be added there.
@@ -79,3 +106,15 @@ Priority: readable and easy to follow over short or clever. Apply to new code an
 **Tests**
 
 - Tests live in `tests/test_<module>.py` and use `unittest`.
+- Follow TDD: write the failing test first, then implement. Run lint and tests after every change; show evidence before claiming done.
+
+## Working rules
+
+- Communicate in Vietnamese (with diacritics). Code, commit messages and PR descriptions in English.
+- Reply concisely, with plain wording, focused on the problem.
+- Search the codebase before every decision; do not guess paths, names or endpoints. When unsure, say so.
+- Do only what was asked; do not add features, refactors or comments outside scope.
+- Before adding a helper, search for an existing one. Move shared logic to one module instead of copying it.
+- Only commit or push when the user explicitly asks. Never run destructive git operations on uncommitted changes.
+- In repositories with `.codegraph/`, use `codegraph explore` before grep/find or reading files.
+- Prefer smaller, focused changes: split unrelated features into separate commits/PRs.

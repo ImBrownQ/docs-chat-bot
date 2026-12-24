@@ -5,10 +5,10 @@ from eval.answer_metrics import OUT_OF_SCOPE
 from eval.question import Question, save_questions
 from eval.retrieval import EXIT_FAILED, EXIT_OK, compare_lines, measure_all, retrieval_lines, run
 from ingestion.ollama import OllamaError
+from tests.store_fakes import memory_table, stored_table
 from tests.test_answers import quietly, temporary_path
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from tests.store_fakes import memory_table, stored_table
 
 
 def make_question(identifier, evidence, kind="note", requires="text"):

@@ -1,12 +1,22 @@
+import dataclasses
 import unittest
 
 import httpx
 
 from ingestion.models import Chunk
-from ingestion.store import (chunk_payload, count_rows, has_source, list_sources, list_titles, open_chunks,
-                             payload_to_chunk,
-                             replace_source)
 from ingestion.qdrant import build_client
+from ingestion.store import (
+    chunk_payload,
+    count_rows,
+    has_source,
+    list_source_chunks,
+    list_sources,
+    list_titles,
+    metadata_to_chunk,
+    open_chunks,
+    payload_to_chunk,
+    replace_source,
+)
 from tests.store_fakes import DIMENSIONS, WordSparse, memory_client, memory_table
 
 
@@ -54,6 +64,18 @@ class TestPayload(unittest.TestCase):
         chunk = make_chunk("a.pdf", 0, heading_path=())
 
         self.assertEqual(payload_to_chunk(chunk_payload(chunk)), chunk)
+
+    def test_table_identity_is_kept(self):
+        chunk = dataclasses.replace(make_chunk("a.pdf", 0), table_id="a.pdf#table-1", table_part=2)
+
+        self.assertEqual(payload_to_chunk(chunk_payload(chunk)), chunk)
+
+    def test_old_payload_without_table_identity_still_reads(self):
+        chunk = make_chunk("a.pdf", 0)
+        metadata = {key: value for key, value in chunk_payload(chunk)["metadata"].items()
+                    if key not in ("table_id", "table_part")}
+
+        self.assertEqual(metadata_to_chunk("nội dung", metadata), chunk)
 
     def test_layout_is_the_one_langchain_reads(self):
         payload = chunk_payload(make_chunk("a.pdf", 0, text="Bảng giá"))
@@ -144,6 +166,16 @@ class TestSources(StoreTestCase):
     def test_empty_store_has_no_sources(self):
         self.assertEqual(list_sources(self.table), [])
         self.assertEqual(count_rows(self.table), 0)
+
+    def test_source_chunks_are_whole_and_in_reading_order(self):
+        chunks = [make_chunk("a.pdf", number) for number in (0, 2, 10)]
+        store(self.table, chunks + [make_chunk("b.pdf", 0)])
+
+        self.assertEqual(list_source_chunks(self.table, "a.pdf"), chunks)
+
+    def test_missing_source_has_no_chunks(self):
+        store(self.table, [make_chunk("a.pdf", 0)])
+        self.assertEqual(list_source_chunks(self.table, "b.pdf"), [])
 
     def test_has_source(self):
         store(self.table, [make_chunk("a.pdf", 0)])
