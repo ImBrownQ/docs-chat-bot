@@ -15,7 +15,8 @@ from ui.services.api_client import ServiceError, UploadBusyError
 TITLE = "Thêm tài liệu"
 UPLOADER_LABEL = "Chọn file PDF, DOCX, PPTX hoặc XLSX"
 KIND_LABEL = "Loại tài liệu"
-KIND_OPTIONS = (AUTO_KIND, *KINDS)
+KEEP_KIND = "Giữ loại hiện tại"
+KIND_OPTIONS = (KEEP_KIND, AUTO_KIND, *KINDS)
 KIND_KEY = "upload-kind"
 INDEX_BUTTON = "Thêm vào thư viện"
 INDEX_BUTTON_KEY = "index-uploads"
@@ -29,6 +30,8 @@ logger = logging.getLogger(__name__)
 
 
 def kind_choice(option):
+    if option == KEEP_KIND:
+        return None, False
     if option == AUTO_KIND:
         return None, True
     return option, False

@@ -102,6 +102,15 @@ class TestIndexUploads(unittest.TestCase):
         status = load_statuses(self.files_table)[0]
         self.assertEqual((status.kind, status.kind_chosen), (CONTRACT, False))
 
+    def test_upload_without_kind_keeps_a_chosen_kind(self):
+        converter = CountingConverter(titled_document("Hợp đồng thuê nhà"))
+        self.upload("a.docx", converter, kind="Bảng giá")
+
+        self.upload("a.docx", converter)
+
+        status = load_statuses(self.files_table)[0]
+        self.assertEqual((status.kind, status.kind_chosen), ("Bảng giá", True))
+
     def test_parse_error_then_auto_kind_uses_a_new_guess(self):
         failing = CountingConverter(titled_document("Hợp đồng thuê nhà"), failures={"a.docx": ParseError("hỏng")})
         self.upload("a.docx", failing, kind="Bảng giá")

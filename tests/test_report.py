@@ -402,6 +402,15 @@ class FactParsingTest(unittest.TestCase):
         self.assertEqual(parse_amount("$1.500/tháng"), 1500)
         self.assertEqual(parse_amount("USD 1.500"), 1500)
         self.assertEqual(parse_amount("18.000.000 đồng/tháng (chưa gồm VAT)"), 18_000_000)
+        self.assertEqual(parse_amount("36.000.000 đồng (2 tháng tiền thuê)"), 36_000_000)
+        self.assertEqual(parse_amount("36.000.000 đồng, bằng 02 tháng tiền thuê"), 36_000_000)
+        self.assertEqual(parse_amount("36.000.000 đồng tương đương 2 tháng tiền thuê"), 36_000_000)
+        self.assertEqual(parse_amount("55.000.000 đồng (năm mươi lăm triệu đồng)"), 55_000_000)
+        self.assertEqual(parse_amount("100.000.000 đồng (một trăm triệu đồng)"), 100_000_000)
+        self.assertEqual(parse_amount("100.000.000 đồng (theo hợp đồng)"), 100_000_000)
+        self.assertEqual(parse_amount("100.000.000 đồng một trăm triệu đồng"), 100_000_000)
+        self.assertIsNone(parse_amount("18.000.000 đồng (chưa VAT)/quý"))
+        self.assertIsNone(parse_amount("18.000.000 đồng, mỗi quý"))
         self.assertIsNone(parse_amount("1.500 AUD"))
         self.assertIsNone(parse_amount("1.500 aud"))
         self.assertIsNone(parse_amount("60.000.000 đồng/đêm"))
@@ -417,6 +426,11 @@ class FactParsingTest(unittest.TestCase):
         self.assertEqual(str(parse_date("12 tháng kể từ 01/06/2025 đến 31/05/2026")), "2026-05-31")
         self.assertIsNone(parse_date("12 tháng kể từ 01/06/2025"))
         self.assertIsNone(parse_date("24 tháng kể từ ngày 01/01/2025"))
+        self.assertIsNone(parse_date("24 tháng kể từ ngày ký 01/01/2025"))
+        self.assertIsNone(parse_date("Bắt đầu 01/01/2025, thời hạn 24 tháng"))
+        self.assertIsNone(parse_date("01/01/2025 (thời hạn 24 tháng)"))
+        self.assertIsNone(parse_date("Bắt đầu 01/01/2025, thời hạn một năm"))
+        self.assertIsNone(parse_date("01/01/2025 (mười hai tháng)"))
         self.assertIsNone(parse_date("18.000.000 đồng"))
 
 
@@ -464,6 +478,19 @@ class FactComparisonTest(unittest.TestCase):
 
         self.assertEqual(fact_highlights(rows, (self.EXPIRY,)), ())
 
+    def test_other_start_date_wordings_are_not_compared_as_expiry(self):
+        pairs = (
+            ("24 tháng kể từ ngày ký 01/01/2025", "30/06/2026"),
+            ("Bắt đầu 01/01/2025, thời hạn 24 tháng", "30/06/2026"),
+            ("01/01/2025 (thời hạn 24 tháng)", "30/06/2026"),
+            ("Bắt đầu 01/01/2025, thời hạn một năm", "30/06/2026"),
+            ("01/01/2025 (mười hai tháng)", "30/06/2026"),
+        )
+        for first, second in pairs:
+            with self.subTest(first=first):
+                rows = self.expiry_rows(first, second)
+                self.assertEqual(fact_highlights(rows, (self.EXPIRY,)), ())
+
     def test_unrecognized_amount_units_are_not_compared(self):
         pairs = (
             ("60.000.000 đồng/3 tháng", "18.000.000 đồng"),
@@ -499,6 +526,51 @@ class FactComparisonTest(unittest.TestCase):
         self.assertEqual(highlights, (
             ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: 20.000.000 đồng [2]", (2,)),
         ))
+
+    def test_singular_periods_are_normalized(self):
+        for period in ("01 tháng", "1 tháng"):
+            with self.subTest(period=period):
+                second = f"20.000.000 đồng/{period}"
+                highlights = self.rent_rows("18.000.000 đồng/tháng", second)
+
+                self.assertEqual(highlights, (
+                    ReportHighlight(f"{TITLE_B} có Tiền thuê/tháng cao nhất: {second} [2]", (2,)),
+                ))
+
+    def note_rows(self, field, first, second):
+        rows = (
+            ReportRow(1, SOURCE_A, TITLE_A, (ReportCell(first, (), True),)),
+            ReportRow(2, SOURCE_B, TITLE_B, (ReportCell(second, (), True),)),
+        )
+        return fact_highlights(rows, (field,))
+
+    def test_amount_notes_do_not_hide_valid_comparisons(self):
+        deposit = ReportField("deposit", "Đặt cọc", ())
+        cases = (
+            ("36.000.000 đồng (2 tháng tiền thuê)", "54.000.000 đồng",
+             ReportHighlight(f"{TITLE_B} có Đặt cọc cao nhất: 54.000.000 đồng [2]", (2,))),
+            ("36.000.000 đồng, bằng 02 tháng tiền thuê", "54.000.000 đồng",
+             ReportHighlight(f"{TITLE_B} có Đặt cọc cao nhất: 54.000.000 đồng [2]", (2,))),
+            ("36.000.000 đồng tương đương 2 tháng tiền thuê", "54.000.000 đồng",
+             ReportHighlight(f"{TITLE_B} có Đặt cọc cao nhất: 54.000.000 đồng [2]", (2,))),
+            ("55.000.000 đồng (năm mươi lăm triệu đồng)", "36.000.000 đồng",
+             ReportHighlight(f"{TITLE_A} có Đặt cọc cao nhất: 55.000.000 đồng (năm mươi lăm triệu đồng) [1]",
+                             (1,))),
+            ("100.000.000 đồng (một trăm triệu đồng)", "80.000.000 đồng",
+             ReportHighlight(f"{TITLE_A} có Đặt cọc cao nhất: 100.000.000 đồng (một trăm triệu đồng) [1]", (1,))),
+        )
+        for first, second, expected in cases:
+            with self.subTest(first=first):
+                self.assertEqual(self.note_rows(deposit, first, second), (expected,))
+
+    def test_period_after_a_note_is_still_not_compared(self):
+        pairs = (
+            ("18.000.000 đồng (chưa VAT)/quý", "20.000.000 đồng/tháng"),
+            ("18.000.000 đồng, mỗi quý", "20.000.000 đồng/tháng"),
+        )
+        for first, second in pairs:
+            with self.subTest(first=first):
+                self.assertEqual(self.rent_rows(first, second), ())
 
 
 if __name__ == "__main__":

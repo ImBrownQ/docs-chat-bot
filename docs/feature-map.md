@@ -184,7 +184,7 @@ Nút "Thêm tài liệu" ở trang Tài liệu mở dialog: chọn file, chọn 
 | File | Việc |
 |---|---|
 | `ingestion/upload.py` | `safe_file_name`, `save_upload`, `index_uploads` (nhận `kind`, `auto_kind`), `UploadResult`, `UploadError` |
-| `ui/components/upload.py` | `open_upload_dialog`, `add_files`, `index_with_progress`, `render_result`; ô chọn Loại tài liệu (`AUTO_KIND` = tự nhận diện, `kind_choice` trả `auto_kind=True` để đoán lại cả khi file đã từng chọn loại) |
+| `ui/components/upload.py` | `open_upload_dialog`, `add_files`, `index_with_progress`, `render_result`; ô chọn Loại tài liệu mặc định `KEEP_KIND` ("Giữ loại hiện tại", giữ kind đã chọn); `AUTO_KIND` ("Tự nhận diện") chỉ khi người dùng chủ động chọn mới truyền `auto_kind=True` để bỏ lựa chọn cũ và đoán lại |
 
 Test: `tests/test_upload.py` (tên an toàn, ghi đè, nạp/bỏ qua/lỗi đọc, lưu `kind`), `tests/test_documents_view.py` (AppTest: dialog, nút khoá khi chưa chọn file, nạp thành công, lỗi đọc, Ollama tắt, lỗi embed, đang có lượt khác).
 
@@ -213,7 +213,7 @@ Chọn từ hai tài liệu ở thư viện, bấm "Lập báo cáo so sánh" �
 | `generation/report/models.py` | `FIELDS`, `Report*`, `row_pages`, `row_source_text`, hằng chữ dùng chung cho trang và Word (`DRAFT_NOTE`, `HIGHLIGHTS_HEADING`, `TABLE_HEADING`, `NO_HIGHLIGHTS`) |
 | `generation/report/table.py` | `table_headers`, `table_rows`, `row_name`: hàng bảng báo cáo dùng chung cho trang (markdown) và Word |
 | `generation/report/extract.py` | `context_chunks` (ngân sách theo từng trường), `extract_messages` (câu hỏi riêng mỗi trường), `field_line`/`parse_cell` (nhận `[1, 2]`, nhãn markdown/đánh số, chỉ coi cả giá trị phủ định là "không thấy"), `extract_cells` |
-| `generation/report/facts.py` | `fact_highlights`: điểm cần chú ý tính thẳng từ bảng đã trích (trường còn thiếu, giá trị cao nhất/sớm nhất), không gọi model; chỉ so tiền khi cùng loại tiền và cùng kỳ hạn (nhận cả loại tiền đứng trước số, `triệu` không ghi loại tiền coi là VND, thiếu kỳ hạn thì dùng kỳ hạn của tên trường, kỳ hạn/loại tiền lạ thì bỏ so), ngày nhiều mốc thì lấy ngày kết thúc (muộn nhất), ngày duy nhất sau `từ`/`kể từ` thì bỏ so |
+| `generation/report/facts.py` | `fact_highlights`: điểm cần chú ý tính thẳng từ bảng đã trích (trường còn thiếu, giá trị cao nhất/sớm nhất), không gọi model; chỉ so tiền khi cùng loại tiền và cùng kỳ hạn (nhận cả loại tiền đứng trước số, `triệu` không ghi loại tiền coi là VND, thiếu kỳ hạn thì dùng kỳ hạn của tên trường, kỳ hạn/loại tiền lạ thì bỏ so; nhận diện kỳ hạn rõ ràng kể cả sau ghi chú như `/quý`, `mỗi quý`, `hàng tháng` nhưng bỏ qua cụm thời lượng dạng `2 tháng tiền thuê`; `1 tháng`/`01 tháng` chuẩn hoá thành `tháng`); ngày nhiều mốc thì lấy ngày kết thúc (muộn nhất), ngày duy nhất sau `từ`/`kể từ` hoặc có thời hạn bằng số/chữ ngoài phạm vi ngày (`24 tháng`, `một năm`, `mười hai tháng`) thì bỏ so |
 | `generation/report/highlights.py` | `parse_highlights`, `shorten_highlights` (giữ đủ số dòng hiện có và giữ nguyên highlight không có nguồn), `add_penalty_points` (ngân sách ký tự riêng từng tài liệu) |
 | `generation/report/build.py` | `build_report` |
 | `generation/report/word.py` | `build_report_docx` |

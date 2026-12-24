@@ -16,7 +16,7 @@ from tests.store_fakes import memory_files_table, memory_table
 from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
-from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON, kind_choice
+from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON, KEEP_KIND, KIND_KEY, kind_choice
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
 from ui.views.library import ADD_BUTTON_KEY
@@ -97,8 +97,14 @@ class UploadPageTest(unittest.TestCase):
         self.assertFalse(self.lock.locked())
 
     def test_auto_option_requests_automatic_kind(self):
+        self.assertEqual(kind_choice(KEEP_KIND), (None, False))
         self.assertEqual(kind_choice(AUTO_KIND), (None, True))
         self.assertEqual(kind_choice(PRICE_LIST), (PRICE_LIST, False))
+
+    def test_upload_dialog_defaults_to_keeping_the_current_kind(self):
+        app = self.open_upload(self.open_page())
+
+        self.assertEqual(app.selectbox(key=KIND_KEY).value, KEEP_KIND)
 
     def test_widget_accepts_only_supported_types(self):
         app = self.open_upload(self.open_page())

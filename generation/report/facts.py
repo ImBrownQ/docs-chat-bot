@@ -8,10 +8,28 @@ from generation.report.models import MAX_HIGHLIGHTS, NOT_IN_DOCUMENT, ReportHigh
 
 PERIOD_WORDS = ("tháng", "quý", "năm", "ngày", "tuần", "kỳ")
 PERIOD_OPTIONS = "|".join(PERIOD_WORDS)
+PERIOD_EXTRA_WORDS = ("giờ", "đêm", "lần", "phút")
+PERIOD_MARKER_OPTIONS = PERIOD_OPTIONS + "|" + "|".join(PERIOD_EXTRA_WORDS)
 PERIOD_PREFIX_WORDS = "mỗi|một|hàng|hằng|theo"
-PERIOD_WORD_PATTERN = re.compile(PERIOD_OPTIONS, re.IGNORECASE)
+NUMBER_WORDS = "một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín|mười|mươi|trăm|nghìn|triệu|linh|lẻ|mốt|rưỡi"
+PERIOD_START_PATTERN = re.compile(
+    r"^(?:/|(?:" + PERIOD_OPTIONS + r")(?![^\W\d_]))", re.IGNORECASE
+)
+PERIOD_SLASH_PATTERN = re.compile(
+    r"/\s*(?:\d+\s*)?(?:" + PERIOD_MARKER_OPTIONS + r")(?![^\W\d_])", re.IGNORECASE
+)
 PERIOD_PREFIX_PATTERN = re.compile(
-    r"^\s*(?:/|(?:" + PERIOD_PREFIX_WORDS + r")(?![^\W\d_]))", re.IGNORECASE
+    r"(?<!\w)(?:" + PERIOD_PREFIX_WORDS + r")\s+(?:\d+\s*)?(?:" + PERIOD_MARKER_OPTIONS + r")(?![^\W\d_])",
+    re.IGNORECASE,
+)
+PERIOD_FOR_PATTERN = re.compile(
+    r"(?<!\w)cho\s+\d+\s*(?:" + PERIOD_OPTIONS + r")(?!\w)", re.IGNORECASE
+)
+DURATION_PATTERN = re.compile(
+    r"(?<!\w)(?:\d+|" + NUMBER_WORDS + r")"
+    r"(?:\s+(?:\d+|" + NUMBER_WORDS + r"))*\s*"
+    r"(?:" + PERIOD_OPTIONS + r")(?!\w)",
+    re.IGNORECASE,
 )
 FROM_DATE_PREFIX = re.compile(r"(?:^|[^\w])từ(?:\s+ngày)?\s*$", re.IGNORECASE)
 AMOUNT_PATTERN = re.compile(
@@ -93,25 +111,26 @@ def normalized_period(text):
     numbers = re.findall(r"\d+", folded)
     for word in PERIOD_WORDS:
         if word in folded:
-            if numbers:
-                return f"{numbers[0]} {word}"
-            return word
+            if not numbers:
+                return word
+            count = int(numbers[0])
+            if count == 1:
+                return word
+            return f"{count} {word}"
     return ""
 
 
-def unparsed_period(text, matches):
-    period_spans = [match.span("period") for match in matches if match.group("period")]
-    for word_match in PERIOD_WORD_PATTERN.finditer(text):
-        inside = any(
-            start <= word_match.start() and word_match.end() <= end for start, end in period_spans
-        )
-        if not inside:
-            return True
-    for match in matches:
-        tail = text[match.end():]
-        if PERIOD_PREFIX_PATTERN.match(tail):
-            return True
-    return False
+def unparsed_period(text, match):
+    tail = text[match.end():].lstrip()
+    if not tail:
+        return False
+    if PERIOD_START_PATTERN.match(tail):
+        return True
+    if PERIOD_SLASH_PATTERN.search(tail):
+        return True
+    if PERIOD_PREFIX_PATTERN.search(tail):
+        return True
+    return bool(PERIOD_FOR_PATTERN.search(tail))
 
 
 def parse_amount_detail(text):
@@ -138,7 +157,7 @@ def parse_amount_detail(text):
         accepted_matches.append(match)
     if len(amounts) != 1:
         return None
-    if unparsed_period(text, accepted_matches):
+    if unparsed_period(text, accepted_matches[0]):
         return None
     return amounts[0]
 
@@ -150,9 +169,18 @@ def parse_amount(text):
     return amount.value
 
 
+def without_date_spans(text, matches):
+    chars = list(text)
+    for match in matches:
+        start, end = match.span()
+        chars[start:end] = " " * (end - start)
+    return "".join(chars)
+
+
 def parse_date(text):
+    matches = list(DATE_PATTERN.finditer(text))
     dates = []
-    for match in DATE_PATTERN.finditer(text):
+    for match in matches:
         day, month, year = (int(part) for part in match.groups())
         try:
             parsed = date(year, month, day)
@@ -161,8 +189,11 @@ def parse_date(text):
         dates.append((match, parsed))
     if not dates:
         return None
-    if len(dates) == 1 and FROM_DATE_PREFIX.search(text[:dates[0][0].start()]):
-        return None
+    if len(dates) == 1:
+        if FROM_DATE_PREFIX.search(text[:dates[0][0].start()]):
+            return None
+        if DURATION_PATTERN.search(without_date_spans(text, matches)):
+            return None
     return max(parsed for _match, parsed in dates)
 
 
