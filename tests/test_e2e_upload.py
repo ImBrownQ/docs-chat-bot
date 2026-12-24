@@ -12,8 +12,8 @@ from pathlib import Path
 from ingestion.qdrant import build_client
 from tests.test_e2e import ANSWER_MS, PAGE_LOAD_MS, RUN_E2E, start_app, sync_playwright
 from tests.tiny_docx import write_tiny_docx
+from ui.components.start_screen import HERO_BUTTON, HERO_PLACEHOLDER
 from ui.components.upload import INDEX_BUTTON
-from ui.views.chat import PLACEHOLDER
 from ui.views.library import ADD_BUTTON
 
 if sync_playwright:
@@ -58,10 +58,10 @@ class UploadEndToEndTest(unittest.TestCase):
         expect(self.page.get_by_test_id("stAlertContentSuccess")).to_contain_text(FILE_NAME, timeout=INDEX_MS)
 
         self.page.goto(self.url)
-        box = self.page.get_by_placeholder(PLACEHOLDER)
-        expect(box).to_be_enabled(timeout=PAGE_LOAD_MS)
-        box.fill(QUESTION)
-        box.press("Enter")
+        hero = self.page.get_by_placeholder(HERO_PLACEHOLDER)
+        expect(hero).to_be_visible(timeout=PAGE_LOAD_MS)
+        hero.fill(QUESTION)
+        self.page.get_by_role("button", name=HERO_BUTTON).click()
 
         reply = self.page.get_by_test_id("stChatMessage").nth(1)
         sources = reply.locator("[class*=st-key-source-]")

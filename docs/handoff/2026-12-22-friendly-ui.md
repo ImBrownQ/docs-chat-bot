@@ -97,6 +97,18 @@ Hợp đồng cần nhớ: `FileStatus.kind` mặc định rỗng với bản gh
 - E2E chưa có luồng báo cáo/tải Word; test thư viện mới chỉ kiểm tra hiển thị và chọn.
 - Câu mẫu "Nội dung chính của …" vẫn chỉ đọc 5 đoạn như trước, chưa nối với `summarize_document`.
 
+## Sửa theo review PR #1 (24/12/2026)
+
+Review PR #1 nêu 1 Blocker, 8 High, 9 Medium, 2 Low và 8 điểm lệch design; đã xử lý hết trong working tree (chưa commit):
+
+- Blocker: `ui/app.py` dùng `open_report` thay `on_report`; thêm `tests/test_app.py` smoke cả ba view (`library_view`, `chat_view`, `report_view`) và kiểm sidebar dùng chung.
+- High: `extract.py` dùng `cited_numbers`/`CITATION_PATTERN` (`[1, 2]`), ngân sách ngữ cảnh riêng từng trường, nhận nhãn markdown/đánh số, chỉ coi cả giá trị phủ định là "không thấy", hỏi rõ "Bên nào trả phí quản lý" (chỉ tên bên); `facts.py` tính điểm cần chú ý trực tiếp từ bảng đã trích (không cho model so sánh ngày/tiền, không gửi "không có"); `report_versions` trong `state/report.py` + `ui/views/report.py` làm mới bản nháp khi `content_hash`/`indexed_at`/`pipeline_key` đổi; `answer.py` chỉ vẽ bảng logic của chunk bảng được trích khi không hỏi "biểu đồ"; `chunking.py` không coi tiêu đề cột chỉ là năm (`2025`, `2026`) là dữ liệu.
+- Medium: `shorten_highlights` giữ đủ số dòng hiện có; `add_penalty_points` có ngân sách riêng từng tài liệu và UI báo `NO_PENALTY_FOUND` khi không có điểm mới; biểu đồ ghim lọc theo tài liệu trong báo cáo, bỏ trùng với biểu đồ tự động, có nút "Bỏ khỏi báo cáo"; chiều cao cột theo số dòng; `st.pills` cắt tối đa 3 cột; Sao chép chuyển cạnh Hữu ích/Chưa đúng, copy câu trả lời, có fallback `execCommand('copy')`; tải file gốc chỉ đọc khi bấm và cache trong `ui.state.downloads`; dialog Thêm tài liệu đặt `on_dismiss="rerun"`; `ingestion/indexing.py` giữ `kind` đã lưu khi nạp lại không truyền `kind`.
+- Low: `summary.py` reduce nhiều tầng, mỗi prompt giới hạn `reduce_chars`; `EMPTY_STORE_TIP` trỏ trang Tài liệu → Thêm tài liệu.
+- Design: font Be Vietnam Pro local (`ui/static/fonts/be-vietnam-pro`, khai báo `[[theme.fontFaces]]` + `server.enableStaticServing`), `layout="wide"` + `stMainBlockContainer` max-width 1000px, sidebar dùng chung ở cả 3 trang (`render_app_sidebar`), màn bắt đầu chỉ còn một ô hỏi (chat_input chỉ dựng sau câu đầu/khi kho rỗng), bong bóng user `max-width: 85%`, đoạn trích bảng bỏ `|---|`, gộp khai báo `st-key-home-card-` trùng trong `ui/style.css`.
+
+Kết quả kiểm tra sau sửa: `python -m unittest discover -s tests` 645 test xanh, 14 skip; `ruff check .` và `ty check ingestion retrieval generation ui` sạch; `python -m ingestion.index --force` 50 file/287 chunk/0 lỗi; kiểm tra Chromium với kho thật: font Be Vietnam Pro load (`document.fonts.check` true), nội dung rộng 980px, màn bắt đầu chỉ 1 ô hỏi, bong bóng user ~0.68 chiều rộng, không còn `|---|` trong đoạn trích bảng, sidebar đủ tên app/ghi chú/hướng dẫn ở cả 3 trang, trang Tài liệu không crash, "Tải file Word" nằm trong màn hình, báo cáo 2 hợp đồng có "Bên thuê"/"Không thấy trong tài liệu", 2 biểu đồ, banner + điểm cần chú ý; kiểm tra model thật trên 3 hợp đồng: ô Phí quản lý ra "Bên thuê trả phí quản lý tòa nhà" (A/C) và "Không thấy trong tài liệu" (B), highlights tính đúng "B không ghi Phí quản lý", "C có Tiền thuê/Đặt cọc cao nhất", "B hết hạn sớm nhất". E2E đã sửa selector cho màn bắt đầu mới nhưng chưa chạy lại.
+
 ## Việc tiếp theo
 
 1. Chạy `streamlit run ui/app.py` trên trình duyệt thật với 3 hợp đồng mẫu (đã nạp): thử lọc/chọn ở Tài liệu → Tóm tắt một tài liệu → chọn 3 tài liệu → Báo cáo → tải Word; kiểm tra nút Sao chép và biểu đồ (bảng thanh toán mỗi hợp đồng + ghim một biểu đồ từ chat).

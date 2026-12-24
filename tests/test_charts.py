@@ -6,6 +6,8 @@ from streamlit.testing.v1 import AppTest
 from tests.store_fakes import make_chunk
 from ui.components.charts.drawing import (
     BAR,
+    BAR_SIZE,
+    CHART_HEIGHT,
     LINE,
     PIE,
     build_chart,
@@ -169,3 +171,34 @@ class ChartCardTest(unittest.TestCase):
         [entry] = app.session_state[CHARTS_KEY]
         self.assertEqual((entry["kind"], entry["columns"]), (BAR, ("Mục tiêu",)))
         self.assertIn("Đã đưa vào báo cáo.", [caption.value for caption in app.caption])
+
+
+class ChartScaleTest(unittest.TestCase):
+    def test_bar_height_grows_with_the_number_of_rows(self):
+        labels = tuple(f"Mục {index}" for index in range(30))
+        values = tuple(index + 1 for index in range(30))
+        data = TableData(labels, (Column("Số liệu", "", values),), False)
+
+        tall = build_chart(data, list(data.columns), BAR, {"Số liệu": "#257de0"})
+        months = TableData(("Tháng 1", "Tháng 2"), (Column("Thu", "", (10, 20)),), False)
+        short = build_chart(months, list(months.columns), BAR, {"Thu": "#257de0"})
+
+        height = tall.to_dict()["height"]
+        self.assertGreaterEqual(height, 30 * BAR_SIZE)
+        self.assertEqual(short.to_dict()["height"], CHART_HEIGHT)
+
+    def test_pills_selecting_more_than_three_columns_uses_only_three(self):
+        wide = ("| Mục | A | B | C | D | E |\n|---|---|---|---|---|---|\n"
+                "| X | 1 | 2 | 3 | 4 | 5 |\n| Y | 2 | 3 | 4 | 5 | 6 |")
+        tables = [(1, dataclasses.replace(make_chunk(0, wide), element_kinds=("table",)), "Bảng")]
+        app = AppTest.from_function(page, args=(tables, "")).run()
+
+        app.pills[0].set_value(["A", "B", "C", "D", "E"]).run()
+
+        self.assertEqual(app.exception, [])
+        [chart] = charts(app)
+        import json
+        spec = json.loads(chart.proto.spec)
+        series = spec["encoding"]["color"]["scale"]["domain"]
+        self.assertEqual(series, ["A", "B", "C"])
+        self.assertIn("Chỉ vẽ tối đa 3 cột số liệu.", [caption.value for caption in app.caption])

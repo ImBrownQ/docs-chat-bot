@@ -5,8 +5,10 @@ from generation.model_call import complete
 from generation.prompt import NOT_FOUND
 
 SUMMARY_BATCH_CHARS = 6000
+SUMMARY_REDUCE_CHARS = 6000
 CHUNK_SEPARATOR = "\n\n"
 NOTE_SEPARATOR = "\n\n"
+REDUCE_PREFIX = "Các ý đã trích:\n\n"
 MAP_SYSTEM_PROMPT = (
     "Bạn là trợ lý tóm tắt tài liệu nội bộ. Chỉ dùng các đoạn tài liệu được đưa, không dùng kiến thức bên ngoài. "
     "Nêu các ý chính, mốc ngày và số tiền có trong đoạn. Mỗi ý phải ghi nguồn bằng số của đoạn, dạng [1] hoặc [2]. "
@@ -59,11 +61,91 @@ def map_messages(numbered_chunks):
 def reduce_messages(notes):
     return [
         {"role": "system", "content": REDUCE_SYSTEM_PROMPT},
-        {"role": "user", "content": "Các ý đã trích:\n\n" + NOTE_SEPARATOR.join(notes) + "\n\n" + REDUCE_REASON},
+        {"role": "user", "content": REDUCE_PREFIX + NOTE_SEPARATOR.join(notes) + "\n\n" + REDUCE_REASON},
     ]
 
 
-def summarize_document(chunks, chat, max_chars=SUMMARY_BATCH_CHARS):
+def split_note(note, max_chars):
+    """Splits one long note on line boundaries (and hard-splits an over-long line) so a batch stays bounded."""
+    if len(note) <= max_chars:
+        return [note]
+    pieces = []
+    current = []
+    size = 0
+    for line in note.splitlines():
+        if len(line) > max_chars:
+            if current:
+                pieces.append("\n".join(current))
+                current = []
+                size = 0
+            start = 0
+            while start < len(line):
+                pieces.append(line[start:start + max_chars])
+                start += max_chars
+            continue
+        extra = len(line) + (1 if current else 0)
+        if current and size + extra > max_chars:
+            pieces.append("\n".join(current))
+            current = []
+            extra = len(line)
+        current.append(line)
+        size += extra
+    if current:
+        pieces.append("\n".join(current))
+    return pieces
+
+
+def note_batches(notes, max_chars):
+    """Groups note pieces into batches under max_chars, so no reduce prompt carries all notes at once."""
+    pieces = []
+    for note in notes:
+        pieces.extend(split_note(note, max_chars))
+    batches = []
+    current = []
+    size = 0
+    for piece in pieces:
+        extra = len(piece) + (len(NOTE_SEPARATOR) if current else 0)
+        if current and size + extra > max_chars:
+            batches.append(current)
+            current = []
+            extra = len(piece)
+        current.append(piece)
+        size += extra
+    if current:
+        batches.append(current)
+    return batches
+
+
+def pair_notes(notes, chat):
+    """When a round did not make the notes shorter, merge neighbours so the loop always progresses."""
+    merged = []
+    index = 0
+    while index < len(notes):
+        pair = notes[index:index + 2]
+        if len(pair) == 1:
+            merged.append(pair[0])
+        else:
+            merged.append(complete(chat, reduce_messages(pair)))
+        index += 2
+    return merged
+
+
+def reduce_notes(notes, chat, max_chars=SUMMARY_REDUCE_CHARS):
+    current = [note for note in notes if note]
+    while len(current) > 1:
+        next_notes = []
+        for batch in note_batches(current, max_chars):
+            next_notes.append(complete(chat, reduce_messages(batch)))
+        next_notes = [note for note in next_notes if note]
+        if not next_notes:
+            return ""
+        if len(next_notes) >= len(current):
+            next_notes = pair_notes(next_notes, chat)
+        current = next_notes
+    return current[0]
+
+
+def summarize_document(chunks, chat, max_chars=SUMMARY_BATCH_CHARS, reduce_chars=SUMMARY_REDUCE_CHARS):
     chunks = tuple(chunks)
     notes = []
     for batch in numbered_batches(chunks, max_chars):
@@ -74,7 +156,7 @@ def summarize_document(chunks, chat, max_chars=SUMMARY_BATCH_CHARS):
     elif len(notes) == 1:
         text = notes[0]
     else:
-        text = complete(chat, reduce_messages(notes))
+        text = reduce_notes(notes, chat, reduce_chars)
     if says_not_found(text):
         return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks)
     citations = tuple(cited_chunks(text, chunks))

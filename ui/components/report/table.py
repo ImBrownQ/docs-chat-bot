@@ -1,5 +1,5 @@
-"""The comparison table of a report, shown as markdown and reused by the Word export."""
-from generation.citations import source_ref
+"""The comparison table of a report as markdown; rows are shared with the Word export."""
+from generation.report.table import table_headers, table_rows
 from ui.components.document_names import display_name, display_names
 
 
@@ -13,17 +13,9 @@ def escape_cell(value):
     return str(value).replace("|", "\\|").replace("\n", " ").strip()
 
 
-def source_cell(row):
-    pages = sorted({page for cell in row.cells for page in cell.pages})
-    return source_ref(row.number, pages)
-
-
 def table_markdown(report, names):
-    headers = ["Tài liệu", *[field.label for field in report.fields], "Nguồn"]
+    headers = table_headers(report)
     lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---" for _header in headers) + " |"]
-    for row in report.rows:
-        cells = [names.get(row.source, row.title or row.source)]
-        cells.extend(cell.value for cell in row.cells)
-        cells.append(source_cell(row))
-        lines.append("| " + " | ".join(escape_cell(cell) for cell in cells) + " |")
+    for values in table_rows(report, names):
+        lines.append("| " + " | ".join(escape_cell(value) for value in values) + " |")
     return "\n".join(lines)

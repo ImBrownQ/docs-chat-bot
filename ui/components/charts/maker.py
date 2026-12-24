@@ -13,6 +13,7 @@ TABLE_LABEL = "Bảng số liệu"
 KIND_LABEL = "Kiểu biểu đồ"
 KIND_WORDS = {LINE: "biểu đồ đường", PIE: "biểu đồ tròn"}
 MAX_COLUMNS = 3
+MAX_COLUMNS_NOTE = "Chỉ vẽ tối đa 3 cột số liệu."
 SOURCE_NOTE = "Số liệu lấy nguyên từ bảng trong: {name}."
 TOTAL_NOTE = " Không vẽ dòng tổng."
 DOWNLOAD_BUTTON = "Tải hình"
@@ -88,10 +89,15 @@ def first_kind(question, kinds):
     return BAR
 
 
+def choice_source(choice_key):
+    return choice_key.split("|", 1)[0]
+
+
 def report_entry(key, choice_key, data, columns, kind, index, label):
     names = tuple(column.name for column in columns)
     chart_id = f"{choice_key}|{'/'.join(names)}|{kind}|{index}"
-    return {"id": chart_id, "data": data, "columns": names, "kind": kind, "key": key, "label": label}
+    return {"id": chart_id, "data": data, "columns": names, "kind": kind, "key": key, "label": label,
+            "source": choice_source(choice_key)}
 
 
 def chosen_columns(data, names, question, key, choice_key):
@@ -100,6 +106,9 @@ def chosen_columns(data, names, question, key, choice_key):
                       key=f"chart-columns-{key}-{choice_key}")
     if not chosen:
         return []
+    if len(chosen) > MAX_COLUMNS:
+        st.caption(MAX_COLUMNS_NOTE)
+        chosen = chosen[:MAX_COLUMNS]
     return [column for column in data.columns if column.name in chosen]
 
 

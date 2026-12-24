@@ -1,7 +1,8 @@
-"""The chat screen's sidebar: a new chat, a note, a short guide, the documents and the files to check."""
+"""The sidebar parts shared by every page, and the chat screen's own new-chat and document list."""
 import streamlit as st
 
 from ui.components.file_warnings import render_file_warnings
+from ui.config import APP_NAME
 from ui.state.session import clear_history
 
 NEW_CHAT_BUTTON = "Cuộc trò chuyện mới"
@@ -22,13 +23,20 @@ def show_guide():
     st.markdown(GUIDE_TEXT)
 
 
-def render_sidebar(names, statuses):
+def render_app_sidebar():
+    """App name, note and guide, shown on all three pages."""
     with st.sidebar:
-        st.button(NEW_CHAT_BUTTON, key=NEW_CHAT_KEY, icon=":material/add_comment:", on_click=clear_history,
-                  width="stretch")
+        st.markdown(f'<div class="app-brand">{APP_NAME}</div>', unsafe_allow_html=True)
         st.markdown(NOTE)
         if st.button(GUIDE_BUTTON, key=GUIDE_KEY, type="tertiary"):
             show_guide()
+
+
+def render_sidebar(names, statuses):
+    """The chat screen's own sidebar parts."""
+    with st.sidebar:
+        st.button(NEW_CHAT_BUTTON, key=NEW_CHAT_KEY, icon=":material/add_comment:", on_click=clear_history,
+                  width="stretch")
         with st.expander(f"Tài liệu ({len(names)})"):
             for name in sorted(names.values(), key=str.casefold):
                 st.caption(name)

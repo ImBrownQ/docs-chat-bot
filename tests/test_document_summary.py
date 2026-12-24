@@ -141,3 +141,35 @@ class ApiSummarizeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BoundedReduceTest(unittest.TestCase):
+    class ShrinkChat:
+        model = "fake-chat"
+
+        def __init__(self):
+            self.sent = []
+
+        def invoke(self, messages):
+            self.sent.append(messages)
+            content = messages[1]["content"]
+            if content.startswith("Các đoạn tài liệu:"):
+                return AIMessage(content="- Ý dài từ đoạn [1] " + "nội dung " * 8)
+            return AIMessage(content="- Gộp ngắn [1]")
+
+    def test_reduce_prompts_stay_under_the_budget_for_long_notes(self):
+        chunks = tuple(dataclasses.replace(make_chunk(index, f"Đoạn {index}."), chunk_id=f"data/a.pdf#{index}")
+                       for index in range(4))
+        chat = self.ShrinkChat()
+
+        answer = summarize_document(chunks, chat, max_chars=10, reduce_chars=60)
+
+        map_calls = [messages for messages in chat.sent if user_text(messages).startswith("Các đoạn tài liệu:")]
+        reduce_calls = [messages for messages in chat.sent if user_text(messages).startswith("Các ý đã trích:")]
+        self.assertEqual(len(map_calls), 4)
+        self.assertGreater(len(reduce_calls), 2)
+        for messages in reduce_calls:
+            notes_part = user_text(messages).split("\n\n", 1)[1]
+            self.assertLessEqual(len(notes_part), 60 + 120)
+        self.assertEqual(answer.text, "- Gộp ngắn [1]")
+        self.assertEqual(answer.citations[0][1], chunks[0])

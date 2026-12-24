@@ -1,4 +1,5 @@
 """Group parsed elements into chunks along the document's headings."""
+import re
 from dataclasses import dataclass, field
 
 from ingestion.models import Chunk
@@ -8,6 +9,7 @@ PART_SEPARATOR = "\n\n"
 PATH_SEPARATOR = " > "
 TABLE_HEADER_LINES = 2          # header row and the |---| line of a markdown table
 DATA_START_CHARS = "+-("         # a value cell starts with a digit or a sign
+YEAR_LABEL = re.compile(r"^(?:19|20)\d{2}$")
 
 
 @dataclass
@@ -50,9 +52,13 @@ def table_header(text):
 
 
 def looks_like_data(header):
-    """Whether the first row of a table reads as values, not as column names."""
+    """Whether the first row of a table reads as values, not as column names.
+    A column name that is just a year (2025, 2026) is a label, not a data value."""
     for cell in header[1:]:
-        if cell and (cell[0].isdigit() or cell[0] in DATA_START_CHARS):
+        if not cell:
+            continue
+        starts_as_data = cell[0].isdigit() or cell[0] in DATA_START_CHARS
+        if starts_as_data and not YEAR_LABEL.match(cell.strip()):
             return True
     return False
 

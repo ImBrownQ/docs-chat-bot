@@ -26,7 +26,14 @@ DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 def page(api):
     # AppTest runs this function's source as a script, so imports live inside it
     from ui.views.library import render_library
-    render_library(api)
+
+    def open_chat():
+        pass
+
+    def on_report():
+        pass
+
+    render_library(api, open_chat, on_report)
 
 
 def answer_tags(request):

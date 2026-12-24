@@ -2,6 +2,7 @@
 import streamlit as st
 
 from ui.components.charts.maker import render_chart_maker
+from ui.components.charts.table_data import TABLE_KIND
 from ui.components.document_names import display_name
 from ui.components.sources import render_sources
 from ui.components.suggested_question import main_points_question, render_question_button
@@ -24,7 +25,28 @@ def source_chunks(source, answer, load_chunks):
     return [chunk for chunk in answer.chunks if chunk.source == source]
 
 
-def chart_tables(numbered, answer, names, load_chunks):
+def cited_table_chunks(numbered, answer, names, load_chunks):
+    """Tables of the cited chunks only, keeping every part of a cited logical table with its citation number."""
+    tables = []
+    seen_tables = set()
+    for number, chunk in numbered:
+        if TABLE_KIND not in chunk.element_kinds:
+            continue
+        table_key = (chunk.source, chunk.table_id) if chunk.table_id else (chunk.source, chunk.chunk_id)
+        if table_key in seen_tables:
+            continue
+        seen_tables.add(table_key)
+        if chunk.table_id:
+            related = [item for item in source_chunks(chunk.source, answer, load_chunks)
+                       if item.table_id == chunk.table_id]
+        else:
+            related = [chunk]
+        for item in related or [chunk]:
+            tables.append((number, item, display_name(chunk.source, names)))
+    return tables
+
+
+def document_table_chunks(numbered, answer, names, load_chunks):
     """Every table chunk of the numbered sources, not only the retrieved parts, with citation numbers."""
     numbers = {chunk.chunk_id: number for number, chunk in numbered}
     source_numbers = {}
@@ -39,10 +61,13 @@ def chart_tables(numbered, answer, names, load_chunks):
 
 
 def render_charts(question, answer, record_id, names, load_chunks=None):
-    """The cited sources' tables; every table of those sources when the question asks for a chart."""
+    """The cited tables, or every table of the cited sources when the question asks for a chart."""
     wanted = asks_for_chart(question)
-    numbered = list(enumerate(answer.chunks, 1)) if wanted else list(answer.citations)
-    tables = chart_tables(numbered, answer, names, load_chunks)
+    if wanted:
+        numbered = list(enumerate(answer.chunks, 1))
+        tables = document_table_chunks(numbered, answer, names, load_chunks)
+    else:
+        tables = cited_table_chunks(list(answer.citations), answer, names, load_chunks)
     render_chart_maker(tables, record_id, question)
 
 

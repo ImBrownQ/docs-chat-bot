@@ -4,6 +4,11 @@ from dataclasses import dataclass
 from generation.citations import source_ref
 
 NOT_IN_DOCUMENT = "Không thấy trong tài liệu"
+MAX_HIGHLIGHTS = 4
+DRAFT_NOTE = "Bản nháp do máy lập. Hãy đối chiếu số tiền và ngày với trang gốc trước khi gửi đi."
+HIGHLIGHTS_HEADING = "Điểm cần chú ý"
+TABLE_HEADING = "Bảng so sánh"
+NO_HIGHLIGHTS = "Chưa đủ thông tin để nêu điểm cần chú ý."
 
 
 @dataclass(frozen=True)
@@ -11,13 +16,18 @@ class ReportField:
     key: str
     label: str
     hints: tuple        # words that tell a chunk may hold this field, used to pick context
+    ask: str = ""       # what the model should extract for this field; defaults to the label
 
 
 FIELDS = (
-    ReportField("rent", "Tiền thuê/tháng", ("tiền thuê", "giá thuê")),
-    ReportField("deposit", "Đặt cọc", ("đặt cọc", "tiền cọc")),
-    ReportField("expiry", "Hết hạn", ("hết hạn", "thời hạn", "ngày kết thúc")),
-    ReportField("management_fee", "Phí quản lý", ("phí quản lý",)),
+    ReportField("rent", "Tiền thuê/tháng", ("tiền thuê", "giá thuê"),
+                "Số tiền thuê mỗi tháng (ghi số tiền)"),
+    ReportField("deposit", "Đặt cọc", ("đặt cọc", "tiền cọc"),
+                "Số tiền đặt cọc"),
+    ReportField("expiry", "Hết hạn", ("hết hạn", "thời hạn", "ngày kết thúc"),
+                "Ngày hết hạn hợp đồng"),
+    ReportField("management_fee", "Phí quản lý", ("phí quản lý",),
+                "Bên nào trả phí quản lý (chỉ ghi tên bên, ví dụ: Bên thuê; không ghi số tiền hay mô tả thêm)"),
 )
 
 

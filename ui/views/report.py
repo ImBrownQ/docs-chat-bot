@@ -3,15 +3,15 @@ import logging
 
 import streamlit as st
 
+from generation.report.models import DRAFT_NOTE, HIGHLIGHTS_HEADING, NO_HIGHLIGHTS, TABLE_HEADING
 from ui.components.report.charts import chart_images, render_report_charts, report_charts
 from ui.components.report.table import report_names, table_markdown
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
-from ui.state.report import pinned_charts, report_draft, selected_sources, set_report_draft
+from ui.state.report import draft_versions, pinned_charts, report_draft, selected_sources, set_report_draft
 
 TITLE = "Báo cáo"
 TITLE_PATTERN = "So sánh {count} tài liệu"
-DRAFT_NOTE = "Bản nháp do máy lập. Hãy đối chiếu số tiền và ngày với trang gốc trước khi gửi đi."
 NEED_SELECTION = "Chọn ít nhất hai tài liệu ở trang Tài liệu để lập báo cáo so sánh."
 SELECT_BUTTON = "Chọn tài liệu"
 SELECT_KEY = "report-select"
@@ -19,9 +19,6 @@ DOWNLOAD_BUTTON = "Tải file Word"
 DOWNLOAD_KEY = "report-download"
 CHANGE_BUTTON = "Đổi tài liệu"
 CHANGE_KEY = "report-change"
-HIGHLIGHTS_HEADING = "Điểm cần chú ý"
-NO_HIGHLIGHTS = "Chưa đủ thông tin để nêu điểm cần chú ý."
-TABLE_HEADING = "Bảng so sánh"
 ADJUST_HEADING = "Chỉnh báo cáo"
 SHORTEN_BUTTON = "Ngắn hơn"
 SHORTEN_KEY = "report-shorten"
@@ -33,6 +30,7 @@ FILE_NAME = "bao-cao-so-sanh.docx"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 BUILD_SPINNER = "Đang đọc tài liệu và lập báo cáo…"
 ADJUST_SPINNER = "Đang chỉnh báo cáo…"
+NO_PENALTY_FOUND = "Không thấy điều khoản phạt trong các tài liệu đã chọn."
 
 logger = logging.getLogger(__name__)
 
@@ -50,12 +48,13 @@ def same_sources(draft, sources):
 
 
 def current_draft(api, sources):
+    versions = api.report_versions(sources)
     draft = report_draft()
-    if same_sources(draft, sources):
+    if same_sources(draft, sources) and draft_versions() == versions:
         return draft
     with st.spinner(BUILD_SPINNER):
         draft = api.build_report(sources)
-    set_report_draft(draft)
+    set_report_draft(draft, versions)
     return draft
 
 
@@ -71,7 +70,7 @@ def load_draft(api, sources):
     return None
 
 
-def apply_adjustment(api, draft, action):
+def apply_adjustment(api, draft, action, unchanged_notice=""):
     try:
         with st.spinner(ADJUST_SPINNER):
             updated = action(draft)
@@ -83,6 +82,9 @@ def apply_adjustment(api, draft, action):
         logger.exception("Adjusting the report failed")
         st.error(SERVICE_ERROR)
         return
+    if unchanged_notice and updated == draft:
+        st.info(unchanged_notice)
+        return
     set_report_draft(updated)
     st.rerun()
 
@@ -90,7 +92,7 @@ def apply_adjustment(api, draft, action):
 def render_empty(open_library):
     st.title(TITLE)
     st.info(NEED_SELECTION)
-    if st.button(SELECT_BUTTON, key=SELECT_KEY, type="primary") and open_library is not None:
+    if st.button(SELECT_BUTTON, key=SELECT_KEY, type="primary"):
         open_library()
 
 
@@ -104,7 +106,7 @@ def render_header(names, word_bytes, open_library):
         st.download_button(DOWNLOAD_BUTTON, data=word_bytes, file_name=FILE_NAME, mime=DOCX_MIME,
                            key=DOWNLOAD_KEY, icon=":material/download:", width="stretch")
     with change_column:
-        if st.button(CHANGE_BUTTON, key=CHANGE_KEY, width="stretch") and open_library is not None:
+        if st.button(CHANGE_BUTTON, key=CHANGE_KEY, width="stretch"):
             open_library()
 
 
@@ -133,12 +135,12 @@ def render_adjustments(api, draft, open_library):
     if shorten:
         apply_adjustment(api, draft, api.shorten_report)
     elif penalty:
-        apply_adjustment(api, draft, api.add_penalty_points)
-    elif add and open_library is not None:
+        apply_adjustment(api, draft, api.add_penalty_points, NO_PENALTY_FOUND)
+    elif add:
         open_library()
 
 
-def render_report(api, open_library=None):
+def render_report(api, open_library):
     sources = selected_sources()
     if len(sources) < 2:
         render_empty(open_library)

@@ -19,6 +19,7 @@ from ingestion.qdrant import build_client
 from ingestion.store import count_rows, list_sources, open_chunks
 from tests.test_qa_log import read_lines
 from ui.components.sources import FULL_TEXT_BUTTON
+from ui.components.start_screen import HERO_BUTTON, HERO_PLACEHOLDER
 from ui.views.chat import PLACEHOLDER
 
 try:
@@ -106,9 +107,14 @@ class ChatEndToEndTest(unittest.TestCase):
         self.page = self.browser.new_page()     # a new page is a new Streamlit session
         self.addCleanup(self.page.close)
         self.page.goto(self.url)
-        expect(self.page.get_by_placeholder(PLACEHOLDER)).to_be_enabled(timeout=PAGE_LOAD_MS)
+        expect(self.page.get_by_placeholder(HERO_PLACEHOLDER)).to_be_visible(timeout=PAGE_LOAD_MS)
 
     def ask(self, question):
+        hero = self.page.get_by_placeholder(HERO_PLACEHOLDER)
+        if hero.count() and hero.is_visible():
+            hero.fill(question)
+            self.page.get_by_role("button", name=HERO_BUTTON).click()
+            return
         box = self.page.get_by_placeholder(PLACEHOLDER)
         box.fill(question)
         box.press("Enter")
@@ -216,7 +222,7 @@ class ChatEndToEndTest(unittest.TestCase):
     def test_library_lists_the_store_and_selects_documents(self):
         self.page.goto(self.url + "/tai-lieu")
         expect(self.page.get_by_role("button", name="Thêm tài liệu")).to_be_visible(timeout=PAGE_LOAD_MS)
-        checkboxes = self.page.locator("[class*=st-key-pick-] input[type=checkbox]")
+        checkboxes = self.page.locator("[class*=st-key-pick-] label")
         expect(checkboxes.first).to_be_visible()
         checkboxes.nth(0).click()
         expect(self.page.get_by_text("Đã chọn 1 tài liệu")).to_be_visible()

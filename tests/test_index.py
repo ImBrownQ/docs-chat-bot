@@ -12,7 +12,8 @@ from qdrant_client import models
 
 from ingestion.document_kind import CONTRACT, LEGAL, PRICE_LIST
 from ingestion.file_status import load_statuses
-from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
+from ingestion.index import IndexJob, IndexResult, find_documents, index_file, main, parse_arguments, run
+from ingestion.indexing import source_name, status_of
 from ingestion.models import ParseError
 from ingestion.ollama import OllamaError
 from ingestion.store import count_rows, list_sources, source_condition
@@ -91,9 +92,9 @@ class IndexTestCase(unittest.TestCase):
 
     def run_quietly(self, paths, converter, embedder, key="k1", force=False, kind=None):
         output = io.StringIO()
+        job = IndexJob(converter, embedder, self.table, self.files_table, key, force=force, root=self.folder, kind=kind)
         with contextlib.redirect_stdout(output):
-            exit_code = run(paths, converter, embedder, self.table, self.files_table, key,
-                            force=force, root=self.folder, kind=kind)
+            exit_code = run(paths, job)
         return exit_code, output.getvalue()
 
 
@@ -393,3 +394,24 @@ class TestMain(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSavedKind(IndexTestCase):
+    def test_reindexing_without_an_explicit_kind_keeps_the_saved_kind(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([path], converter, FakeEmbedder(), kind=LEGAL)
+
+        self.docx("a.docx", text="nội dung mới")
+        self.run_quietly([path], converter, FakeEmbedder())
+
+        self.assertEqual(self.statuses()["a.docx"].kind, LEGAL)
+
+    def test_parse_error_also_keeps_the_saved_kind(self):
+        path = self.docx("a.docx")
+        self.run_quietly([path], CountingConverter(two_section_document()), FakeEmbedder(), kind=LEGAL)
+        failing = CountingConverter(two_section_document(), failures={"a.docx": ParseError("hỏng")})
+
+        self.run_quietly([path], failing, FakeEmbedder())
+
+        self.assertEqual(self.statuses()["a.docx"].kind, LEGAL)

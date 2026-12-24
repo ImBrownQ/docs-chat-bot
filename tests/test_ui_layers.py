@@ -5,7 +5,7 @@ from pathlib import Path
 
 UI_FOLDER = Path(__file__).parent.parent / "ui"
 BACKEND_PACKAGES = {"ingestion", "retrieval", "generation", "api"}
-TEXT_HELPERS = "generation.citations"           # formats text, calls nothing
+TEXT_HELPERS = {"generation.citations", "generation.report.table"}           # formats text, calls nothing
 FORBIDDEN_LAYERS = {
     "components": ("ui.views", "ui.app"),
     "services": ("ui.views", "ui.components", "ui.state", "ui.app"),
@@ -25,7 +25,7 @@ def imports_of(path):
 
 
 def calls_backend(module, name):
-    if module.split(".")[0] not in BACKEND_PACKAGES or module == TEXT_HELPERS:
+    if module.split(".")[0] not in BACKEND_PACKAGES or module in TEXT_HELPERS:
         return False
     return not name.isupper()                   # constants are fine
 

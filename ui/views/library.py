@@ -35,7 +35,7 @@ REPORT_BUTTON = "Lập báo cáo so sánh"
 NO_DOCUMENTS = "Chưa có tài liệu nào. Bấm Thêm tài liệu để bắt đầu."
 NO_MATCH = "Không tìm thấy tài liệu phù hợp."
 COLUMN_TITLES = ("Chọn", "Tên tài liệu", "Loại", "Ngày thêm", "Tình trạng")
-COLUMN_WIDTHS = (0.7, 4, 1.5, 1.5, 2.5)
+COLUMN_WIDTHS = (1, 4, 1.5, 1.5, 2.5)
 STATUS_LABELS = {
     OK: "Sẵn sàng",
     WARNING: "Khó đọc, nên kiểm tra lại",
@@ -144,8 +144,7 @@ def summarize_into_history(api, source, open_chat):
     with st.spinner(SUMMARY_SPINNER):
         exchange = api.summarize(source)
     current_history().append(exchange)
-    if open_chat is not None:
-        open_chat()
+    open_chat()
 
 
 def render_selection_bar(selected, api, open_chat, on_report):
@@ -158,7 +157,7 @@ def render_selection_bar(selected, api, open_chat, on_report):
                                       width="stretch")
     if summarize:
         summarize_into_history(api, selected[0], open_chat)
-    if report and on_report is not None:
+    if report:
         on_report()
 
 
@@ -174,7 +173,7 @@ def render_table(entries, query, kind):
             render_row(name, row, selected)
 
 
-def render_library(api, open_chat=None, on_report=None):
+def render_library(api, open_chat, on_report):
     render_header(api)
     entries = table_rows(api)
     if entries is None:

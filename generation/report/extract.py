@@ -1,13 +1,14 @@
 """Ask the model to fill the report fields of one document, keeping only values it cites."""
 import re
 
-from generation.citations import source_label
+from generation.citations import CITATION_PATTERN, cited_numbers, source_label
 from generation.model_call import complete
 from generation.report.models import NOT_IN_DOCUMENT, ReportCell
 
 MAX_CONTEXT_CHARS = 10000
-LOCAL_CITATION = re.compile(r"\[(\d+)\]")
-NOT_FOUND_WORDS = ("không thấy", "không có thông tin", "không đề cập", "không được ghi", "không rõ", "không nêu")
+MAX_FIELD_CHARS = 3000
+NEGATIVE_START = re.compile(r"^(?:không|chưa)\b", re.IGNORECASE)
+MARKDOWN_MARKS = r"[*_`]{0,3}"
 EXTRACT_SYSTEM = (
     "Bạn là trợ lý đọc tài liệu nội bộ. Chỉ dùng các đoạn tài liệu được đưa, không dùng kiến thức bên ngoài. "
     "Với mỗi mục cần điền, trả lời đúng một dòng dạng `Nhãn: giá trị [n]`, trong đó [n] là số của đoạn chứa thông tin. "
@@ -17,22 +18,37 @@ EXTRACT_SYSTEM = (
 )
 
 
-def has_hint(chunk, fields):
+def has_hint(chunk, field):
     text = chunk.text.casefold()
-    for field in fields:
-        for hint in field.hints:
-            if hint in text:
-                return True
-    return False
+    return any(hint in text for hint in field.hints)
 
 
-def context_chunks(chunks, fields, max_chars=MAX_CONTEXT_CHARS):
-    """Chunks that mention a field, in reading order; all chunks when none mention one, capped by size."""
-    matching = [chunk for chunk in chunks if has_hint(chunk, fields)]
-    candidates = matching or list(chunks)
+def field_chunks(chunks, field, max_chars):
+    """Chunks that mention the field, in reading order, up to this field's own budget."""
     chosen = []
     size = 0
-    for chunk in candidates:
+    for chunk in chunks:
+        if not has_hint(chunk, field):
+            continue
+        if chosen and size + len(chunk.text) > max_chars:
+            break
+        chosen.append(chunk)
+        size += len(chunk.text)
+    return chosen
+
+
+def context_chunks(chunks, fields, max_field_chars=MAX_FIELD_CHARS, max_chars=MAX_CONTEXT_CHARS):
+    """Chunks that mention any field, reserving a budget for each field so a late clause is not cut off."""
+    all_chunks = list(chunks)
+    selected = set()
+    for field in fields:
+        for chunk in field_chunks(all_chunks, field, max_field_chars):
+            selected.add(chunk.chunk_id)
+    if selected:
+        return tuple(chunk for chunk in all_chunks if chunk.chunk_id in selected)
+    chosen = []
+    size = 0
+    for chunk in all_chunks:
         if chosen and size + len(chunk.text) > max_chars:
             break
         chosen.append(chunk)
@@ -42,35 +58,42 @@ def context_chunks(chunks, fields, max_chars=MAX_CONTEXT_CHARS):
 
 def extract_messages(chunks, fields):
     blocks = [f"[{number}] ({source_label(chunk)})\n{chunk.text}" for number, chunk in enumerate(chunks, 1)]
-    labels = "\n".join(f"- {field.label}" for field in fields)
+    labels = "\n".join(f"- {field.label}: {field.ask or field.label}" for field in fields)
     user_content = ("Các đoạn tài liệu:\n\n" + "\n\n".join(blocks)
                     + f"\n\nĐiền các mục sau, mỗi mục một dòng, nhớ ghi [n] ở cuối dòng có giá trị:\n{labels}")
     return [{"role": "system", "content": EXTRACT_SYSTEM}, {"role": "user", "content": user_content}]
 
 
+def label_pattern(label):
+    return re.compile(
+        r"^\s*(?:[-*•]|\d+[.)])?\s*" + MARKDOWN_MARKS + r"\s*" + re.escape(label) + r"\s*"
+        + r"(?:" + MARKDOWN_MARKS + r"\s*[:：]\s*|[:：]\s*" + MARKDOWN_MARKS + r"\s*)" + MARKDOWN_MARKS
+        + r"\s*(.*)$",
+        re.IGNORECASE,
+    )
+
+
 def field_line(response, label):
-    prefix = f"{label}:".casefold()
+    pattern = label_pattern(label)
     for line in response.splitlines():
-        stripped = line.strip().lstrip("-*• ").strip()
-        if stripped.casefold().startswith(prefix):
-            return stripped[len(prefix):]
+        match = pattern.match(line.strip())
+        if match is not None:
+            return match.group(1)
     return None
 
 
 def clean_value(text):
-    return LOCAL_CITATION.sub("", text).strip(" .;:-")
+    without_citations = CITATION_PATTERN.sub("", text)
+    return without_citations.strip(" \t*_`.;:-")
 
 
 def is_not_found_value(value):
-    folded = value.casefold()
-    if not folded:
-        return True
-    return any(word in folded for word in NOT_FOUND_WORDS)
+    """True only when the whole value is a negative statement, not when a word inside it is negative."""
+    return bool(NEGATIVE_START.match(value.strip()))
 
 
 def valid_citation(line, chunks):
-    numbers = [int(number) for number in LOCAL_CITATION.findall(line)]
-    for number in numbers:
+    for number in cited_numbers(line):
         if 1 <= number <= len(chunks):
             return chunks[number - 1]
     return None

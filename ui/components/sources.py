@@ -1,21 +1,20 @@
-"""The sources of an answer: a card per source, an excerpt, the whole passage, the file and a copy button."""
-import base64
-import re
+"""The sources of an answer: a card per source, an excerpt, the whole passage and the original file."""
 from pathlib import Path
 
 import streamlit as st
 
 from generation.citations import HEADING_SEPARATOR, LABEL_SEPARATOR, excerpt, page_text
-from ui.components.charts.table_data import TABLE_KIND
+from ui.components.charts.table_data import TABLE_KIND, table_rows
 from ui.components.document_names import display_name
+from ui.state.downloads import download_content, download_prepared, prepare_download
 
 EXCERPT_CHARS = 300
+PREVIEW_ROWS = 3
 FULL_TEXT_BUTTON = "Xem đoạn gốc"
 FULL_TEXT_TITLE = "Đoạn gốc trong tài liệu"
 DOWNLOAD_BUTTON = "Tải file gốc"
-COPY_BUTTON = "Sao chép"
+FILE_MISSING_NOTE = "Không tìm thấy file gốc trên máy."
 SOURCES_TITLE = "Nguồn"
-ID_SAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
 
 def friendly_label(chunk, names):
@@ -25,6 +24,15 @@ def friendly_label(chunk, names):
     if chunk.heading_path:
         parts.append(HEADING_SEPARATOR.join(chunk.heading_path))
     return LABEL_SEPARATOR.join(parts)
+
+
+def source_excerpt(chunk):
+    if TABLE_KIND in chunk.element_kinds:
+        rows = table_rows(chunk.text)
+        lines = [" — ".join(cell for cell in row if cell) for row in rows[:PREVIEW_ROWS]]
+        if lines:
+            return excerpt(" / ".join(lines), EXCERPT_CHARS)
+    return excerpt(chunk.text, EXCERPT_CHARS)
 
 
 @st.dialog(FULL_TEXT_TITLE, width="large")
@@ -37,35 +45,31 @@ def show_full_source(number, chunk, names):
     st.text(chunk.text)              # prose as typed: markdown would turn "$...$" into LaTeX, "~" into strikethrough
 
 
-def copy_html(text, key):
-    payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
-    element_id = ID_SAFE.sub("-", f"copy-{key}")
-    script = (
-        "(function(){var b=document.getElementById('" + element_id + "');if(!b)return;"
-        "b.addEventListener('click',function(){var raw=atob(b.dataset.text);"
-        "var bytes=Uint8Array.from(raw,function(c){return c.charCodeAt(0);});"
-        "var text=new TextDecoder().decode(bytes);navigator.clipboard.writeText(text);"
-        "b.textContent='" + COPY_BUTTON + " ✓';setTimeout(function(){b.textContent='"
-        + COPY_BUTTON + "';},1500);});})();"
-    )
-    return (f'<button id="{element_id}" class="copy-button" type="button" data-text="{payload}">'
-            f'{COPY_BUTTON}</button><script>{script}</script>')
+def render_download(number, chunk, record_id, load_file):
+    download_key = f"download-{record_id}-{number}"
+    if download_prepared(chunk.source):
+        content = download_content(chunk.source)
+        if content is None:
+            st.button(DOWNLOAD_BUTTON, key=download_key, disabled=True, width="stretch")
+            st.caption(FILE_MISSING_NOTE)
+            return
+        st.download_button(DOWNLOAD_BUTTON, data=content, file_name=Path(chunk.source).name, key=download_key,
+                           width="stretch")
+        return
+    prepare_key = f"prepare-download-{record_id}-{number}"
+    if st.button(DOWNLOAD_BUTTON, key=prepare_key, width="stretch"):
+        content = load_file(chunk.source) if load_file is not None else None
+        prepare_download(chunk.source, content)
+        st.rerun()
 
 
 def render_source_actions(number, chunk, record_id, names, load_file):
-    left, middle, right = st.columns(3)
+    left, right = st.columns(2)
     with left:
         if st.button(FULL_TEXT_BUTTON, key=f"full-{record_id}-{number}", width="stretch"):
             show_full_source(number, chunk, names)
-    with middle:
-        content = load_file(chunk.source) if load_file is not None else None
-        if content is None:
-            st.button(DOWNLOAD_BUTTON, key=f"download-{record_id}-{number}", disabled=True, width="stretch")
-        else:
-            st.download_button(DOWNLOAD_BUTTON, data=content, file_name=Path(chunk.source).name,
-                               key=f"download-{record_id}-{number}", width="stretch")
     with right:
-        st.html(copy_html(chunk.text, f"{record_id}-{number}"), unsafe_allow_javascript=True)
+        render_download(number, chunk, record_id, load_file)
 
 
 def render_sources(citations, record_id, names, load_file=None):
@@ -73,5 +77,5 @@ def render_sources(citations, record_id, names, load_file=None):
     for number, chunk in citations:
         with st.container(border=True, key=f"source-{record_id}-{number}"):
             st.markdown(f"**[{number}] {friendly_label(chunk, names)}**")
-            st.caption(excerpt(chunk.text, EXCERPT_CHARS))
+            st.caption(source_excerpt(chunk))
             render_source_actions(number, chunk, record_id, names, load_file)
