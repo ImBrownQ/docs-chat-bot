@@ -13,12 +13,13 @@ from ingestion.qdrant import build_client
 from tests.test_e2e import ANSWER_MS, PAGE_LOAD_MS, RUN_E2E, start_app, sync_playwright
 from tests.tiny_docx import write_tiny_docx
 from ui.views.chat import PLACEHOLDER
-from ui.views.documents import INDEX_BUTTON
+from ui.components.upload import INDEX_BUTTON
+from ui.views.library import ADD_BUTTON
 
 if sync_playwright:
     from playwright.sync_api import expect
 
-UPLOAD_PATH = "/upload_view"            # st.Page names the URL after the page function
+UPLOAD_PATH = "/tai-lieu"               # library page; the upload button opens the dialog
 INDEX_MS = 180_000                      # first upload loads Docling's models
 FILE_NAME = "quy_dinh_kho_lanh.docx"
 FILE_LABEL = "quy dinh kho lanh"      # no heading in the file: its name, made readable
@@ -51,6 +52,7 @@ class UploadEndToEndTest(unittest.TestCase):
 
     def test_uploaded_file_can_be_asked_about(self):
         self.page.goto(self.url + UPLOAD_PATH)
+        self.page.get_by_role("button", name=ADD_BUTTON).click()
         self.page.locator("input[type=file]").set_input_files(str(self.document), timeout=PAGE_LOAD_MS)
         self.page.get_by_role("button", name=INDEX_BUTTON).click()
         expect(self.page.get_by_test_id("stAlertContentSuccess")).to_contain_text(FILE_NAME, timeout=INDEX_MS)
@@ -62,11 +64,10 @@ class UploadEndToEndTest(unittest.TestCase):
         box.press("Enter")
 
         reply = self.page.get_by_test_id("stChatMessage").nth(1)
-        sources = reply.get_by_test_id("stExpander")
-        expect(sources).to_be_visible(timeout=ANSWER_MS)
+        sources = reply.locator("[class*=st-key-source-]")
+        expect(sources.first).to_be_visible(timeout=ANSWER_MS)
         expect(reply).to_contain_text("18")
-        sources.get_by_text("Nguồn (").click()
-        expect(sources).to_contain_text(FILE_LABEL)
+        expect(sources.first).to_contain_text(FILE_LABEL)
 
 
 if __name__ == "__main__":

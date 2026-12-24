@@ -17,14 +17,33 @@ def asks_for_chart(question):
     return any(word in folded for word in CHART_WORDS)
 
 
-def render_charts(question, answer, record_id, names):
-    """The cited tables; every table found when the question asks for a chart, as the model may not cite one."""
+def source_chunks(source, answer, load_chunks):
+    loaded = load_chunks(source) if load_chunks else ()
+    if loaded:
+        return loaded
+    return [chunk for chunk in answer.chunks if chunk.source == source]
+
+
+def chart_tables(numbered, answer, names, load_chunks):
+    """Every table chunk of the numbered sources, not only the retrieved parts, with citation numbers."""
+    numbers = {chunk.chunk_id: number for number, chunk in numbered}
+    source_numbers = {}
+    for number, chunk in numbered:
+        source_numbers.setdefault(chunk.source, number)
+    tables = []
+    for source, source_number in source_numbers.items():
+        for chunk in source_chunks(source, answer, load_chunks):
+            number = numbers.get(chunk.chunk_id, source_number)
+            tables.append((number, chunk, display_name(source, names)))
+    return tables
+
+
+def render_charts(question, answer, record_id, names, load_chunks=None):
+    """The cited sources' tables; every table of those sources when the question asks for a chart."""
     wanted = asks_for_chart(question)
-    numbered = answer.citations
-    if wanted:
-        numbered = enumerate(answer.chunks, 1)       # the numbers the model saw
-    tables = [(number, chunk, friendly_label(chunk, names)) for number, chunk in numbered]
-    render_chart_maker(tables, record_id, question, opened=wanted)
+    numbered = list(enumerate(answer.chunks, 1)) if wanted else list(answer.citations)
+    tables = chart_tables(numbered, answer, names, load_chunks)
+    render_chart_maker(tables, record_id, question)
 
 
 def render_not_found(answer, record_id, names):
@@ -41,13 +60,13 @@ def render_not_found(answer, record_id, names):
         render_question_button(name, main_points_question(quoted), key=f"near-{record_id}-{index}")
 
 
-def render_answer(question, answer, record_id, names):
+def render_answer(question, answer, record_id, names, load_chunks=None, load_file=None):
     if answer.not_found:
         render_not_found(answer, record_id, names)
     else:
         st.markdown(answer.text)
         if answer.citations:
-            render_sources(answer.citations, record_id, names)
+            render_sources(answer.citations, record_id, names, load_file)
         if not answer.cited:
             st.warning(NO_CITATION_WARNING)
-    render_charts(question, answer, record_id, names)
+    render_charts(question, answer, record_id, names, load_chunks)

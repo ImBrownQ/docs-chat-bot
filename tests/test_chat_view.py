@@ -32,14 +32,15 @@ def page(api):
     render_chat(api)
 
 
-def open_page(chat, table=None, log_path=None, files_table=None):
+def open_page(chat, table=None, log_path=None, files_table=None, retriever=None):
     if table is None:
         table = stored_table()
     if log_path is None:
         log_path = temporary_log_path()
     if files_table is None:
         files_table = memory_files_table()
-    api = ApiClient(table=table, files_table=files_table, retriever=retriever_for(table), chat=chat, log_path=log_path)
+    api = ApiClient(table=table, files_table=files_table, retriever=retriever or retriever_for(table), chat=chat,
+                    log_path=log_path)
     return AppTest.from_function(page, args=(api,)).run()
 
 
@@ -75,9 +76,10 @@ class AnswerTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         reply = assistant_messages(app)[0]
-        self.assertEqual(reply.markdown[0].value, "Hai ngày [1].")
-        self.assertEqual(reply.expander[0].label, "Nguồn (1)")
-        self.assertIn("[1] Tiêu đề · trang 1 · Chương 1", reply.expander[0].markdown[0].value)
+        values = [markdown.value for markdown in reply.markdown]
+        self.assertEqual(values[0], "Hai ngày [1].")
+        self.assertIn("**Nguồn (1)**", values)
+        self.assertIn("**[1] Tiêu đề · trang 1 · Chương 1**", values)
 
     def test_both_exchanges_stay_with_their_sources(self):
         app = open_page(FixedChat("Hai ngày [1]."))
@@ -88,7 +90,7 @@ class AnswerTest(unittest.TestCase):
         self.assertEqual(questions, ["câu 1", "câu 2"])
         replies = assistant_messages(app)
         self.assertEqual(len(replies), 2)
-        self.assertEqual(replies[0].expander[0].label, "Nguồn (1)")
+        self.assertIn("**Nguồn (1)**", [markdown.value for markdown in replies[0].markdown])
 
     def test_blank_question_is_ignored(self):
         chat = FixedChat("Hai ngày [1].")
@@ -102,14 +104,14 @@ class AnswerTest(unittest.TestCase):
 
         reply = assistant_messages(app)[0]
         self.assertEqual([info.value for info in reply.info], [NOT_FOUND])
-        self.assertEqual(len(reply.expander), 0)
+        self.assertNotIn("**Nguồn (1)**", [markdown.value for markdown in reply.markdown])
 
     def test_answer_without_citation_is_warned(self):
         app = ask(open_page(FixedChat("Hai ngày.")))
 
         reply = assistant_messages(app)[0]
         self.assertEqual([warning.value for warning in reply.warning], [NO_CITATION_WARNING])
-        self.assertEqual(len(reply.expander), 0)
+        self.assertNotIn("**Nguồn (1)**", [markdown.value for markdown in reply.markdown])
 
     def test_input_is_locked_while_answering(self):
         app = open_page(FixedChat("Hai ngày [1]."))
@@ -165,7 +167,7 @@ def full_text_buttons(app):
 class FullSourceTest(unittest.TestCase):
     def test_excerpt_is_cut_and_the_button_shows_the_whole_chunk(self):
         app = ask(open_page(FixedChat("Có điều khoản [1]."), table=long_chunk_table()))
-        self.assertNotIn("CÂU CUỐI CỦA ĐOẠN.", assistant_messages(app)[0].expander[0].caption[0].value)
+        self.assertNotIn("CÂU CUỐI CỦA ĐOẠN.", assistant_messages(app)[0].caption[0].value)
 
         full_text_buttons(app)[0].click().run()
 
@@ -215,11 +217,13 @@ class LogTest(unittest.TestCase):
     def test_rating_is_logged_with_the_answer_id(self):
         log_path = temporary_log_path()
         app = ask(open_page(FixedChat("Hai ngày [1]."), log_path=log_path))
+        [answer] = read_lines(log_path)
 
-        app.feedback[0].set_value(1).run()
-        app.feedback[0].set_value(0).run()
+        app.button(key=f"rate-up-{answer['id']}").click().run()
+        app.button(key=f"rate-down-{answer['id']}").click().run()
 
-        answer, first_rating, second_rating = read_lines(log_path)
+        logged = read_lines(log_path)
+        first_rating, second_rating = logged[1], logged[2]
         self.assertEqual((first_rating["type"], first_rating["id"]), ("rating", answer["id"]))
         self.assertEqual([first_rating["rating"], second_rating["rating"]], ["up", "down"])
 
@@ -228,17 +232,18 @@ class LogTest(unittest.TestCase):
         app = open_page(FixedChat("Hai ngày [1]."), log_path=log_path)
         ask(app, "câu 1")
         ask(app, "câu 2")
+        first_answer = read_lines(log_path)[0]
 
-        app.feedback[0].set_value(1).run()
+        app.button(key=f"rate-up-{first_answer['id']}").click().run()
 
-        first_answer, _second_answer, rating = read_lines(log_path)
-        self.assertEqual(rating["id"], first_answer["id"])
-        self.assertEqual(len(app.feedback), 2)
+        answer, _second_answer, rating = read_lines(log_path)
+        self.assertEqual(rating["id"], answer["id"])
+        self.assertEqual(len([button for button in app.button if button.label == "Hữu ích"]), 2)
 
     def test_not_found_answer_can_be_rated(self):
         app = ask(open_page(FixedChat(NOT_FOUND)))
 
-        self.assertEqual(len(app.feedback), 1)
+        self.assertEqual(len([button for button in app.button if button.label == "Hữu ích"]), 1)
 
     def test_error_is_logged_without_rating_buttons(self):
         log_path = temporary_log_path()
@@ -248,7 +253,7 @@ class LogTest(unittest.TestCase):
 
         [record] = read_lines(log_path)
         self.assertEqual(record["error"], "Không kết nối được Ollama.")
-        self.assertEqual(len(app.feedback), 0)
+        self.assertEqual([button for button in app.button if button.label in ("Hữu ích", "Chưa đúng")], [])
 
 
 class StoreTest(unittest.TestCase):
@@ -335,6 +340,16 @@ def table_store():
     return table
 
 
+class OneChunkRetriever:
+    """Returns only the first part of a table, as top-k retrieval may do."""
+    def __init__(self, chunk):
+        self.chunk = chunk
+
+    def invoke(self, question):
+        from retrieval.retriever import chunk_to_document
+        return [chunk_to_document(self.chunk)]
+
+
 class NextStepTest(unittest.TestCase):
     def test_not_found_offers_the_nearest_document(self):
         app = ask(open_page(FixedChat(NOT_FOUND)))
@@ -357,10 +372,97 @@ class NextStepTest(unittest.TestCase):
 
         self.assertEqual(len(app.get("vega_lite_chart")), 1)
 
+    def test_chart_loads_every_part_of_the_table_from_the_document(self):
+        header = "| Tháng | Thu |\n|---|---|\n"
+        first = dataclasses.replace(make_chunk(0, header + "\n".join(f"| Tháng {month} | {month * 10} |" for month in range(1, 9))),
+                                    element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=0)
+        second = dataclasses.replace(make_chunk(1, header + "\n".join(f"| Tháng {month} | {month * 10} |" for month in range(9, 13))),
+                                     element_kinds=("table",), table_id="data/a.pdf#table-1", table_part=1,
+                                     pages=(2,))
+        table = memory_table()
+        replace_source(table, [first, second], [vector_at_rank(0), vector_at_rank(1)])
+        app = ask(open_page(FixedChat("Tháng 1 là 10 [1]."), table=table,
+                            retriever=OneChunkRetriever(first)))
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.get("vega_lite_chart")), 1)
+        self.assertEqual(len(app.selectbox), 0)
+
     def test_answer_without_table_has_no_chart(self):
         app = ask(open_page(FixedChat("Hai ngày [1].")))
 
         self.assertEqual(len(app.get("vega_lite_chart")), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+def page_with_library(api):
+    import streamlit as st
+    from ui.views.chat import render_chat
+
+    def open_library():
+        st.session_state["opened"] = "library"
+
+    render_chat(api, open_library)
+
+
+class InterfaceTest(unittest.TestCase):
+    def test_hero_question_box_asks_the_typed_question(self):
+        from ui.components.start_screen import HERO_BUTTON
+        chat = FixedChat("Hai ngày [1].")
+        app = open_page(chat)
+
+        app.text_input(key="hero-question-input").set_value("Làm tại nhà mấy ngày?")
+        [submit] = [button for button in app.button if button.label == HERO_BUTTON]
+        submit.click()
+        submit.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(chat.sent), 1)
+        self.assertEqual(len(assistant_messages(app)), 1)
+
+    def test_summary_and_report_cards_open_the_library(self):
+        app = AppTest.from_function(page_with_library, args=(ApiClient(table=stored_table(), files_table=memory_files_table()),)).run()
+
+        app.button(key="home-action-1").click().run()
+        self.assertEqual(app.session_state["opened"], "library")
+
+        app.button(key="home-action-2").click().run()
+        self.assertEqual(app.exception, [])
+
+    def test_next_step_buttons_open_the_library(self):
+        api = ApiClient(table=stored_table(), files_table=memory_files_table(),
+                        retriever=retriever_for(stored_table()), chat=FixedChat("Hai ngày [1]."),
+                        log_path=temporary_log_path())
+        app = AppTest.from_function(page_with_library, args=(api,)).run()
+        app.chat_input[0].set_value(QUESTION).run()
+
+        [summary] = [button for button in app.button if button.label == "Chọn tài liệu để tóm tắt"]
+        summary.click().run()
+
+        self.assertEqual(app.session_state["opened"], "library")
+
+    def test_source_card_has_full_text_download_and_copy(self):
+        app = ask(open_page(FixedChat("Hai ngày [1].")))
+
+        reply = assistant_messages(app)[0]
+        self.assertTrue(any("Sao chép" in element.value for element in app.html))
+        [download] = [button for button in reply.button if button.label == "Tải file gốc"]
+        self.assertTrue(download.disabled)
+
+    def test_source_download_is_available_when_the_file_exists(self):
+        chunk = dataclasses.replace(make_chunk(0, "Đoạn nguồn."), source="data/a.pdf")
+
+        def fake_download_page(chunk):
+            from ui.components.sources import render_sources
+            render_sources([(1, chunk)], "r1", {}, lambda source: b"PDF")
+
+        app = AppTest.from_function(fake_download_page, args=(chunk,)).run()
+
+        [download] = [button for button in app.get("download_button") if button.label == "Tải file gốc"]
+        self.assertEqual(download.label, "Tải file gốc")
 
 
 if __name__ == "__main__":

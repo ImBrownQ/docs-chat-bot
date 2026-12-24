@@ -6,6 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Venv lives in `.venv/` (gitignored). Activate: `source .venv/bin/activate`
 
+### Shell Output
+
+- If a command's output would exceed 50 lines, write it to a file and read only the error/failure part.
+- Do not `cat` entire large files; search with `rg` and read only the relevant section.
+- Skip `node_modules`, `dist`, `build`, and lock files (in searches, greps and diffs).
+- Tests: show only failing tests.
+
 ## Architecture
 
 Planned pipeline (see `README.md`, `specs/project-structure.md`):

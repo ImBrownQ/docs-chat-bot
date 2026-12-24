@@ -118,8 +118,8 @@ class ChatEndToEndTest(unittest.TestCase):
             has=self.page.get_by_test_id("stChatMessageAvatarAssistant"))
 
     def wait_for_reply(self, reply):
-        """Sources or an alert (info, warning, error): stop waiting as soon as either shows."""
-        finished = reply.get_by_test_id("stExpander").or_(reply.get_by_test_id("stAlertContainer"))
+        """Source cards or an alert (info, warning, error): stop waiting as soon as either shows."""
+        finished = reply.locator("[class*=st-key-source-]").or_(reply.get_by_test_id("stAlertContainer"))
         expect(finished.first).to_be_visible(timeout=ANSWER_MS)
 
     def test_sidebar_shows_the_store(self):
@@ -146,17 +146,17 @@ class ChatEndToEndTest(unittest.TestCase):
         self.ask(CITED_QUESTION)
         self.wait_for_reply(self.assistant_messages().first)
         self.ask(CITED_QUESTION)
-        expect(self.page.locator("[class*=st-key-rating-]")).to_have_count(2, timeout=ANSWER_MS)
+        expect(self.page.locator("[class*=st-key-rate-up-]")).to_have_count(2, timeout=ANSWER_MS)
         second_question = self.page.get_by_test_id("stChatMessage").nth(2)
         expect(second_question).to_be_in_viewport()             # a new question is brought into view
         self.page.wait_for_timeout(SCROLL_SETTLE_MS)
 
-        sources = self.assistant_messages().nth(1).get_by_test_id("stExpander").filter(has_text="Nguồn (")
-        sources.get_by_text("Nguồn (").scroll_into_view_if_needed()
+        sources = self.assistant_messages().nth(1).locator("[class*=st-key-source-]")
+        sources.first.get_by_role("button", name=FULL_TEXT_BUTTON).scroll_into_view_if_needed()
         before = self.scroll_position()
-        sources.get_by_text("Nguồn (").click()
+        sources.first.get_by_role("button", name=FULL_TEXT_BUTTON).click()
 
-        expect(sources.get_by_role("button", name=FULL_TEXT_BUTTON).first).to_be_attached()
+        expect(self.page.get_by_test_id("stDialog")).to_be_visible()
         positions = []
         for _sample in range(15):
             positions.append(self.scroll_position())
@@ -169,20 +169,17 @@ class ChatEndToEndTest(unittest.TestCase):
         reply = self.assistant_messages().first
         self.wait_for_reply(reply)
         expect(self.page.get_by_test_id("stAlertContentError")).to_have_count(0)
-        sources = reply.get_by_test_id("stExpander").filter(has_text="Nguồn (")
-        expect(sources).to_contain_text("Nguồn (")
-        sources.get_by_text("Nguồn (").click()
-        expect(sources).to_contain_text(CITED_TITLE)
+        sources = reply.locator("[class*=st-key-source-]")
+        expect(sources.first).to_contain_text(CITED_TITLE)
         expect(self.page.get_by_test_id("stException")).to_have_count(0)
 
     def test_full_source_opens_in_a_dialog(self):
         self.ask(CITED_QUESTION)
         reply = self.assistant_messages().first
         self.wait_for_reply(reply)
-        sources = reply.get_by_test_id("stExpander").filter(has_text="Nguồn (")
-        sources.get_by_text("Nguồn (").click()
+        sources = reply.locator("[class*=st-key-source-]")
 
-        sources.get_by_role("button", name=FULL_TEXT_BUTTON).first.click()
+        sources.first.get_by_role("button", name=FULL_TEXT_BUTTON).click()
 
         dialog = self.page.get_by_test_id("stDialog")
         expect(dialog).to_be_visible()
@@ -198,7 +195,7 @@ class ChatEndToEndTest(unittest.TestCase):
         second = self.assistant_messages().nth(1)
         self.wait_for_reply(second)
         expect(second.get_by_test_id("stAlertContentInfo")).to_have_text(NOT_FOUND)
-        expect(self.assistant_messages().first.get_by_test_id("stExpander").first).to_be_visible()
+        expect(self.assistant_messages().first.locator("[class*=st-key-source-]").first).to_be_visible()
 
     def test_chart_is_drawn_from_the_source_table(self):
         self.ask(CHART_QUESTION)
@@ -216,12 +213,23 @@ class ChatEndToEndTest(unittest.TestCase):
             time.sleep(0.2)
         self.fail(f"No rating in {self.qa_log_path} after {RATING_SAVED_SECONDS} s")
 
+    def test_library_lists_the_store_and_selects_documents(self):
+        self.page.goto(self.url + "/tai-lieu")
+        expect(self.page.get_by_role("button", name="Thêm tài liệu")).to_be_visible(timeout=PAGE_LOAD_MS)
+        checkboxes = self.page.locator("[class*=st-key-pick-] input[type=checkbox]")
+        expect(checkboxes.first).to_be_visible()
+        checkboxes.nth(0).click()
+        expect(self.page.get_by_text("Đã chọn 1 tài liệu")).to_be_visible()
+        checkboxes.nth(1).click()
+        expect(self.page.get_by_text("Đã chọn 2 tài liệu")).to_be_visible()
+        expect(self.page.get_by_role("button", name="Lập báo cáo so sánh")).to_be_enabled()
+
     def test_thumbs_up_is_logged(self):
         self.ask(CITED_QUESTION)
         reply = self.assistant_messages().first
         self.wait_for_reply(reply)
 
-        reply.get_by_test_id("stFeedbackButton").first.click()      # thumb up comes first
+        reply.locator("[class*=st-key-rate-up-] button").click()
 
         rating = self.wait_for_rating()
         self.assertEqual(rating["rating"], "up")

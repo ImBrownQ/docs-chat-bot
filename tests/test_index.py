@@ -14,6 +14,7 @@ from docling_core.types.doc import DocItemLabel, DoclingDocument
 from ingestion.ollama import OllamaError
 from ingestion.file_status import load_statuses
 from ingestion.index import IndexResult, find_documents, index_file, main, parse_arguments, run, source_name, status_of
+from ingestion.document_kind import CONTRACT, LEGAL, PRICE_LIST
 from ingestion.models import ParseError
 from ingestion.store import count_rows, list_sources, source_condition
 from tests.test_document_parser import FakeConverter
@@ -89,11 +90,11 @@ class IndexTestCase(unittest.TestCase):
         embedder = embedder or FakeEmbedder()
         return index_file(path, converter, embedder, self.table, root=self.folder)
 
-    def run_quietly(self, paths, converter, embedder, key="k1", force=False):
+    def run_quietly(self, paths, converter, embedder, key="k1", force=False, kind=None):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             exit_code = run(paths, converter, embedder, self.table, self.files_table, key,
-                            force=force, root=self.folder)
+                            force=force, root=self.folder, kind=kind)
         return exit_code, output.getvalue()
 
 
@@ -240,6 +241,17 @@ class TestFileStatusRecorded(IndexTestCase):
         self.assertEqual(status.pipeline_key, "k1")
         self.assertEqual(len(status.content_hash), 64)
 
+    def test_indexed_file_records_its_guessed_kind(self):
+        self.run_quietly([self.docx("hop_dong.docx")], FakeConverter(two_section_document()), FakeEmbedder())
+
+        self.assertEqual(self.statuses()["hop_dong.docx"].kind, CONTRACT)
+
+    def test_explicit_kind_is_saved_instead_of_the_guess(self):
+        self.run_quietly([self.docx("a.docx")], FakeConverter(two_section_document()), FakeEmbedder(),
+                         kind=PRICE_LIST)
+
+        self.assertEqual(self.statuses()["a.docx"].kind, PRICE_LIST)
+
     def test_parse_error_of_a_new_file_is_recorded_not_in_store(self):
         converter = CountingConverter(failures={"a.docx": ParseError("hỏng")})     # the parser adds the name
 
@@ -281,6 +293,17 @@ class TestCache(IndexTestCase):
         self.assertIn("= a.docx: không đổi, bỏ qua", output)
         self.assertIn("skipped: 1", output)
         self.assertEqual(count_rows(self.table), 2)
+
+    def test_changed_kind_is_indexed_again(self):
+        path = self.docx("a.docx")
+        converter = CountingConverter(two_section_document())
+        self.run_quietly([path], converter, FakeEmbedder(), kind=LEGAL)
+
+        self.run_quietly([path], converter, FakeEmbedder(), kind=LEGAL)
+        self.run_quietly([path], converter, FakeEmbedder(), kind=CONTRACT)
+
+        self.assertEqual(converter.converted, ["a.docx", "a.docx"])
+        self.assertEqual(self.statuses()["a.docx"].kind, CONTRACT)
 
     def test_changed_content_is_indexed_again(self):
         converter = CountingConverter(two_section_document())

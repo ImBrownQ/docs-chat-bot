@@ -14,6 +14,7 @@ from ui.services.api_client import ServiceError
 from ui.state.session import current_history, take_question
 
 PLACEHOLDER = "Nhập câu hỏi về tài liệu…"
+SEARCH_SCOPE = "Đang tìm trong: Tất cả tài liệu"
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ def read_question(disabled):
     return (typed or take_question() or "").strip()
 
 
-def render_chat(api):
+def render_chat(api, open_library=None):
     try:
         titles = api.document_titles()       # read on every run: the indexing CLI may have added files
         names = display_names(titles)
@@ -44,8 +45,10 @@ def render_chat(api):
     if not titles:
         render_empty_store(start_slot)
     elif not history and not question:
-        render_start_screen(start_slot, titles)
+        render_start_screen(start_slot, titles, open_library)
+    if history or question:
+        st.caption(SEARCH_SCOPE)
     for exchange in history:
-        render_exchange(exchange, names, api)
+        render_exchange(exchange, names, api, open_library)
     if question:
-        render_new_exchange(question, history, names, api, scroll_slot)
+        render_new_exchange(question, history, names, api, scroll_slot, open_library)

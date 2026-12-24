@@ -54,3 +54,10 @@ def excerpt(text, max_chars):
     """The start of a chunk on one line, for a short preview under its source."""
     one_line = " ".join(text.split())
     return one_line[:max_chars].strip()
+
+
+def source_ref(number, pages):
+    """The short source reference of a report cell: [1] trang 3, or just [1] without page numbers."""
+    if pages:
+        return f"[{number}] {page_text(pages)}"
+    return f"[{number}]"

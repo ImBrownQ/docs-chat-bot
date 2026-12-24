@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ingestion.chunking import chunk_document, embedding_text
 from ingestion.documents.converter import build_converter
+from ingestion.document_kind import KINDS, guess_kind
 from ingestion.documents.parser import SUPPORTED_SUFFIXES, parse_document
 from ingestion.embedding import build_embedder, build_sparse_embedder, embed_in_batches
 from ingestion.file_status import (NO_TEXT, OK, PARSE_ERROR, WARNING, FileStatus, cached_status,
@@ -39,6 +40,7 @@ class IndexResult:
     source: str
     chunk_count: int
     warnings: tuple
+    kind: str = ""
 
 
 def find_documents(paths):
@@ -80,7 +82,8 @@ def index_file(path, converter, embedder, table, root=PROJECT_ROOT):
         texts = [embedding_text(chunk) for chunk in chunks]
         vectors = embed_in_batches(embedder, texts)
         replace_source(table, chunks, vectors)
-    return IndexResult(source, len(chunks), tuple(document.warnings))
+    kind = guess_kind(document.title, source)
+    return IndexResult(source, len(chunks), tuple(document.warnings), kind)
 
 
 def status_of(result):
@@ -103,13 +106,13 @@ def now_text():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def record(files_table, table, source, status, reason="", warnings=(), chunk_count=0, fingerprint=("", "")):
+def record(files_table, table, source, status, reason="", warnings=(), chunk_count=0, fingerprint=("", ""), kind=""):
     """fingerprint: (content hash, pipeline key), only for an indexed file: failures are never cached."""
     content, key = fingerprint
     in_store = has_source(table, source)
     status_row = FileStatus(source=source, status=status, reason=reason, warnings=tuple(warnings),
                             chunk_count=chunk_count, in_store=in_store, content_hash=content,
-                            pipeline_key=key, indexed_at=now_text())
+                            pipeline_key=key, indexed_at=now_text(), kind=kind)
     save_status(files_table, status_row)
 
 
@@ -122,39 +125,45 @@ def print_result(result):
         print(f"  ⚠ {warning}")
 
 
-def index_and_record(path, converter, embedder, table, files_table, key, force, root):
+def index_and_record(path, converter, embedder, table, files_table, key, force, root, kind=None):
     """Returns (status, chunk count). The status row is written after the chunks: a crash in between
-    only makes the next run index the file again, while the other order would hide stale chunks."""
+    only makes the next run index the file again, while the other order would hide stale chunks.
+    kind: an explicit document kind; None guesses one from the title and file name."""
     source = source_name(path, root)
     fingerprint = (hash_or_empty(path), key)
     # chunks are checked too: a --force run may have died after deleting them, or the table was rebuilt
-    unchanged = cached_status(files_table, source, *fingerprint) and has_source(table, source)
-    if not force and unchanged:
+    cached = cached_status(files_table, source, *fingerprint)
+    unchanged = cached is not None and has_source(table, source)
+    same_kind = kind is None or cached is None or cached.kind == kind
+    if not force and unchanged and same_kind:
         print(f"{SKIPPED_MARK} {source}: không đổi, bỏ qua")
         return SKIPPED, 0
     try:
         result = index_file(path, converter, embedder, table, root)
     except ParseError as failure:
         print(f"{FAILURE_MARK} {failure}")
-        record(files_table, table, source, PARSE_ERROR, reason=str(failure))
+        record(files_table, table, source, PARSE_ERROR, reason=str(failure),
+               kind=kind or guess_kind("", source))
         return PARSE_ERROR, 0
     print_result(result)
     status = status_of(result)
+    saved_kind = kind or result.kind
     if status == NO_TEXT:
-        record(files_table, table, source, status, reason=NO_TEXT_REASON, warnings=result.warnings)
+        record(files_table, table, source, status, reason=NO_TEXT_REASON, warnings=result.warnings, kind=saved_kind)
     else:
         record(files_table, table, source, status, warnings=result.warnings, chunk_count=result.chunk_count,
-               fingerprint=fingerprint)
+               fingerprint=fingerprint, kind=saved_kind)
     return status, result.chunk_count
 
 
-def run(paths, converter, embedder, table, files_table, key, force=False, root=PROJECT_ROOT):
+def run(paths, converter, embedder, table, files_table, key, force=False, root=PROJECT_ROOT, kind=None):
     """Returns the exit code."""
     status_counts = Counter()
     chunk_count = 0
     for path in paths:
         try:
-            status, stored = index_and_record(path, converter, embedder, table, files_table, key, force, root)
+            status, stored = index_and_record(path, converter, embedder, table, files_table, key, force, root,
+                                              kind)
         except ServiceError as failure:
             print_service_error(failure)
             return EXIT_SERVICE_DOWN
@@ -178,6 +187,8 @@ def parse_arguments(arguments):
     parser = argparse.ArgumentParser(prog="python -m ingestion.index")
     parser.add_argument("paths", nargs="*", help="file hoặc thư mục (mặc định: data/)")
     parser.add_argument("--force", action="store_true", help="nạp lại cả file không đổi")
+    parser.add_argument("--kind", choices=KINDS, default=None,
+                        help="loại tài liệu (mặc định: tự nhận diện theo tên/tiêu đề)")
     return parser.parse_args(arguments)
 
 
@@ -193,7 +204,8 @@ def main(arguments):
     converter = build_converter()
     store_client = build_client()
     table = open_chunks(store_client, build_sparse_embedder())
-    return run(paths, converter, build_embedder(), table, open_files(store_client), key, force=options.force)
+    return run(paths, converter, build_embedder(), table, open_files(store_client), key,
+               force=options.force, kind=options.kind)
 
 
 if __name__ == "__main__":

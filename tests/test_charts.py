@@ -4,7 +4,8 @@ import unittest
 from streamlit.testing.v1 import AppTest
 
 from tests.store_fakes import make_chunk
-from ui.components.charts.drawing import BAR, LINE, PIE, chart_kinds, chart_rows, vietnamese_number
+from ui.components.charts.drawing import BAR, LINE, PIE, build_chart, chart_kinds, chart_png, chart_rows, vietnamese_number
+from ui.components.charts.maker import chartable
 from ui.components.charts.table_data import Column, TableData
 
 MONTHS = TableData(("Tháng 1", "Tháng 2"), (Column("Thu", "", (10, None)), Column("Chi", "", (4, 5))), False)
@@ -13,7 +14,7 @@ TARGETS = "| Mục | Mục tiêu | Thực tế |\n|---|---|---|\n| Giao hàng | 
 
 def page(tables, question):
     from ui.components.charts.maker import render_chart_maker
-    render_chart_maker(tables, "r1", question, opened=True)
+    render_chart_maker(tables, "r1", question)
 
 
 def table_chunk(index, text):
@@ -59,14 +60,14 @@ class ChartMakerTest(unittest.TestCase):
     def test_two_columns_of_one_scale_share_a_chart(self):
         app = self.open(table_chunk(0, TARGETS))
 
-        app.multiselect[0].set_value(["Mục tiêu", "Thực tế"]).run()
+        app.pills[0].set_value(["Mục tiêu", "Thực tế"]).run()
 
         self.assertEqual(len(charts(app)), 1)
 
     def test_columns_of_different_scales_get_a_chart_each(self):
         app = self.open(table_chunk(0, "| Mục | SL | Giá |\n|---|---|---|\n| A | 6 | 18.600.000 |\n| B | 8 | 3.200.000 |"))
 
-        app.multiselect[0].set_value(["SL", "Giá"]).run()
+        app.pills[0].set_value(["SL", "Giá"]).run()
 
         self.assertEqual(len(charts(app)), 2)
 
@@ -74,17 +75,50 @@ class ChartMakerTest(unittest.TestCase):
         both = self.open(table_chunk(0, TARGETS), question="Vẽ biểu đồ mục tiêu và thực tế")
         pie = self.open(table_chunk(0, TARGETS), question="Vẽ biểu đồ tròn cho thực tế")
 
-        self.assertEqual(both.multiselect[0].value, ["Mục tiêu", "Thực tế"])
-        self.assertEqual((pie.multiselect[0].value, pie.segmented_control[0].value), (["Thực tế"], PIE))
+        self.assertEqual(both.pills[0].value, ["Mục tiêu", "Thực tế"])
+        self.assertEqual((pie.pills[0].value, pie.segmented_control[0].value), (["Thực tế"], PIE))
 
     def test_kind_that_no_longer_fits_goes_back_to_bars(self):
         app = self.open(table_chunk(0, TARGETS))
         app.segmented_control[0].set_value(PIE).run()
 
-        app.multiselect[0].set_value(["Mục tiêu", "Thực tế"]).run()
+        app.pills[0].set_value(["Mục tiêu", "Thực tế"]).run()
 
         self.assertEqual(app.exception, [])
         self.assertEqual(app.segmented_control[0].value, BAR)
+
+    def test_parts_of_one_table_across_pages_make_one_choice(self):
+        first = dataclasses.replace(table_chunk(0, "| Tháng | Thu |\n|---|---|\n" + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(1, 9))),
+            table_id="data/a.pdf#table-1", table_part=0, pages=(1,))
+        second = dataclasses.replace(table_chunk(1, "| Tháng | Thu |\n|---|---|\n" + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(9, 13))),
+            table_id="data/a.pdf#table-1", table_part=1, pages=(2,))
+
+        choices = chartable([(1, first, "Báo cáo"), (1, second, "Báo cáo")])
+
+        self.assertEqual(len(choices), 1)
+        self.assertEqual(len(choices[0][2].labels), 12)
+        self.assertIn("trang 1–2", choices[0][3])
+
+    def test_different_tables_stay_separate_choices(self):
+        first = dataclasses.replace(table_chunk(0, TARGETS), table_id="data/a.pdf#table-1", table_part=0)
+        second = dataclasses.replace(table_chunk(1, TARGETS), table_id="data/a.pdf#table-2", table_part=0)
+
+        self.assertEqual(len(chartable([(1, first, "Báo cáo"), (2, second, "Báo cáo")])), 2)
+
+    def test_chart_draws_all_parts_of_one_table(self):
+        first = dataclasses.replace(table_chunk(0, "| Tháng | Thu |\n|---|---|\n" + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(1, 9))),
+            table_id="data/a.pdf#table-1", table_part=0)
+        second = dataclasses.replace(table_chunk(1, "| Tháng | Thu |\n|---|---|\n" + "\n".join(
+            f"| Tháng {month} | {month * 10} |" for month in range(9, 13))),
+            table_id="data/a.pdf#table-1", table_part=1)
+        app = self.open(first, second)
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.selectbox), 0)
+        self.assertEqual(len(charts(app)), 1)
 
     def test_no_chartable_table_draws_nothing(self):
         app = self.open(make_chunk(0, "chỉ có chữ"))
@@ -94,3 +128,31 @@ class ChartMakerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChartCardTest(unittest.TestCase):
+    def open(self, *chunks):
+        tables = [(number, chunk, f"Bảng {number}") for number, chunk in enumerate(chunks, 1)]
+        return AppTest.from_function(page, args=(tables, "")).run()
+
+    def test_chart_can_be_downloaded_as_png(self):
+        app = self.open(table_chunk(0, TARGETS))
+
+        downloads = [button for button in app.get("download_button") if button.label == "Tải hình"]
+        self.assertEqual(len(downloads), 1)
+        data = TableData(("A", "B"), (Column("Thu", "", (1, 2)),), False)
+        chart = build_chart(data, list(data.columns), BAR, {"Thu": "#257de0"})
+        self.assertTrue(chart_png(chart).startswith(b"\x89PNG"))
+
+    def test_pinned_chart_is_kept_for_the_report(self):
+        from ui.components.charts.maker import PIN_BUTTON
+        from ui.state.report import CHARTS_KEY
+        app = self.open(table_chunk(0, TARGETS))
+
+        [pin] = [button for button in app.button if button.label == PIN_BUTTON]
+        pin.click().run()
+
+        self.assertEqual(app.exception, [])
+        [entry] = app.session_state[CHARTS_KEY]
+        self.assertEqual((entry["kind"], entry["columns"]), (BAR, ("Mục tiêu",)))
+        self.assertIn("Đã đưa vào báo cáo.", [caption.value for caption in app.caption])

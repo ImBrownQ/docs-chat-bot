@@ -56,9 +56,10 @@ def result_of(path, status, chunk_count, files_table, root):
     return UploadResult(source, status, chunk_count, detail)
 
 
-def index_uploads(paths, converter, embedder, table, files_table, key, root=PROJECT_ROOT):
+def index_uploads(paths, converter, embedder, table, files_table, key, root=PROJECT_ROOT, kind=None):
     """Yields one result per file as soon as it is indexed, so the files done before an error are known.
     OllamaError is not caught: every later file would fail the same way."""
     for path in paths:
-        status, chunk_count = index_and_record(path, converter, embedder, table, files_table, key, False, root)
+        status, chunk_count = index_and_record(path, converter, embedder, table, files_table, key, False, root,
+                                               kind)
         yield result_of(path, status, chunk_count, files_table, root)

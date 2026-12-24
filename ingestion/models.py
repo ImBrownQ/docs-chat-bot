@@ -35,3 +35,5 @@ class Chunk:
     text: str
     pages: tuple                # sorted, unique, without None; empty for formats without pages
     element_kinds: tuple        # kinds of the grouped elements, in order of first appearance
+    table_id: str | None = None     # logical table the chunk belongs to; None outside tables
+    table_part: int | None = None   # 0-based part of that table, in reading order

@@ -2,11 +2,16 @@ import dataclasses
 import unittest
 
 from tests.store_fakes import make_chunk
-from ui.components.charts.table_data import Column, TableData, fits_one_axis, has_time_labels, read_number, read_table
+from ui.components.charts.table_data import (Column, TableData, fits_one_axis, has_time_labels, read_number, read_table,
+                                            read_table_parts)
 
 
 def table_chunk(text, source="data/a.docx"):
     return dataclasses.replace(make_chunk(0, text), source=source, element_kinds=("table",))
+
+
+def table_part(text, part, source="data/a.docx"):
+    return dataclasses.replace(table_chunk(text, source), table_id=f"{source}#table-1", table_part=part)
 
 
 class ReadNumberTest(unittest.TestCase):
@@ -64,13 +69,72 @@ class ReadTableTest(unittest.TestCase):
         header = "| Mục | Giá |\n|---|---|\n"
         repeated_labels = header + "| A | 1 |\n| A | 2 |"
         one_row = header + "| A | 1 |"
-        long_table = header + "\n".join(f"| M{number} | {number} |" for number in range(1, 40))
-        for text in (repeated_labels, one_row, long_table, "không có bảng"):
+        for text in (repeated_labels, one_row, "không có bảng"):
             with self.subTest(text[:40]):
                 self.assertIsNone(read_table(table_chunk(text)))
 
+    def test_long_table_is_kept(self):
+        header = "| Mục | Giá |\n|---|---|\n"
+        text = header + "\n".join(f"| M{number} | {number} |" for number in range(1, 40))
+
+        data = read_table(table_chunk(text))
+
+        self.assertEqual(len(data.labels), 39)
+
     def test_paragraph_chunk_has_no_table(self):
         self.assertIsNone(read_table(make_chunk(0, "| A | B |\n|---|---|\n| x | 1 |\n| y | 2 |")))
+
+
+HEADER = "| Tháng | Doanh thu |"
+SEPARATOR = "|---|---|"
+
+
+def months(start, end):
+    return [f"| Tháng {number} | {number}00 |" for number in range(start, end + 1)]
+
+
+class MergeTablePartsTest(unittest.TestCase):
+    def test_all_parts_are_joined_in_part_order(self):
+        first = table_part("\n".join([HEADER, SEPARATOR] + months(1, 8)), 0)
+        second = table_part("\n".join([HEADER, SEPARATOR] + months(9, 12)), 1)
+
+        data = read_table_parts([second, first])
+
+        self.assertEqual(data.labels, tuple(f"Tháng {number}" for number in range(1, 13)))
+        self.assertEqual(data.columns[0].values, tuple(number * 100 for number in range(1, 13)))
+
+    def test_merged_long_table_has_no_row_limit(self):
+        parts = [table_part("\n".join([HEADER, SEPARATOR] + months(start, start + 19)), index)
+                 for index, start in enumerate((1, 21, 41))]
+
+        data = read_table_parts(parts)
+
+        self.assertEqual(len(data.labels), 60)
+
+    def test_repeated_header_and_totals_are_left_out(self):
+        first = table_part("\n".join([HEADER, SEPARATOR] + months(1, 4) + ["| Tổng cộng | 1000 |"]), 0)
+        second = table_part("\n".join([HEADER, SEPARATOR] + months(5, 6) + ["| Tổng cộng | 2100 |"]), 1)
+
+        data = read_table_parts([first, second])
+
+        self.assertEqual(data.labels, ("Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6"))
+        self.assertTrue(data.has_total)
+
+    def test_page_continuation_without_header_is_joined(self):
+        first = table_part("\n".join([HEADER, SEPARATOR] + months(1, 4)), 0)
+        second = table_part("\n".join(months(5, 6)), 1)
+
+        data = read_table_parts([first, second])
+
+        self.assertEqual(len(data.labels), 6)
+
+    def test_parts_of_different_width_or_duplicate_labels_are_refused(self):
+        first = table_part("\n".join([HEADER, SEPARATOR] + months(1, 2)), 0)
+        wider = table_part("\n".join([HEADER + " | Khác |", "|---|---|---|", "| Tháng 3 | 300 | 30 |"]), 1)
+        repeated = table_part("\n".join([HEADER, SEPARATOR] + months(2, 3)), 1)
+
+        self.assertIsNone(read_table_parts([first, wider]))
+        self.assertIsNone(read_table_parts([first, repeated]))
 
 
 class ChartRulesTest(unittest.TestCase):

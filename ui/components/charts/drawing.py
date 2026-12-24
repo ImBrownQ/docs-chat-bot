@@ -1,5 +1,9 @@
 """Draw the columns of a table with Altair. No widgets here, so a report can draw the same charts."""
+import json
+from functools import lru_cache
+
 import altair as alt
+import vl_convert as vlc
 
 from ui.components.charts.table_data import has_time_labels
 
@@ -9,6 +13,7 @@ PIE = "Tròn"
 MAX_SLICES = 6
 CHART_HEIGHT = 320
 BAR_SIZE = 24
+PNG_SCALE = 2
 # in fixed order, checked for colour blindness
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
 # Vega writes 1,234.5: swap the two marks
@@ -67,7 +72,7 @@ def pie_chart(base, labels):
 
 
 def with_axes(base, labels, columns, colors):
-    """What bars and lines share: labels across, values up, one colour per column."""
+    """What lines and pie share: labels across, values up, one colour per column."""
     names = [column.name for column in columns]
     legend = alt.Legend(orient="top") if len(names) > 1 else None
     scale = alt.Scale(domain=names, range=[colors[name] for name in names])
@@ -78,14 +83,38 @@ def with_axes(base, labels, columns, colors):
     )
 
 
+def with_bar_axes(base, labels, columns, colors):
+    """Horizontal bars: labels down, values across, one colour per column."""
+    names = [column.name for column in columns]
+    legend = alt.Legend(orient="top") if len(names) > 1 else None
+    scale = alt.Scale(domain=names, range=[colors[name] for name in names])
+    return base.encode(
+        y=alt.Y("label:N", sort=labels, title=None, axis=alt.Axis(labelLimit=140)),
+        x=alt.X("value:Q", title=axis_title(columns) or None, axis=alt.Axis(labelExpr=AXIS_NUMBER, tickCount=5)),
+        color=alt.Color("series:N", title=None, legend=legend, scale=scale),
+    )
+
+
 def line_chart(base):
     return base.mark_line(point=alt.OverlayMarkDef(size=70), strokeWidth=2)
 
 
-def bar_chart(base, names):
+def bar_chart(base, labels, columns, colors):
+    names = [column.name for column in columns]
+    chart = with_bar_axes(base, labels, columns, colors)
     if len(names) == 1:
-        return base.mark_bar(cornerRadiusEnd=4, size=BAR_SIZE)
-    return base.mark_bar(cornerRadiusEnd=4).encode(xOffset=alt.XOffset("series:N", sort=names))
+        return chart.mark_bar(cornerRadiusEnd=4, size=BAR_SIZE)
+    return chart.mark_bar(cornerRadiusEnd=4).encode(yOffset=alt.YOffset("series:N", sort=names))
+
+
+@lru_cache(maxsize=32)
+def chart_png_from_spec(spec_json):
+    return vlc.vegalite_to_png(json.loads(spec_json), scale=PNG_SCALE)
+
+
+def chart_png(chart):
+    """PNG bytes of a built Altair chart, for the download button and the Word report."""
+    return chart_png_from_spec(json.dumps(chart.to_dict(), sort_keys=True))
 
 
 def build_chart(data, columns, kind, colors):
@@ -98,6 +127,5 @@ def build_chart(data, columns, kind, colors):
     elif kind == LINE:
         chart = line_chart(with_axes(base, labels, columns, colors))
     else:
-        names = [column.name for column in columns]
-        chart = bar_chart(with_axes(base, labels, columns, colors), names)
+        chart = bar_chart(base, labels, columns, colors)
     return chart.properties(height=CHART_HEIGHT)

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 TABLE_KIND = "table"
 SPREADSHEET_SUFFIX = ".xlsx"        # its cells are raw values: 52.125 has decimals; in the other formats 1.200 is 1200
 MIN_ROWS = 2
-MAX_ROWS = 20                       # more bars than this cannot be read, and may be one part of a longer table
 MAX_SCALE_RATIO = 20                # columns further apart would flatten the smaller one
 SEPARATOR_ROW = re.compile(r"\|[\s:|-]+\|?")
 NUMBER_AND_UNIT = re.compile(r"(\(?)([-+]?\d[\d.,]*)(\)?)\s*(%|[^\W\d_][^\d]*)?")
@@ -113,19 +112,58 @@ def read_column(name, cells, dot_is_decimal):
 
 def read_table(chunk):
     """None when the chunk holds no table that makes an honest chart."""
-    if TABLE_KIND not in chunk.element_kinds:
+    return read_table_parts([chunk])
+
+
+def part_key(item):
+    """Chunks with a table_part sort by it; the others keep their original order after them."""
+    position, chunk = item
+    if chunk.table_part is None:
+        return (1, position)
+    return (0, chunk.table_part)
+
+
+def part_order(numbered_chunks):
+    return sorted(numbered_chunks, key=part_key)
+
+
+def joined_rows(chunks):
+    """(header, body_rows, has_total), or None when a row does not fit the header."""
+    header = None
+    body = []
+    has_total = False
+    for _position, chunk in part_order(list(enumerate(chunks))):
+        rows = table_rows(chunk.text)
+        if not rows:
+            continue
+        if header is None:
+            header, rows = rows[0], rows[1:]
+        elif rows[0] == header:
+            rows = rows[1:]
+        for row in rows:
+            if len(row) != len(header):
+                return None
+            if TOTAL_LABEL.match(row[0]):
+                has_total = True
+                continue
+            body.append(row)
+    if header is None:
         return None
-    rows = table_rows(chunk.text)
-    if not rows:
+    return header, body, has_total
+
+
+def read_table_parts(chunks):
+    """Merge the parts of one logical table, in part order, into TableData or None."""
+    if not chunks or any(TABLE_KIND not in chunk.element_kinds for chunk in chunks):
         return None
-    header = rows[0]
-    if any(len(row) != len(header) for row in rows):
+    joined = joined_rows(chunks)
+    if joined is None:
         return None
-    body = [row for row in rows[1:] if not TOTAL_LABEL.match(row[0])]
+    header, body, has_total = joined
     labels = tuple(row[0] for row in body)
-    if not MIN_ROWS <= len(labels) <= MAX_ROWS or len(set(labels)) != len(labels) or "" in labels:
+    if len(labels) < MIN_ROWS or len(set(labels)) != len(labels) or "" in labels:
         return None
-    dot_is_decimal = chunk.source.lower().endswith(SPREADSHEET_SUFFIX)
+    dot_is_decimal = chunks[0].source.lower().endswith(SPREADSHEET_SUFFIX)
     columns = []
     for index, name in enumerate(header[1:], start=1):
         column = read_column(name, [row[index] for row in body], dot_is_decimal)
@@ -133,7 +171,7 @@ def read_table(chunk):
             columns.append(column)
     if not columns:
         return None
-    return TableData(labels, tuple(columns), has_total=len(body) < len(rows) - 1)
+    return TableData(labels, tuple(columns), has_total=has_total)
 
 
 def largest(column):

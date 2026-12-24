@@ -30,6 +30,7 @@ class FileStatus:
     content_hash: str       # empty unless indexed
     pipeline_key: str       # empty unless indexed
     indexed_at: str
+    kind: str = ""          # a document kind from ingestion.document_kind; empty on rows from before kinds
 
 
 def open_files(client, prefix=COLLECTION_PREFIX):
@@ -40,6 +41,7 @@ def open_files(client, prefix=COLLECTION_PREFIX):
 def payload_to_status(payload):
     fields = dict(payload)
     fields["warnings"] = tuple(payload["warnings"])
+    fields["kind"] = payload.get("kind", "")
     return FileStatus(**fields)
 
 

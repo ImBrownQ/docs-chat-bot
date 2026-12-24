@@ -17,15 +17,16 @@ from tests.test_upload import tiny_docx_bytes
 from tests.store_fakes import memory_table, memory_files_table
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
-from ui.views.documents import BUSY_MESSAGE, INDEX_BUTTON
+from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON
+from ui.views.library import ADD_BUTTON_KEY
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def page(api):
     # AppTest runs this function's source as a script, so imports live inside it
-    from ui.views.documents import render_documents
-    render_documents(api)
+    from ui.views.library import render_library
+    render_library(api)
 
 
 def answer_tags(request):
@@ -56,19 +57,23 @@ class UploadPageTest(unittest.TestCase):
                         upload_lock=self.lock, upload_folder=self.upload_folder)
         return AppTest.from_function(page, args=(api,)).run()
 
+    def open_upload(self, app):
+        return app.button(key=ADD_BUTTON_KEY).click().run()
+
     def upload_and_index(self, app, files):
+        app = self.open_upload(app)
         app.file_uploader[0].set_value(files).run()
         return app.button(key="index-uploads").click().run()
 
     def test_missing_ocr_shows_no_technical_word(self):
-        app = self.open_page(load_converter=Mock(side_effect=ParseError("thiếu Tesseract")))
+        app = self.open_upload(self.open_page(load_converter=Mock(side_effect=ParseError("thiếu Tesseract"))))
 
         self.assertEqual(app.exception, [])
         self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
         self.assertEqual(len(app.file_uploader), 0)
 
     def test_button_is_disabled_until_a_file_is_chosen(self):
-        app = self.open_page()
+        app = self.open_upload(self.open_page())
 
         self.assertEqual(app.button(key="index-uploads").label, INDEX_BUTTON)
         self.assertTrue(app.button(key="index-uploads").disabled)
@@ -84,7 +89,9 @@ class UploadPageTest(unittest.TestCase):
         self.assertFalse(self.lock.locked())
 
     def test_widget_accepts_only_supported_types(self):
-        self.assertEqual(sorted(self.open_page().file_uploader[0].allowed_type), [".docx", ".pdf", ".pptx", ".xlsx"])
+        app = self.open_upload(self.open_page())
+
+        self.assertEqual(sorted(app.file_uploader[0].allowed_type), [".docx", ".pdf", ".pptx", ".xlsx"])
 
     def test_unreadable_file_is_shown_as_an_error(self):
         converter = CountingConverter(failures={"a.docx": ParseError("hỏng")})

@@ -74,6 +74,62 @@ class TestTables(unittest.TestCase):
         self.assertEqual(len(data_rows), DATA_ROW_COUNT)
 
 
+class TestTableIdentity(unittest.TestCase):
+    def table(self, rows, page=1, heading_path=("A",)):
+        text = TABLE_HEADER + "\n" + "\n".join(rows)
+        return element(text, kind="table", page=page, heading_path=heading_path)
+
+    def test_parts_of_a_long_table_share_table_id_and_keep_order(self):
+        chunks = chunk_document(document([element(long_table(), kind="table")]), max_chars=300)
+        self.assertGreater(len(chunks), 1)
+        self.assertEqual({chunk.table_id for chunk in chunks}, {"f.pdf#table-1"})
+        self.assertEqual([chunk.table_part for chunk in chunks], list(range(len(chunks))))
+
+    def test_consecutive_tables_with_the_same_header_are_one_table(self):
+        first = self.table(["| mức 1 | 1 ngày |", "| mức 2 | 2 ngày |"], page=1)
+        second = self.table(["| mức 3 | 3 ngày |", "| mức 4 | 4 ngày |"], page=2)
+        chunks = chunk_document(document([first, second]))
+        self.assertEqual({chunk.table_id for chunk in chunks}, {"f.pdf#table-1"})
+        self.assertEqual([chunk.table_part for chunk in chunks], [0, 1])
+
+    def test_table_on_next_page_without_repeated_header_continues(self):
+        first = self.table(["| mức 1 | 1 ngày |", "| mức 2 | 2 ngày |"], page=1)
+        second = Element(SOURCE, 2, "table", "| mức 3 | 3 ngày |\n|---|---|\n| mức 4 | 4 ngày |",
+                         ("A",), None)
+        chunks = chunk_document(document([first, second]))
+        self.assertEqual({chunk.table_id for chunk in chunks}, {"f.pdf#table-1"})
+
+    def test_table_with_a_different_header_on_next_page_starts_a_new_table(self):
+        first = self.table(["| mức 1 | 1 ngày |", "| mức 2 | 2 ngày |"], page=1)
+        second = Element(SOURCE, 2, "table", "| Bậc | Hạn |\n|---|---|\n| mức 3 | 3 ngày |\n| mức 4 | 4 ngày |",
+                         ("A",), None)
+        chunks = chunk_document(document([first, second]))
+        self.assertEqual([chunk.table_id for chunk in chunks], ["f.pdf#table-1", "f.pdf#table-2"])
+
+    def test_table_without_a_header_starts_a_new_table(self):
+        first = element("chỉ có chữ", kind="table", page=1)
+        second = self.table(["| mức 3 | 3 ngày |", "| mức 4 | 4 ngày |"], page=2)
+        chunks = chunk_document(document([first, second]))
+        self.assertEqual([chunk.table_id for chunk in chunks], ["f.pdf#table-1", "f.pdf#table-2"])
+
+    def test_other_table_or_section_starts_a_new_table_id(self):
+        same_header = self.table(["| mức 1 | 1 ngày |", "| mức 2 | 2 ngày |"])
+        other_heading = self.table(["| mức 3 | 3 ngày |", "| mức 4 | 4 ngày |"], heading_path=("B",))
+        chunks = chunk_document(document([same_header, other_heading]))
+        self.assertEqual([chunk.table_id for chunk in chunks], ["f.pdf#table-1", "f.pdf#table-2"])
+
+    def test_other_table_after_a_paragraph_is_separate(self):
+        first = self.table(["| mức 1 | 1 ngày |", "| mức 2 | 2 ngày |"])
+        second = self.table(["| mức 3 | 3 ngày |", "| mức 4 | 4 ngày |"])
+        chunks = chunk_document(document([first, element("ghi chú"), second]))
+        tables = [chunk for chunk in chunks if chunk.element_kinds == ("table",)]
+        self.assertEqual([chunk.table_id for chunk in tables], ["f.pdf#table-1", "f.pdf#table-2"])
+
+    def test_non_table_chunks_have_no_table_identity(self):
+        chunk = chunk_document(document([element("p1")]))[0]
+        self.assertEqual((chunk.table_id, chunk.table_part), (None, None))
+
+
 class TestMetadata(unittest.TestCase):
     def test_pages_are_sorted_unique_without_none(self):
         elements = [element("p1", page=4), element("p2", page=3), element("p3", page=3)]

@@ -32,9 +32,9 @@ docs-chat-bot/
 
 ## Trạng thái
 
-MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
+MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Giao diện v2 có ba trang Trợ lý / Tài liệu / Báo cáo: thư viện tài liệu (tìm, lọc loại, chọn nhiều), tóm tắt một tài liệu, báo cáo so sánh nhiều tài liệu kèm biểu đồ và tải file Word. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
 
-Chưa có: API (`api/`), tải tài liệu lên từ giao diện, hội thoại nhiều lượt.
+Chưa có: API (`api/`), hội thoại nhiều lượt, đăng nhập/phân quyền.
 
 ## Chạy
 
@@ -47,12 +47,12 @@ Re-rank (xếp lại kết quả tìm kiếm bằng cross-encoder): mặc địn
 ```bash
 source .venv/bin/activate
 export TESSDATA_PREFIX=/thu/muc/tessdata          # xem mục Cài đặt
-python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...); file không đổi được bỏ qua, --force để nạp lại hết
+python -m ingestion.index                          # nạp cả data/ (hoặc: python -m ingestion.index <file|thư mục> ...); file không đổi được bỏ qua, --force để nạp lại hết, --kind để ép loại tài liệu
 python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực từ ngày nào?"   # hỏi một câu ở terminal
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở collection `files` trong Qdrant; file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này).
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm 👍/👎 được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 
