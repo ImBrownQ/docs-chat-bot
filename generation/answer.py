@@ -3,7 +3,9 @@ import re
 from dataclasses import dataclass
 
 from generation.citations import CITATION_PATTERN, cited_chunks
+from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
+from generation.rewrite import rewrite_question
 from ingestion.ollama import ollama_errors
 from retrieval.retriever import document_to_chunk
 
@@ -15,6 +17,7 @@ class Answer:
     cited: bool         # has a valid citation, or says not found; False means warn the user
     not_found: bool
     chunks: tuple       # every chunk the search found, cited or not, best first
+    rewritten_question: str = ""
 
 
 NOT_FOUND_SENTENCE = NOT_FOUND.rstrip(".").casefold()
@@ -38,14 +41,21 @@ def says_not_found(text):
     return rest.strip() == "" or rest.startswith(SENTENCE_END)
 
 
-def answer_question(question, retriever, chat):
+def answer_question(question, retriever, chat, history=()):
     """retriever is any LangChain retriever whose documents come from chunk_to_document."""
-    documents = retriever.invoke(question)
+    selected_history = select_history(history)
+    rewritten = ""
+    if selected_history:
+        rewritten = rewrite_question(question, selected_history, chat)
+    query = rewritten or question
+    documents = retriever.invoke(query)
     chunks = tuple(document_to_chunk(document) for document in documents)
     with ollama_errors(chat.model):
-        text = chat.invoke(build_messages(question, chunks)).content
+        text = chat.invoke(build_messages(question, chunks, selected_history)).content
     if says_not_found(text):
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
-        return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks)
+        return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks,
+                      rewritten_question=rewritten)
     citations = tuple(cited_chunks(text, chunks))
-    return Answer(text=text, citations=citations, cited=bool(citations), not_found=False, chunks=chunks)
+    return Answer(text=text, citations=citations, cited=bool(citations), not_found=False, chunks=chunks,
+                  rewritten_question=rewritten)

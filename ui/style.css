@@ -111,6 +111,10 @@
   background: #ffffff;
   border-color: #dce2e0;
 }
+[data-testid="stSidebar"] [class*="st-key-conversation-"] button {
+  justify-content: flex-start;
+  text-align: left;
+}
 .st-key-file-warnings summary [data-testid="stMarkdownContainer"],
 .st-key-file-warnings summary > span,
 .st-key-file-warnings summary > span > div {

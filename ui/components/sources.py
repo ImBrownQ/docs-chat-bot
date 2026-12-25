@@ -5,8 +5,9 @@ from pathlib import Path
 import streamlit as st
 
 from generation.citations import HEADING_SEPARATOR, LABEL_SEPARATOR, excerpt, page_text
-from ui.components.charts.table_data import TABLE_KIND, table_rows
+from ui.components.charts.table_data import table_rows
 from ui.components.document_names import display_name
+from ui.services.chart_sources import TABLE_KIND
 
 EXCERPT_CHARS = 300
 PREVIEW_ROWS = 3

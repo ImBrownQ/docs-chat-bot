@@ -154,7 +154,7 @@ class FailureTest(unittest.TestCase):
         self.assertEqual(len(replies[1].error), 1)
 
     def test_unexpected_error_shows_generic_message(self):
-        with self.assertLogs("ui.services.api_client", level="ERROR"):
+        with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
             app = ask(open_page(FailingChat(RuntimeError("boom"))))
 
         reply = assistant_messages(app)[0]

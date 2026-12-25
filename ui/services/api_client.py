@@ -7,12 +7,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from generation.answer import answer_question
-from generation.qa_log import answer_record, append_record, rating_record
 from generation.report import ReportDocument, build_report_docx, shorten_highlights
 from generation.report import add_penalty_points as add_penalty_highlights
 from generation.report import build_report as build_comparison
-from generation.summary import summarize_document
 from ingestion.document_kind import guess_kind
 from ingestion.errors import ServiceError
 from ingestion.file_status import files_to_check, load_statuses
@@ -21,18 +18,18 @@ from ingestion.models import ParseError
 from ingestion.source_files import read_source, source_exists
 from ingestion.store import list_source_chunks, list_titles
 from ingestion.upload import UploadError, index_uploads, save_upload
-from retrieval.retriever import EmptyIndexError
-from ui.services.api_types import DocumentRow, Exchange, UploadBusyError
-
-LOG_CHANNEL = "ui"
-UNEXPECTED_ERROR = "Có lỗi khi trả lời. Xem terminal."       # for the question log; users read SERVICE_ERROR
-EMPTY_DOCUMENT_NOTICE = "Tài liệu này chưa có nội dung để tóm tắt."
+from ui.services.api_types import (
+    ConversationUnavailableError,
+    DocumentRow,
+    UploadBusyError,
+)
+from ui.services.conversation_service import ConversationClient
+from ui.services.exchange_flow import SAFE_REWRITE_ERROR as SAFE_REWRITE_ERROR
+from ui.services.exchange_flow import ask as ask_flow
+from ui.services.exchange_flow import rate as rate_flow
+from ui.services.exchange_flow import summarize as summarize_flow
 
 logger = logging.getLogger(__name__)
-
-
-def summary_question(title):
-    return f"Tóm tắt tài liệu “{title}”"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -50,6 +47,7 @@ class ApiClient:
     load_converter: Any = None
     upload_lock: Any = None
     upload_folder: Any = None
+    conversations: ConversationClient | None = None
 
     def document_titles(self):
         """{source: title}"""
@@ -121,47 +119,43 @@ class ApiClient:
     def report_word(self, report, names, chart_images=()):
         return build_report_docx(report, names, chart_images)
 
-    def ask(self, question):
-        answer, error, notice = self._answer_or_failure(question)
-        record = answer_record(question, LOG_CHANNEL, answer=answer, error=error or notice)
-        append_record(record, self.log_path)
-        return Exchange(question, record["id"], answer=answer, error=error, notice=notice)
+    def ask(self, question, user_id="", conversation_id="", unsaved=()):
+        return ask_flow(self, question, user_id=user_id, conversation_id=conversation_id, unsaved=unsaved)
 
-    def summarize(self, source):
-        """Summarize one whole document as an exchange, logged like an answer."""
-        question = summary_question(source)
-        try:
-            chunks = tuple(list_source_chunks(self.table, source))
-            if not chunks:
-                answer, error, notice = None, "", EMPTY_DOCUMENT_NOTICE
-            else:
-                question = summary_question(chunks[0].title or source)
-                answer, error, notice = summarize_document(chunks, self.chat), "", ""
-        except ServiceError as failure:
-            logger.error("Summarizing %s failed: %s %s", source, failure, failure.hint)
-            answer, error, notice = None, str(failure), ""
-        except Exception:
-            logger.exception("Summarizing %r failed", source)
-            answer, error, notice = None, UNEXPECTED_ERROR, ""
-        record = answer_record(question, LOG_CHANNEL, answer=answer, error=error or notice)
-        append_record(record, self.log_path)
-        return Exchange(question, record["id"], answer=answer, error=error, notice=notice)
+    def summarize(self, source, user_id="", conversation_id=""):
+        return summarize_flow(self, source, user_id=user_id, conversation_id=conversation_id)
 
-    def _answer_or_failure(self, question):
-        """Returns (answer, error, notice): one of them is set."""
-        try:
-            return answer_question(question, self.retriever, self.chat), "", ""
-        except EmptyIndexError as empty:
-            return None, "", str(empty)          # store emptied after the page opened
-        except ServiceError as failure:
-            logger.error("Answering failed: %s %s", failure, failure.hint)
-            return None, str(failure), ""
-        except Exception:
-            logger.exception("Answering %r failed", question)
-            return None, UNEXPECTED_ERROR, ""
+    def rate(self, record_id, rating, user_id="", exchange_id=""):
+        return rate_flow(self, record_id, rating, user_id=user_id, exchange_id=exchange_id)
 
-    def rate(self, record_id, rating):
-        append_record(rating_record(record_id, rating), self.log_path)
+    def _conversation_client(self):
+        if self.conversations is None:
+            raise ConversationUnavailableError("Conversation storage is not configured.")
+        return self.conversations
+
+    def demo_users(self):
+        return self.conversations.demo_users() if self.conversations is not None else ()
+
+    def list_conversations(self, user_id):
+        return self._conversation_client().list_conversations(user_id)
+
+    def load_conversation(self, user_id, conversation_id):
+        return self._conversation_client().load_conversation(user_id, conversation_id)
+
+    def rename_conversation(self, user_id, conversation_id, title):
+        return self._conversation_client().rename_conversation(user_id, conversation_id, title)
+
+    def delete_conversation(self, user_id, conversation_id):
+        self._conversation_client().delete_conversation(user_id, conversation_id)
+
+    def search_conversations(self, user_id, query):
+        return self._conversation_client().search_conversations(user_id, query)
+
+    def save_chart(self, user_id, exchange_id, chart):
+        return self._conversation_client().save_chart(user_id, exchange_id, chart)
+
+    def exchange_charts(self, user_id, exchange_id):
+        return self._conversation_client().charts(user_id, exchange_id)
 
     def prepare_uploads(self):
         """Raises ServiceError when files cannot be read here: Tesseract or its Vietnamese data is missing."""

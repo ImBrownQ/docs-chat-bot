@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Lint and type check
 
 - Lint: `ruff check .`
-- Type check: `ty check ingestion retrieval generation ui`
+- Type check: `ty check ingestion retrieval generation ui conversations`
 - Both tools are pinned in `[project.optional-dependencies] dev` and `requirements.lock`; CI runs them in `.github/workflows/ci.yml`.
 
 ### Shell Output

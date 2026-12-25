@@ -1,0 +1,100 @@
+import dataclasses
+import unittest
+
+from generation.answer import Answer
+from generation.history import (
+    MAX_HISTORY_CHARS,
+    MAX_HISTORY_TURNS,
+    HistoryTurn,
+    history_chars,
+    select_history,
+    turns_from_exchanges,
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class FakeExchange:
+    question: str
+    answer: Answer | None = None
+
+
+def answer(text):
+    return Answer(text=text, citations=(), cited=True, not_found=False, chunks=())
+
+
+def turn(number):
+    return HistoryTurn(question=f"câu {number}", answer=f"đáp {number}")
+
+
+class SelectHistoryTest(unittest.TestCase):
+    def test_keeps_at_most_the_five_most_recent_turns_in_order(self):
+        turns = [turn(number) for number in range(8)]
+
+        selected = select_history(turns)
+
+        self.assertEqual(MAX_HISTORY_TURNS, 5)
+        self.assertEqual(selected, tuple(turn(number) for number in range(3, 8)))
+
+    def test_empty_history_stays_empty(self):
+        self.assertEqual(select_history(()), ())
+
+    def test_character_budget_drops_oldest_turns_first(self):
+        turns = [
+            HistoryTurn(question="q1", answer="a" * 10),
+            HistoryTurn(question="q2", answer="b" * 10),
+            HistoryTurn(question="q3", answer="c" * 10),
+        ]
+
+        selected = select_history(turns, max_chars=30)
+
+        self.assertEqual([item.question for item in selected], ["q2", "q3"])
+        self.assertLessEqual(history_chars(selected), 30)
+
+    def test_default_character_budget_is_enforced(self):
+        turns = [HistoryTurn(question=f"câu {number}", answer="x" * (MAX_HISTORY_CHARS // 2))
+                 for number in range(5)]
+
+        selected = select_history(turns)
+
+        self.assertTrue(selected)
+        self.assertLessEqual(history_chars(selected), MAX_HISTORY_CHARS)
+        self.assertEqual(selected[-1], turns[-1])
+        self.assertNotIn(turns[0], selected)
+
+    def test_a_single_too_long_turn_is_clipped_to_the_budget(self):
+        turns = [HistoryTurn(question="Câu hỏi dài", answer="y" * 200)]
+
+        selected = select_history(turns, max_chars=40)
+
+        self.assertEqual(len(selected), 1)
+        self.assertLessEqual(history_chars(selected), 40)
+        self.assertTrue(selected[0].question.startswith("Câu hỏi"))
+        self.assertTrue(selected[0].answer.endswith("…") or selected[0].answer == "")
+
+    def test_negative_or_zero_limits_give_no_history(self):
+        self.assertEqual(select_history([turn(1)], max_turns=0), ())
+        self.assertEqual(select_history([turn(1)], max_chars=0), ())
+
+    def test_chars_are_question_plus_answer_length(self):
+        self.assertEqual(history_chars([HistoryTurn("abc", "de")]), 5)
+
+
+class TurnsFromExchangesTest(unittest.TestCase):
+    def test_only_answer_bearing_exchanges_become_turns(self):
+        exchanges = [
+            FakeExchange("Câu một", answer("Trả lời một")),
+            FakeExchange("Câu lỗi", None),
+            FakeExchange("Câu thông báo", None),
+            FakeExchange("Câu hai", answer("Trả lời hai [1]")),
+        ]
+
+        turns = turns_from_exchanges(exchanges)
+
+        self.assertEqual(turns, (
+            HistoryTurn("Câu một", "Trả lời một"),
+            HistoryTurn("Câu hai", "Trả lời hai [1]"),
+        ))
+
+
+if __name__ == "__main__":
+    unittest.main()

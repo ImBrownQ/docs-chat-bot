@@ -6,12 +6,22 @@ import streamlit as st
 
 from ingestion.document_kind import KINDS
 from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING
+from ui.components.conversations import demo_users_of, ensure_active_user
 from ui.components.document_names import display_name, display_names
 from ui.components.upload import open_upload_dialog
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
 from ui.state.report import selected_sources, toggle_source
-from ui.state.session import current_history
+from ui.state.session import (
+    AnsweredExchange,
+    answered_box,
+    begin_waiting,
+    current_history,
+    end_waiting,
+    load_generation,
+    selected_conversation_id,
+    settle_answered,
+)
 
 TITLE = "Tài liệu"
 SUBTITLE = "Chọn một file để tóm tắt, hoặc nhiều file để lập báo cáo."
@@ -141,9 +151,25 @@ def retain_known(known_sources):
 
 
 def summarize_into_history(api, source, open_chat):
+    users = demo_users_of(api)
+    if not users:
+        with st.spinner(SUMMARY_SPINNER):
+            exchange = api.summarize(source)
+        current_history().append(exchange)
+        open_chat()
+        return
+    user_id = ensure_active_user(users)
+    conversation_id = selected_conversation_id()
     with st.spinner(SUMMARY_SPINNER):
-        exchange = api.summarize(source)
-    current_history().append(exchange)
+        box = answered_box()
+        generation = load_generation()
+        waiting_token = begin_waiting()
+        try:
+            exchange = api.summarize(source, user_id=user_id, conversation_id=conversation_id)
+            box.append(AnsweredExchange(exchange, conversation_id, generation))
+        finally:
+            end_waiting(waiting_token)
+        settle_answered()
     open_chat()
 
 

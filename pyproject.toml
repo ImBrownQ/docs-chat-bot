@@ -9,7 +9,7 @@ dev = ["ruff==0.17.8", "ty==1.5.0"]
 e2e = ["playwright==1.66.0"]       # browser test of the UI; then: python -m playwright install chromium
 
 [tool.setuptools]
-packages = ["ingestion", "ingestion.documents", "retrieval", "generation", "generation.report", "api", "ui", "ui.components", "ui.components.charts", "ui.components.report", "ui.services", "ui.state", "ui.views", "eval"]
+packages = ["ingestion", "ingestion.documents", "retrieval", "generation", "generation.report", "conversations", "api", "ui", "ui.components", "ui.components.charts", "ui.components.report", "ui.services", "ui.state", "ui.views", "eval"]
 
 [tool.ruff]
 target-version = "py313"

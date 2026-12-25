@@ -35,6 +35,11 @@ def toggle_source(source, chosen):
         sources.remove(source)
 
 
+def clear_report_state():
+    for key in (CHARTS_KEY, SELECTED_KEY, DRAFT_KEY, VERSIONS_KEY):
+        st.session_state.pop(key, None)
+
+
 def report_draft():
     return st.session_state.get(DRAFT_KEY)
 

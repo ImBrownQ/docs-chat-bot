@@ -100,8 +100,10 @@ class ChatEndToEndTest(unittest.TestCase):
         if count_rows(table) == 0:
             raise RuntimeError("Empty store: run python -m ingestion.index first")
         cls.source_count = len(list_sources(table))
-        cls.qa_log_path = Path(tempfile.mkdtemp()) / "qa.jsonl"     # keep test questions out of logs/
-        start_app(cls, {"QA_LOG_PATH": str(cls.qa_log_path)})
+        temp_folder = Path(tempfile.mkdtemp())
+        cls.qa_log_path = temp_folder / "qa.jsonl"                 # keep test questions out of logs/
+        start_app(cls, {"QA_LOG_PATH": str(cls.qa_log_path),
+                        "CONVERSATION_DB_PATH": str(temp_folder / "conversations.sqlite3")})
 
     def setUp(self):
         self.page = self.browser.new_page()     # a new page is a new Streamlit session

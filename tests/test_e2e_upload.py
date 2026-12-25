@@ -44,7 +44,8 @@ class UploadEndToEndTest(unittest.TestCase):
         prefix = f"e2e_{uuid.uuid4().hex}_"
         cls.addClassCleanup(delete_collections, prefix)
         start_app(cls, {"COLLECTION_PREFIX": prefix, "UPLOAD_FOLDER": str(folder / "uploads"),
-                        "QA_LOG_PATH": str(folder / "qa.jsonl")})
+                        "QA_LOG_PATH": str(folder / "qa.jsonl"),
+                        "CONVERSATION_DB_PATH": str(folder / "conversations.sqlite3")})
 
     def setUp(self):
         self.page = self.browser.new_page()
