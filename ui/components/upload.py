@@ -15,7 +15,8 @@ from ui.services.api_client import ServiceError, UploadBusyError
 TITLE = "Thêm tài liệu"
 UPLOADER_LABEL = "Chọn file PDF, DOCX, PPTX hoặc XLSX"
 KIND_LABEL = "Loại tài liệu"
-KIND_OPTIONS = (AUTO_KIND, *KINDS)
+KEEP_KIND = "Giữ loại hiện tại"
+KIND_OPTIONS = (KEEP_KIND, AUTO_KIND, *KINDS)
 KIND_KEY = "upload-kind"
 INDEX_BUTTON = "Thêm vào thư viện"
 INDEX_BUTTON_KEY = "index-uploads"
@@ -28,8 +29,12 @@ BUSY_MESSAGE = "Đang có người khác thêm tài liệu. Bạn đợi một l
 logger = logging.getLogger(__name__)
 
 
-def kind_value(option):
-    return None if option == AUTO_KIND else option
+def kind_choice(option):
+    if option == KEEP_KIND:
+        return None, False
+    if option == AUTO_KIND:
+        return None, True
+    return option, False
 
 
 def render_result(result):
@@ -46,12 +51,12 @@ def render_result(result):
         st.error(f"{name}: {advice_for(result.status)}.")
 
 
-def index_with_progress(paths, api, kind=None):
+def index_with_progress(paths, api, kind=None, auto_kind=False):
     """Returns the results of the files indexed, also those done before a service failed (shown here)."""
     results = []
     with st.status(RUNNING_LABEL) as progress:
         try:
-            for result in api.index_files(paths, kind):
+            for result in api.index_files(paths, kind, auto_kind):
                 results.append(result)
         except ServiceError as failure:
             progress.update(label=FAILED_LABEL, state="error")
@@ -62,12 +67,12 @@ def index_with_progress(paths, api, kind=None):
     return results
 
 
-def add_files(uploaded_files, api, kind=None):
+def add_files(uploaded_files, api, kind=None, auto_kind=False):
     with api.exclusive_upload():
         paths, refusals = api.save_files(uploaded_files)
         for refusal in refusals:
             st.error(refusal)
-        results = index_with_progress(paths, api, kind) if paths else []
+        results = index_with_progress(paths, api, kind, auto_kind) if paths else []
     for result in results:
         render_result(result)
 
@@ -87,6 +92,7 @@ def open_upload_dialog(api):
     if not clicked:
         return
     try:
-        add_files(uploaded_files, api, kind_value(kind_option))
+        kind, auto_kind = kind_choice(kind_option)
+        add_files(uploaded_files, api, kind, auto_kind)
     except UploadBusyError:
         st.warning(BUSY_MESSAGE)

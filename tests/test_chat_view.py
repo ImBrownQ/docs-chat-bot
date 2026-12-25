@@ -492,15 +492,14 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn("execCommand('copy')", markup)
         self.assertIn(base64.b64encode("Hai ngày [1].".encode()).decode(), markup)
 
-    def test_source_card_has_full_text_and_lazy_download(self):
+    def test_source_card_has_full_text_and_disabled_download_when_file_is_missing(self):
         from ui.components.sources import FILE_MISSING_NOTE
         app = ask(open_page(FixedChat("Hai ngày [1].")))
 
         reply = assistant_messages(app)[0]
         self.assertTrue(any(button.label == "Xem đoạn gốc" for button in reply.button))
         [download] = [button for button in reply.button if button.label == "Tải file gốc"]
-        self.assertFalse(download.disabled)
-        download.click().run()
+        self.assertTrue(download.disabled)
         self.assertIn(FILE_MISSING_NOTE, [caption.value for caption in app.caption])
 
     def test_source_download_loads_the_file_only_when_clicked(self):
@@ -518,15 +517,57 @@ class InterfaceTest(unittest.TestCase):
 
         app = AppTest.from_function(fake_download_page, args=(chunk, calls)).run()
         self.assertEqual(calls, [])
+        [download] = app.get("download_button")
+        self.assertEqual(download.label, "Tải file gốc")
+        self.assertFalse(download.disabled)
+        self.assertTrue(download.proto.deferred_file_id)
+        self.assertEqual(calls, [])
 
-        [download] = [button for button in app.button if button.label == "Tải file gốc"]
-        download.click().run()
+    def test_source_download_reads_a_replaced_file_again(self):
+        from ui.components.sources import load_file_data
+        contents = {"data/a.pdf": b"old"}
 
-        self.assertEqual(calls, ["data/a.pdf"])
-        self.assertEqual([button.label for button in app.get("download_button")], ["Tải file gốc"])
+        def load(source):
+            return contents[source]
+
+        self.assertEqual(load_file_data(load, "data/a.pdf"), b"old")
+        contents["data/a.pdf"] = b"new"
+        self.assertEqual(load_file_data(load, "data/a.pdf"), b"new")
+
+    def test_source_download_reports_when_file_disappeared_before_click(self):
+        from ui.components.sources import load_file_data
+
+        with self.assertRaises(FileNotFoundError):
+            load_file_data(lambda source: None, "data/a.pdf")
+
+    def test_missing_source_button_recovers_when_file_is_restored(self):
+        chunk = dataclasses.replace(make_chunk(0, "Đoạn nguồn."), source="data/a.pdf")
+        state = {"exists": False}
+
+        def fake_download_page(chunk, state):
+            from ui.components.sources import render_sources
+
+            def load(source):
+                return b"PDF"
+
+            def exists(source):
+                return state["exists"]
+
+            render_sources([(1, chunk)], "r1", {}, load, exists)
+
+        app = AppTest.from_function(fake_download_page, args=(chunk, state)).run()
+        from ui.components.sources import FILE_MISSING_NOTE
+        self.assertEqual(app.get("download_button"), [])
+        [missing] = [button for button in app.button if button.label == "Tải file gốc"]
+        self.assertTrue(missing.disabled)
+        self.assertIn(FILE_MISSING_NOTE, [caption.value for caption in app.caption])
+
+        state["exists"] = True
         app.run()
-        self.assertEqual(calls, ["data/a.pdf"])
-        self.assertEqual([button.label for button in app.get("download_button")], ["Tải file gốc"])
+
+        [download] = app.get("download_button")
+        self.assertFalse(download.disabled)
+        self.assertNotIn(FILE_MISSING_NOTE, [caption.value for caption in app.caption])
 
     def test_table_excerpt_does_not_show_markdown_separator_rows(self):
         from ui.components.sources import source_excerpt

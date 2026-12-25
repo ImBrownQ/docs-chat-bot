@@ -53,9 +53,11 @@ def page(api):
     render_library(api, open_chat, on_report)
 
 
-def make_document(source, title, kind, status="ok", indexed_at="2026-12-12T10:00:00+07:00", in_store=True):
+def make_document(source, title, kind, status="ok", indexed_at="2026-12-12T10:00:00+07:00", in_store=True,
+                  kind_chosen=False):
     return FileStatus(source=source, status=status, reason="", warnings=(), chunk_count=1,
-                      in_store=in_store, content_hash="h", pipeline_key="k", indexed_at=indexed_at, kind=kind)
+                      in_store=in_store, content_hash="h", pipeline_key="k", indexed_at=indexed_at, kind=kind,
+                      kind_chosen=kind_chosen)
 
 
 def library_api():
@@ -113,6 +115,27 @@ class LibraryTableTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
+
+
+class DocumentKindTest(unittest.TestCase):
+    def api_with_stale_kind(self, title, kind, kind_chosen):
+        table = memory_table()
+        files = memory_files_table()
+        source = "data/a.pdf"
+        chunk = dataclasses.replace(make_chunk(0, "Nội dung"), chunk_id=f"{source}#0", source=source, title=title)
+        replace_source(table, [chunk], [vector_at_rank(0)])
+        save_status(files, make_document(source, title, kind, kind_chosen=kind_chosen))
+        return ApiClient(table=table, files_table=files)
+
+    def test_guessed_kind_is_taken_from_the_title_when_no_one_chose_it(self):
+        api = self.api_with_stale_kind(CONTRACT_TITLE, "Khác", kind_chosen=False)
+
+        self.assertEqual(api.documents()[0].kind, "Hợp đồng")
+
+    def test_chosen_kind_is_kept_even_when_the_title_suggests_another(self):
+        api = self.api_with_stale_kind(CONTRACT_TITLE, "Bảng giá", kind_chosen=True)
+
+        self.assertEqual(api.documents()[0].kind, "Bảng giá")
 
 
 class LibraryFilterTest(unittest.TestCase):

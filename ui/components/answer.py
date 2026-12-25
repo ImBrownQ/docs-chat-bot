@@ -85,13 +85,13 @@ def render_not_found(answer, record_id, names):
         render_question_button(name, main_points_question(quoted), key=f"near-{record_id}-{index}")
 
 
-def render_answer(question, answer, record_id, names, load_chunks=None, load_file=None):
+def render_answer(question, answer, record_id, names, load_chunks=None, load_file=None, file_exists=None):
     if answer.not_found:
         render_not_found(answer, record_id, names)
     else:
         st.markdown(answer.text)
         if answer.citations:
-            render_sources(answer.citations, record_id, names, load_file)
+            render_sources(answer.citations, record_id, names, load_file, file_exists)
         if not answer.cited:
             st.warning(NO_CITATION_WARNING)
     render_charts(question, answer, record_id, names, load_chunks)

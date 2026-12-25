@@ -1,18 +1,12 @@
 """Highlights computed from the extracted table, never from model arithmetic."""
-import re
-from datetime import date
 from pathlib import Path
 
+from generation.report.amounts import Amount, parse_amount, parse_amount_detail
+from generation.report.dates import parse_date
 from generation.report.models import MAX_HIGHLIGHTS, NOT_IN_DOCUMENT, ReportHighlight
+from generation.report.periods import normalized_period
 
-AMOUNT_PATTERN = re.compile(
-    r"(?<![\w/.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(triệu|nghìn|ngàn)?\s*(đồng|vnđ|vnd|đ)?",
-    re.IGNORECASE,
-)
-GROUPED_NUMBER = re.compile(r"^\d{1,3}(?:[.,]\d{3})+$")
-DATE_PATTERN = re.compile(r"(\d{1,2})\s*(?:/|tháng)\s*(\d{1,2})\s*(?:/|năm)\s*(\d{4})", re.IGNORECASE)
-SCALE = {"triệu": 1_000_000, "nghìn": 1_000, "ngàn": 1_000}
-AMOUNT_FLOOR = 1000             # a plain number under this is not treated as money without a unit
+__all__ = ["Amount", "fact_highlights", "parse_amount", "parse_amount_detail", "parse_date"]
 
 
 def document_label(row):
@@ -27,38 +21,6 @@ def join_names(names):
 
 def citations(numbers):
     return " ".join(f"[{number}]" for number in numbers)
-
-
-def parse_amount(text):
-    matches = list(AMOUNT_PATTERN.finditer(text))
-    values = []
-    for match in matches:
-        digits, scale, currency = match.groups()
-        if not (any(mark in digits for mark in ".,") or scale or currency):
-            continue
-        if GROUPED_NUMBER.match(digits):
-            number = float(digits.replace(".", "").replace(",", ""))
-        else:
-            number = float(digits.replace(",", "."))
-        if scale:
-            number *= SCALE[scale.casefold()]
-        if number < AMOUNT_FLOOR:
-            continue
-        values.append(number)
-    if len(values) != 1:
-        return None
-    return values[0]
-
-
-def parse_date(text):
-    match = DATE_PATTERN.search(text)
-    if match is None:
-        return None
-    day, month, year = (int(part) for part in match.groups())
-    try:
-        return date(year, month, day)
-    except ValueError:
-        return None
 
 
 def all_found_parse(values, parser):
@@ -85,10 +47,18 @@ def extreme_highlights(field, found_rows):
     if len(found_rows) < 2:
         return []
     values = [cell.value for _row, cell in found_rows]
-    amounts = all_found_parse(values, parse_amount)
+    amounts = all_found_parse(values, parse_amount_detail)
     if amounts is not None:
-        top = max(value for _index, value in amounts)
-        winners = [found_rows[index] for index, value in amounts if value == top]
+        default_period = normalized_period(field.label)
+        resolved = [
+            (index, Amount(amount.value, amount.currency, amount.period or default_period))
+            for index, amount in amounts
+        ]
+        units = {(amount.currency, amount.period) for _index, amount in resolved}
+        if len(units) != 1:
+            return []
+        top = max(amount.value for _index, amount in resolved)
+        winners = [found_rows[index] for index, amount in resolved if amount.value == top]
         names = join_names([document_label(row) for row, _cell in winners])
         numbers = tuple(row.number for row, _cell in winners)
         return [ReportHighlight(

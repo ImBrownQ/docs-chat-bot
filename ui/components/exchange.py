@@ -95,7 +95,9 @@ def render_reply(exchange, names, api, open_library):
     else:
         load_chunks = api.document_chunks if api is not None else None
         load_file = api.source_file if api is not None else None
-        render_answer(exchange.question, exchange.answer, exchange.record_id, names, load_chunks, load_file)
+        file_exists = api.source_file_exists if api is not None else None
+        render_answer(exchange.question, exchange.answer, exchange.record_id, names, load_chunks, load_file,
+                      file_exists)
     render_rating(exchange, api)
     render_next_steps(exchange, open_library)
 

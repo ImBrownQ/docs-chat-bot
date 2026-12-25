@@ -1,4 +1,5 @@
 """The sources of an answer: a card per source, an excerpt, the whole passage and the original file."""
+from functools import partial
 from pathlib import Path
 
 import streamlit as st
@@ -6,7 +7,6 @@ import streamlit as st
 from generation.citations import HEADING_SEPARATOR, LABEL_SEPARATOR, excerpt, page_text
 from ui.components.charts.table_data import TABLE_KIND, table_rows
 from ui.components.document_names import display_name
-from ui.state.downloads import download_content, download_prepared, prepare_download
 
 EXCERPT_CHARS = 300
 PREVIEW_ROWS = 3
@@ -45,38 +45,39 @@ def show_full_source(number, chunk, names):
     st.text(chunk.text)              # prose as typed: markdown would turn "$...$" into LaTeX, "~" into strikethrough
 
 
-def render_download(number, chunk, record_id, load_file):
+def load_file_data(load_file, source):
+    content = load_file(source)
+    if content is None:
+        raise FileNotFoundError(FILE_MISSING_NOTE)
+    return content
+
+
+def render_download(number, chunk, record_id, load_file, file_exists=None):
     download_key = f"download-{record_id}-{number}"
-    if download_prepared(chunk.source):
-        content = download_content(chunk.source)
-        if content is None:
-            st.button(DOWNLOAD_BUTTON, key=download_key, disabled=True, width="stretch")
-            st.caption(FILE_MISSING_NOTE)
-            return
-        st.download_button(DOWNLOAD_BUTTON, data=content, file_name=Path(chunk.source).name, key=download_key,
-                           width="stretch")
+    source = chunk.source
+    available = load_file is not None and (file_exists is None or file_exists(source))
+    if not available:
+        st.button(DOWNLOAD_BUTTON, key=download_key, disabled=True, width="stretch")
+        st.caption(FILE_MISSING_NOTE)
         return
-    prepare_key = f"prepare-download-{record_id}-{number}"
-    if st.button(DOWNLOAD_BUTTON, key=prepare_key, width="stretch"):
-        content = load_file(chunk.source) if load_file is not None else None
-        prepare_download(chunk.source, content)
-        st.rerun()
+    st.download_button(DOWNLOAD_BUTTON, data=partial(load_file_data, load_file, source),
+                       file_name=Path(source).name, key=download_key, width="stretch")
 
 
 @st.fragment
-def render_source_actions(number, chunk, record_id, names, load_file):
+def render_source_actions(number, chunk, record_id, names, load_file, file_exists=None):
     left, right = st.columns(2)
     with left:
         if st.button(FULL_TEXT_BUTTON, key=f"full-{record_id}-{number}", width="stretch"):
             show_full_source(number, chunk, names)
     with right:
-        render_download(number, chunk, record_id, load_file)
+        render_download(number, chunk, record_id, load_file, file_exists)
 
 
-def render_sources(citations, record_id, names, load_file=None):
+def render_sources(citations, record_id, names, load_file=None, file_exists=None):
     st.markdown(f"**{SOURCES_TITLE} ({len(citations)})**")
     for number, chunk in citations:
         with st.container(border=True, key=f"source-{record_id}-{number}"):
             st.markdown(f"**[{number}] {friendly_label(chunk, names)}**")
             st.caption(source_excerpt(chunk))
-            render_source_actions(number, chunk, record_id, names, load_file)
+            render_source_actions(number, chunk, record_id, names, load_file, file_exists)

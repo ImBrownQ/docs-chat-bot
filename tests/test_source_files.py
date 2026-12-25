@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ingestion.source_files import read_source
+from ingestion.source_files import read_source, source_exists
 
 
 class ReadSourceTest(unittest.TestCase):
@@ -25,6 +25,14 @@ class ReadSourceTest(unittest.TestCase):
 
     def test_absolute_source_is_read(self):
         self.assertEqual(read_source(str(self.outside), root=self.root), b"secret")
+
+    def test_existing_source_is_reported_without_reading_it(self):
+        self.assertTrue(source_exists("data/a.pdf", root=self.root))
+        self.assertTrue(source_exists(str(self.outside), root=self.root))
+
+    def test_missing_or_escaping_source_does_not_exist(self):
+        self.assertFalse(source_exists("data/missing.pdf", root=self.root))
+        self.assertFalse(source_exists(f"../{self.outside.name}", root=self.root))
 
 
 if __name__ == "__main__":

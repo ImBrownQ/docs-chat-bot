@@ -18,7 +18,7 @@ from ingestion.errors import ServiceError
 from ingestion.file_status import files_to_check, load_statuses
 from ingestion.fingerprint import current_pipeline_key
 from ingestion.models import ParseError
-from ingestion.source_files import read_source
+from ingestion.source_files import read_source, source_exists
 from ingestion.store import list_source_chunks, list_titles
 from ingestion.upload import UploadError, index_uploads, save_upload
 from retrieval.retriever import EmptyIndexError
@@ -66,7 +66,7 @@ class ApiClient:
         for source in sorted(set(titles) | set(statuses)):
             status = statuses.get(source)
             title = titles.get(source, "")
-            saved_kind = status.kind if status is not None else ""
+            saved_kind = status.kind if status is not None and status.kind_chosen else ""
             rows.append(DocumentRow(source=source, title=title, kind=saved_kind or guess_kind(title, source),
                                     indexed_at=status.indexed_at if status is not None else "",
                                     status=status.status if status is not None else "",
@@ -97,6 +97,10 @@ class ApiClient:
     def source_file(self, source):
         """The original file's bytes, or None when it is not on disk."""
         return read_source(source)
+
+    def source_file_exists(self, source):
+        """Whether the original file is on disk, checked without reading its bytes."""
+        return source_exists(source)
 
     def report_document(self, source):
         chunks = tuple(list_source_chunks(self.table, source))
@@ -186,8 +190,8 @@ class ApiClient:
                 refusals.append(str(refusal))
         return paths, refusals
 
-    def index_files(self, paths, kind=None):
+    def index_files(self, paths, kind=None, auto_kind=False):
         """Yields one result per file as soon as it is indexed. ServiceError stops it: later files would fail too."""
         key = current_pipeline_key(self.ollama)
         yield from index_uploads(paths, self.load_converter(), self.embedder, self.table, self.files_table, key,
-                                 kind=kind)
+                                 kind=kind, auto_kind=auto_kind)

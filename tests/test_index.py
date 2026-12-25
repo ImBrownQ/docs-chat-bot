@@ -10,7 +10,7 @@ import httpx
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 from qdrant_client import models
 
-from ingestion.document_kind import CONTRACT, LEGAL, PRICE_LIST
+from ingestion.document_kind import CONTRACT, LEGAL, OTHER, PRICE_LIST
 from ingestion.file_status import load_statuses
 from ingestion.index import IndexJob, IndexResult, find_documents, index_file, main, parse_arguments, run
 from ingestion.indexing import source_name, status_of
@@ -62,6 +62,13 @@ def two_section_document():
     document.add_text(label=DocItemLabel.TEXT, text="nội dung một")
     document.add_heading("Mục 2", level=1)
     document.add_text(label=DocItemLabel.TEXT, text="nội dung hai")
+    return document
+
+
+def titled_document(title, text="nội dung"):
+    document = DoclingDocument(name="x")
+    document.add_heading(title, level=1)
+    document.add_text(label=DocItemLabel.TEXT, text=text)
     return document
 
 
@@ -415,3 +422,43 @@ class TestSavedKind(IndexTestCase):
         self.run_quietly([path], failing, FakeEmbedder())
 
         self.assertEqual(self.statuses()["a.docx"].kind, LEGAL)
+
+    def test_guessed_kind_after_a_failed_parse_is_replaced_by_the_new_guess(self):
+        path = self.docx("a.docx")
+        failing = CountingConverter(two_section_document(), failures={"a.docx": ParseError("hỏng")})
+        self.run_quietly([path], failing, FakeEmbedder())
+        self.assertEqual(self.statuses()["a.docx"].kind, OTHER)
+
+        self.run_quietly([path], FakeConverter(titled_document("Hợp đồng thuê nhà")), FakeEmbedder())
+
+        self.assertEqual(self.statuses()["a.docx"].kind, CONTRACT)
+
+    def test_guessed_kind_is_guessed_again_when_the_title_changes(self):
+        path = self.docx("a.docx")
+        self.run_quietly([path], FakeConverter(titled_document("Hợp đồng thuê nhà", "một")), FakeEmbedder())
+        self.assertEqual(self.statuses()["a.docx"].kind, CONTRACT)
+
+        self.docx("a.docx", text="hai")
+        self.run_quietly([path], FakeConverter(titled_document("Bảng giá căn hộ", "hai")), FakeEmbedder())
+
+        self.assertEqual(self.statuses()["a.docx"].kind, PRICE_LIST)
+
+    def test_chosen_kind_is_not_replaced_by_a_new_guess(self):
+        path = self.docx("a.docx")
+        self.run_quietly([path], FakeConverter(titled_document("Hợp đồng thuê nhà", "một")), FakeEmbedder(),
+                         kind=PRICE_LIST)
+
+        self.docx("a.docx", text="hai")
+        self.run_quietly([path], FakeConverter(titled_document("Bảng giá căn hộ", "hai")), FakeEmbedder())
+
+        self.assertEqual(self.statuses()["a.docx"].kind, PRICE_LIST)
+
+    def test_explicit_kind_equal_to_the_guess_is_marked_chosen(self):
+        path = self.docx("a.docx")
+        self.run_quietly([path], FakeConverter(titled_document("Hợp đồng thuê nhà", "một")), FakeEmbedder())
+
+        self.run_quietly([path], FakeConverter(titled_document("Hợp đồng thuê nhà", "một")), FakeEmbedder(),
+                         kind=CONTRACT)
+
+        status = self.statuses()["a.docx"]
+        self.assertEqual((status.kind, status.kind_chosen), (CONTRACT, True))

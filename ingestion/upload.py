@@ -56,10 +56,12 @@ def result_of(path, status, chunk_count, files_table, root):
     return UploadResult(source, status, chunk_count, detail)
 
 
-def index_uploads(paths, converter, embedder, table, files_table, key, root=PROJECT_ROOT, kind=None):
+def index_uploads(paths, converter, embedder, table, files_table, key, root=PROJECT_ROOT, kind=None,
+                  auto_kind=False):
     """Yields one result per file as soon as it is indexed, so the files done before an error are known.
+    auto_kind: the user chose automatic detection, so a saved chosen kind is guessed again.
     OllamaError is not caught: every later file would fail the same way."""
-    job = IndexJob(converter, embedder, table, files_table, key, root=root, kind=kind)
+    job = IndexJob(converter, embedder, table, files_table, key, root=root, kind=kind, auto_kind=auto_kind)
     for path in paths:
         status, chunk_count = index_and_record(path, job)
         yield result_of(path, status, chunk_count, files_table, root)

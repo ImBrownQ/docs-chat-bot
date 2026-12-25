@@ -31,6 +31,7 @@ class FileStatus:
     pipeline_key: str       # empty unless indexed
     indexed_at: str
     kind: str = ""          # a document kind from ingestion.document_kind; empty on rows from before kinds
+    kind_chosen: bool = False   # true when the user chose the kind instead of letting it be guessed
 
 
 def open_files(client, prefix=COLLECTION_PREFIX):
@@ -42,6 +43,7 @@ def payload_to_status(payload):
     fields = dict(payload)
     fields["warnings"] = tuple(payload["warnings"])
     fields["kind"] = payload.get("kind", "")
+    fields["kind_chosen"] = bool(payload.get("kind_chosen", False))
     return FileStatus(**fields)
 
 
