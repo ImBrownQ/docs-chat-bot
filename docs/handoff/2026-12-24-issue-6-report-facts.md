@@ -4,12 +4,12 @@ Sửa các lỗi nêu trong issue #6 và các góp ý review trên PR #7: so sá
 
 ## Trạng thái
 
-Xong cả 5 mục của issue #6 và các góp ý review trên PR #7 (kể cả vòng review ngày 25/12 về `unparsed_period`/`parse_date` và các điểm subagent review sau đó); đợt sửa vòng 25/12 đang ở working tree, chưa commit/push. PR #7 mở vào `main`. Test/lint/kiểm tra kiểu đều xanh; các đợt sửa góp ý review trước được subagent khác review lại trước khi commit.
+Xong cả 5 mục của issue #6 và các góp ý review trên PR #7 (kể cả vòng review ngày 25/12 về `unparsed_period`/`parse_date` và các điểm subagent review sau đó); đợt sửa vòng 25/12 đã commit `88cb964` và push lên nhánh. PR #7 mở vào `main`. Test/lint/kiểm tra kiểu đều xanh; các đợt sửa góp ý review trước được subagent khác review lại trước khi commit.
 
 ## Git
 
 - Nhánh: `fix/issue-6-report-facts`, tách từ `origin/main` (`0491d6b`); đã push và tạo PR #7.
-- Commit ban đầu: `aae8057 fix(report): correct report facts and issue 6 bugs`; các commit sửa góp ý review nằm sau trên cùng nhánh (`d965e10`, `59377cb`); đợt sửa review ngày 25/12 chưa commit, chưa push.
+- Commit ban đầu: `aae8057 fix(report): correct report facts and issue 6 bugs`; các commit sửa góp ý review nằm sau trên cùng nhánh (`d965e10`, `59377cb`, `88cb964` đã push).
 - Thay đổi chính: `generation/report/facts.py`, `generation/report/periods.py`, `generation/report/amounts.py`, `generation/report/dates.py` (mới), `generation/report/highlights.py`, `ingestion/file_status.py`, `ingestion/indexing.py`, `ingestion/source_files.py`, `ingestion/upload.py`, `ui/components/sources.py`, `ui/components/answer.py`, `ui/components/exchange.py`, `ui/components/upload.py`, `ui/services/api_client.py`, xoá `ui/state/downloads.py`, tests liên quan và `docs/feature-map.md`.
 
 ## Cách chạy
