@@ -6,8 +6,8 @@ Sửa 3 thẻ hành động ("Tìm thông tin", "Tóm tắt", "Lập báo cáo")
 Xong cả sửa lẫn kiểm tra (test layout trình duyệt, unit/UI test, ruff, ty, kiểm tra trực quan bằng ảnh chụp ở 1440/1240/1024/390px).
 
 ## Git
-- Nhánh: `fix/start-screen-cards-responsive`, tạo từ `origin/main` (`0491d6b`) nên độc lập hoàn toàn với nhánh `fix/issue-6-report-facts` (PR #7).
-- Đã commit 1 commit `fix(ui)` gồm 5 file (`ui/style.css`, `tests/test_start_screen_layout.py`, `docs/feature-map.md`, `handoff.md`, file handoff này) trên nhánh mới; **chưa push, chưa merge**.
+- Nhánh: `fix/start-screen-cards-responsive`, ban đầu từ `origin/main` (`0491d6b`); sau khi PR #7 merge vào `main` (`a91cac4`) đã `git rebase origin/main` (giải quyết conflict `handoff.md` giữ cả hai dòng tính năng) và push `--force-with-lease`.
+- Commit sửa UI và test: `eba6b96 fix(ui): equalize start card heights and make layout responsive` (gồm 5 file: `ui/style.css`, `tests/test_start_screen_layout.py`, `docs/feature-map.md`, `handoff.md`, file handoff này), cộng thêm commit cập nhật trạng thái PR. PR #9 vào `main`: https://github.com/ImBrownQ/docs-chat-bot/pull/9 (đã push, chưa merge; `origin/main` đã chứa PR #7 nên diff PR #9 chỉ còn phần sửa UI này).
 - Lúc đầu làm trên nhánh `fix/issue-6-report-facts` rồi tách sang nhánh mới theo yêu cầu của user; nhánh `fix/issue-6-report-facts` vẫn nguyên trạng tại `0430474` (không dính thay đổi này).
 
 ## Cách chạy
@@ -36,7 +36,7 @@ Hợp đồng bước sau phải giữ:
 Các lệnh dưới đã chạy thật trên máy này:
 - Trước khi sửa CSS: `RUN_E2E=1 python -m unittest tests.test_start_screen_layout -v` → FAIL 5 lần assert (lệch chiều cao `25.59px` ở 1240px, lề chữ nút `60.89px` so với tiêu đề `16px`, 3 thẻ không xếp cột ở 1024/900px). Test mobile đã pass sẵn (Streamlit tự xếp ở ≤640px).
 - Sau khi sửa CSS: `RUN_E2E=1 python -m unittest tests.test_start_screen_layout -v` → pass (cả 3 viewport desktop/tablet cùng hàng bằng chiều cao ±1px, nút cùng hàng, lề trái chữ nút trùng lề tiêu đề ±1px; 1024/900px xếp 1 cột và chữ nút hero không tràn khung; 390px không tràn ngang). Chạy lại sau khi tách sang nhánh từ `origin/main`: `Ran 3 tests in 10.757s`, `OK`.
-- `python -m unittest discover -s tests` (đã chạy lại trên nhánh mới từ `origin/main`): `Ran 653 tests in 18.410s`, `OK (skipped=17)` (3 test layout skip vì không bật `RUN_E2E`, 14 skip cũ của repo).
+- `python -m unittest discover -s tests` (chạy lại sau khi rebase lên `origin/main` `a91cac4` đã merge PR #7): `Ran 696 tests in 19.289s`, `OK (skipped=17)` (3 test layout skip vì không bật `RUN_E2E`, 14 skip cũ của repo).
 - `ruff check .` và `ty check ingestion retrieval generation ui` → `All checks passed!`
 
 Giới hạn của số liệu: test mới kiểm hình học (vị trí/kích thước DOM) trên Chromium với dữ liệu tiêu đề mẫu, không kiểm luồng hỏi-đáp thật (đã có `test_e2e.py` lo phần đó, chưa chạy lại vì cần Ollama + Qdrant).
@@ -52,7 +52,7 @@ Giới hạn của số liệu: test mới kiểm hình học (vị trí/kích t
 - Các nút `example-` vẫn giữ độ rộng theo nội dung như thiết kế cũ.
 
 ## Việc tiếp theo
-- Khi user yêu cầu: push nhánh `fix/start-screen-cards-responsive` và mở PR vào `main` (base `origin/main` nên không bị dính diff của PR #7).
+- Review và merge PR #9 vào `main` (base `main` nên không bị dính diff của PR #7).
 - Nếu sau này muốn đồng bộ responsive cho các trang Tài liệu / Báo cáo (`st.columns` ở `ui/views/library.py`, `ui/views/report.py`) thì làm như một task riêng, ngoài phạm vi đợt này.
 
 ## File chỉ có trên máy
