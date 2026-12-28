@@ -39,6 +39,7 @@ Planned pipeline (see `README.md`, `specs/project-structure.md`):
 
 `data/` → `ingestion/` (parse, chunk, embed, store in vector DB) → `retrieval/` (hybrid search, rerank later) → `generation/` (build prompt, call LLM) → `api/` (FastAPI) → `ui/` (Streamlit); `eval/` holds sample questions + expected answers.
 
+- **IMPORTANT:** To find a feature, you MUST read `handoff.md` first (feature list, status, link to each detail file) before running any shell search; do not explore with repeated shell calls.
 - Feature map: `docs/feature-map.md` lists each feature's files, tests and contracts. Read it when a task touches several files or you do not know which feature owns the code, then query `codegraph_explore` with the paths/symbols it names. Update it when adding, removing or renaming files (`tests/test_feature_map.py` checks it).
 - `pyproject.toml` lists packages explicitly (`[tool.setuptools] packages = [...]`). A new top-level package must be added there.
 - `data/` has sample docs (PDF + DOCX) with Vietnamese content; expect Vietnamese text in parsing, chunking, and eval.
