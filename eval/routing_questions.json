@@ -1,0 +1,317 @@
+[
+  {
+    "question": "hi",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "xin chào",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "hello",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "chào bạn",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn có thể làm những gì",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn là ai?",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn là model AI nào?",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "cảm ơn bạn nhé",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "ok",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "tạm biệt",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn khoẻ không?",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn giúp được gì cho tôi",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "haha hay đấy",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "tôi nên hỏi bạn như thế nào?",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "alo",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "chào buổi sáng",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "thanks",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "cảm ơn nhiều, tạm biệt",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn tên gì",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "hướng dẫn tôi cách dùng bạn",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "good morning",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "ok cảm ơn",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "hehe",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "bạn giỏi quá",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "chúc bạn ngày tốt lành",
+    "label": "CHAT",
+    "group": "xã giao"
+  },
+  {
+    "question": "sau đó thì sao?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "còn cái kia thì sao?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "ai duyệt?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "bao lâu?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "nói rõ hơn",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "tóm tắt lại giúp tôi",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "xin chào, quy trình nghỉ phép thế nào?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "cảm ơn, thế còn thực tập sinh?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "bạn có thể tóm tắt hợp đồng thuê không?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "bạn có những tài liệu nào?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "ok vậy phí phạt là bao nhiêu",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "giá vàng hôm nay?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "thủ đô nước Pháp là gì?",
+    "label": "SEARCH",
+    "group": "nối tiếp"
+  },
+  {
+    "question": "có",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "đúng rồi",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "tiếp đi",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "ví dụ?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "tại sao?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "rồi sao nữa",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "câu trả lời sai rồi",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "hi, tiền thuê căn A-1205 bao nhiêu?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "cảm ơn, ai ký hợp đồng?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "giúp tôi với",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "viết cho tôi email xin nghỉ phép",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "2+2 bằng mấy",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "bạn đọc được file scan không?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "tài liệu nào mới nhất?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "chính sách bảo mật của bạn là gì?",
+    "label": "SEARCH",
+    "group": "dễ nhầm"
+  },
+  {
+    "question": "cảm ơn bạn, thời hạn bao lâu?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "ok cảm ơn, vậy ai duyệt?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "chào bạn, cho hỏi quy định nghỉ ốm",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "hello, hợp đồng nào sắp hết hạn?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "cảm ơn nhé, còn thực tập sinh thì sao",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "hay quá, thế phí phạt?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "chào, tóm tắt chính sách làm việc từ xa",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "tốt, liệt kê các bước đi",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "cảm ơn. mức cọc?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  },
+  {
+    "question": "xin chào bạn, bạn biết ai quản lý kho không?",
+    "label": "SEARCH",
+    "group": "câu lai"
+  }
+]

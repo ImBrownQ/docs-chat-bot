@@ -9,6 +9,7 @@ from generation.history import (
     select_history,
     turns_from_exchanges,
 )
+from tests.store_fakes import make_chunk
 
 
 @dataclasses.dataclass(frozen=True)
@@ -18,6 +19,10 @@ class FakeExchange:
 
 
 def answer(text):
+    return Answer(text=text, citations=(), cited=True, not_found=False, chunks=(make_chunk(0, "Nội dung."),))
+
+
+def small_talk(text):
     return Answer(text=text, citations=(), cited=True, not_found=False, chunks=())
 
 
@@ -82,6 +87,18 @@ class SelectHistoryTest(unittest.TestCase):
         self.assertEqual(history_chars([HistoryTurn("abc", "de")]), 5)
 
 
+class AnswerSmallTalkTest(unittest.TestCase):
+    def test_no_chunks_and_not_not_found_is_small_talk(self):
+        self.assertTrue(small_talk("Chào bạn!").is_small_talk)
+
+    def test_answer_with_chunks_is_not_small_talk(self):
+        self.assertFalse(answer("Trả lời [1].").is_small_talk)
+
+    def test_not_found_without_chunks_is_not_small_talk(self):
+        missing = Answer(text="Không tìm thấy.", citations=(), cited=True, not_found=True, chunks=())
+        self.assertFalse(missing.is_small_talk)
+
+
 class TurnsFromExchangesTest(unittest.TestCase):
     def test_only_answer_bearing_exchanges_become_turns(self):
         exchanges = [
@@ -97,6 +114,36 @@ class TurnsFromExchangesTest(unittest.TestCase):
             HistoryTurn("Câu một", "Trả lời một"),
             HistoryTurn("Câu hai", "Trả lời hai [1]"),
         ))
+
+    def test_small_talk_answers_are_dropped(self):
+        exchanges = [
+            FakeExchange("hi", small_talk("Chào bạn!")),
+            FakeExchange("Câu hai", answer("Trả lời hai [1]")),
+            FakeExchange("cảm ơn", small_talk("Không có gì!")),
+        ]
+
+        turns = turns_from_exchanges(exchanges)
+
+        self.assertEqual(turns, (HistoryTurn("Câu hai", "Trả lời hai [1]"),))
+
+    def test_not_found_without_chunks_is_kept(self):
+        missing = Answer(text="Không tìm thấy.", citations=(), cited=True, not_found=True, chunks=())
+        exchanges = [FakeExchange("Câu hỏi", missing)]
+
+        self.assertEqual(turns_from_exchanges(exchanges), (HistoryTurn("Câu hỏi", "Không tìm thấy."),))
+
+    def test_plain_string_answers_are_still_kept(self):
+        exchanges = [FakeExchange("Câu hỏi", "Trả lời dạng chuỗi")]
+
+        self.assertEqual(turns_from_exchanges(exchanges), (HistoryTurn("Câu hỏi", "Trả lời dạng chuỗi"),))
+
+    def test_summary_answer_with_chunks_is_kept(self):
+        summary = Answer(text="Tóm tắt tài liệu [1].", citations=(), cited=True, not_found=False,
+                         chunks=(make_chunk(0, "Nội dung tài liệu."),))
+        exchanges = [FakeExchange("Tóm tắt tài liệu “Tiêu đề”", summary)]
+
+        self.assertEqual(turns_from_exchanges(exchanges),
+                         (HistoryTurn("Tóm tắt tài liệu “Tiêu đề”", "Tóm tắt tài liệu [1]."),))
 
 
 if __name__ == "__main__":

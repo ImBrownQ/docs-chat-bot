@@ -10,6 +10,7 @@ from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
 from ingestion.store import replace_source
 from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from tests.chat_fakes import route_reply
 from tests.store_fakes import (
     make_chunk,
     memory_files_table,
@@ -21,6 +22,7 @@ from tests.store_fakes import (
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
+from tests.test_generation_rewrite import RecordingChat as ScriptedChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
 from ui.components.answer import NO_CITATION_WARNING
@@ -81,6 +83,9 @@ class AnswerThenFail:
         self.calls = 0
 
     def invoke(self, messages):
+        routed = route_reply(messages)
+        if routed is not None:
+            return routed
         self.calls += 1
         if self.calls > 1:
             raise OllamaError("Không kết nối được Ollama.")
@@ -134,6 +139,25 @@ class AnswerTest(unittest.TestCase):
         app = ask(open_page(FixedChat("Hai ngày [1].")))
 
         self.assertEqual(app.chat_input[0].proto.submit_mode, app.chat_input[0].proto.SUBMIT_MODE_DISABLE)
+
+
+class SmallTalkViewTest(unittest.TestCase):
+    def test_small_talk_shows_reply_without_warning_sources_or_chart(self):
+        reply_text = "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."
+        chat = ScriptedChat(["CHAT", reply_text])
+        app = ask(open_page(chat), "hi")
+
+        self.assertEqual(app.exception, [])
+        reply = assistant_messages(app)[0]
+        markdown_values = [markdown.value for markdown in reply.markdown]
+        self.assertEqual(markdown_values[0], reply_text)
+        self.assertNotIn("**Nguồn", "\n".join(markdown_values))
+        self.assertEqual([warning.value for warning in reply.warning], [])
+        self.assertEqual(len(app.get("vega_lite_chart")), 0)
+        self.assertNotIn(FULL_TEXT_BUTTON, [button.label for button in app.button])
+        self.assertIn("Hữu ích", [button.label for button in app.button])
+        self.assertIn("Chưa đúng", [button.label for button in app.button])
+        self.assertIn("Làm tiếp", "\n".join(markdown_values))
 
 
 class FailureTest(unittest.TestCase):
