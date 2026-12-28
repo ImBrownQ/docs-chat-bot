@@ -1,6 +1,6 @@
 # Handoff: Phase 5, lọc theo tài liệu (21/12/2026)
 
-Câu hỏi nhắc tới một tài liệu thì chỉ tìm trong tài liệu đó (self-query: LLM chọn tài liệu từ danh sách có thật). Plan: `docs/superpowers/plans/2026-12-21-phase5-document-filter.md` (gitignore). Mốc: sau bản sửa title (`eval/reports/retrieval-2026-12-21-165348.jsonl`: 192/220; `answers-2026-12-21-172639-rescored.jsonl`).
+Câu hỏi nhắc tới một tài liệu thì chỉ tìm trong tài liệu đó (self-query: LLM chọn tài liệu từ danh sách có thật). Plan: `docs/plans/2026-12-21-phase5-document-filter.md` (gitignore). Mốc: sau bản sửa title (`eval/reports/retrieval-2026-12-21-165348.jsonl`: 192/220; `answers-2026-12-21-172639-rescored.jsonl`).
 
 ## Trạng thái
 
@@ -107,4 +107,4 @@ Phase 6 (multi-query / tóm tắt mỗi tài liệu). Mốc mới: `eval/reports
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-21-phase5-document-filter.md` (plan).
+- `docs/plans/2026-12-21-phase5-document-filter.md` (plan).

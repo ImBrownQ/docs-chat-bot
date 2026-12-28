@@ -108,7 +108,7 @@ Số liệu này **không** chứng minh: tìm kiếm hybrid chạy đúng (Task
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`, `docs/superpowers/specs/2026-12-04-mvp-rag-local-design.md` | Plan và spec MVP (gitignore) |
+| `docs/plans/2026-12-04-mvp-rag-local.md`, `docs/plans/specs/2026-12-04-mvp-rag-local-design.md` | Plan và spec MVP (gitignore) |
 | `learn/03-lancedb.md`, `learn/scripts/lancedb_basics.py` | Bài học LanceDB và script đo (gitignore) |
 | `.lancedb/` | Kho dữ liệu khi chạy thật (gitignore, Task 4 tạo) |
 | Model `bge-m3` trong Ollama | Cần để tạo vector thật |

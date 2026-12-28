@@ -106,14 +106,14 @@ Hợp đồng bước sau phải giữ:
 
 ## Việc tiếp theo
 
-1. Phase 2: đổi kho sang Qdrant server (Docker). Plan: `docs/superpowers/plans/2026-12-17-qdrant-store.md`.
+1. Phase 2: đổi kho sang Qdrant server (Docker). Plan: `docs/plans/2026-12-17-qdrant-store.md`.
 2. Phase 3: sửa cách chấm (`answer_evidence`, so `NOT_FOUND` không phân biệt hoa/thường).
 3. Phase 4–7: re-rank, lọc theo tài liệu (Self-query), multi-query/tóm tắt, LangGraph CRAG.
 4. Sửa `learn/scripts/*.py` (gitignore) nếu còn dùng: `hybrid_search.py`, `streamlit_basics.py`, `index_pipeline.py`, `generation_basics.py` vẫn import `OllamaEmbedder`/`OllamaChat` đã xoá.
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-17-langchain-phase1.md`: plan phase này.
-- `docs/superpowers/plans/2026-12-17-qdrant-store.md`: plan Phase 2.
+- `docs/plans/2026-12-17-langchain-phase1.md`: plan phase này.
+- `docs/plans/2026-12-17-qdrant-store.md`: plan Phase 2.
 - `eval/reports/answers-2026-12-17-161009.jsonl` (mốc), `eval/reports/answers-2026-12-17-221347.jsonl` (Phase 1).
 - `.lancedb/` (đã nạp lại bằng code mới), `.venvs/tessdata/`, `data/`.

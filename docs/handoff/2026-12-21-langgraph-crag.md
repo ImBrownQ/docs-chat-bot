@@ -1,6 +1,6 @@
 # Handoff: Phase 7, CRAG bằng LangGraph (21/12/2026)
 
-Chấm độ liên quan của đoạn tìm được, chỉ đưa đoạn liên quan cho model; không đoạn nào liên quan thì viết lại câu hỏi và tìm lại một lần. Plan: `docs/superpowers/plans/2026-12-21-phase7-langgraph-crag.md`. Đo trước bằng script tạm, chỉ viết code thật khi qua ngưỡng.
+Chấm độ liên quan của đoạn tìm được, chỉ đưa đoạn liên quan cho model; không đoạn nào liên quan thì viết lại câu hỏi và tìm lại một lần. Plan: `docs/plans/2026-12-21-phase7-langgraph-crag.md`. Đo trước bằng script tạm, chỉ viết code thật khi qua ngưỡng.
 
 ## Trạng thái
 
@@ -178,5 +178,5 @@ Hết các phase của roadmap (3–7). Nếu muốn dùng lại graph: merge `f
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-21-phase7-langgraph-crag.md` (plan).
+- `docs/plans/2026-12-21-phase7-langgraph-crag.md` (plan).
 - Script đo tạm (scratchpad): `crag_probe.py`, `agent_probe.py` (chạy với `PYTHONPATH` trỏ tới `langchain` 1.7.1 + `langgraph` 1.3.5 cài tạm bằng `pip install --no-deps --target`); kết quả `crag.json`, `crag.txt`, `agent.json`, `agent_ids.json`.

@@ -61,4 +61,4 @@ Hợp đồng:
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-17-source-view-upload.md`: plan, phần A (gitignore).
+- `docs/plans/2026-12-17-source-view-upload.md`: plan, phần A (gitignore).

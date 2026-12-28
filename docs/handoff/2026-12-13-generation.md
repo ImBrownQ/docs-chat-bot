@@ -1,6 +1,6 @@
 # Handoff: Generation, trích dẫn và CLI hỏi (13/12/2026)
 
-Trả lời một câu hỏi từ tài liệu đã nạp: `search` (Task 5) → prompt đánh số `[n]` → Ollama `qwen3.5:9b-mlx` → đối chiếu `[n]` về chunk → `Answer`; CLI `python -m generation.ask "câu hỏi"`. Task 6 của `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`, kèm luật "message lỗi không chứa lệnh" cho `OllamaError` (sửa code của Task 2, Task 4, Task 5).
+Trả lời một câu hỏi từ tài liệu đã nạp: `search` (Task 5) → prompt đánh số `[n]` → Ollama `qwen3.5:9b-mlx` → đối chiếu `[n]` về chunk → `Answer`; CLI `python -m generation.ask "câu hỏi"`. Task 6 của `docs/plans/2026-12-04-mvp-rag-local.md`, kèm luật "message lỗi không chứa lệnh" cho `OllamaError` (sửa code của Task 2, Task 4, Task 5).
 
 ## Trạng thái
 
@@ -96,12 +96,12 @@ Hợp đồng cho Task 7 (UI):
 
 ## Việc tiếp theo
 
-- Task 7: Streamlit UI theo `docs/superpowers/specs/2026-12-04-ui-map.md` (U1–U5).
+- Task 7: Streamlit UI theo `docs/plans/specs/2026-12-04-ui-map.md` (U1–U5).
 - Sau MVP: kiểm số liệu trong câu với chunk được trích; cảnh báo tràn `num_ctx`; đoạn trích bảng dễ đọc hơn.
 
 ## File chỉ có trên máy
 
 - `.lancedb/`: kho đã nạp, cần để chạy thật.
 - `learn/06-generation.md`, `learn/scripts/generation_basics.py`: bài học và số đo (gitignore).
-- `docs/superpowers/specs/2026-12-04-ui-map.md`: UI map, đã sửa U3 (bỏ phần model viết thêm khi `not_found`) và U4 (`hint`) ngày 13/12 (gitignore).
-- `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`: plan (gitignore).
+- `docs/plans/specs/2026-12-04-ui-map.md`: UI map, đã sửa U3 (bỏ phần model viết thêm khi `not_found`) và U4 (`hint`) ngày 13/12 (gitignore).
+- `docs/plans/2026-12-04-mvp-rag-local.md`: plan (gitignore).

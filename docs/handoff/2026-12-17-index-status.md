@@ -73,7 +73,7 @@ Luồng `python -m ingestion.index`:
 
 ## Kết quả test / đo
 
-- `python -m unittest discover -s tests` (trong worktree): 294 test, 4 skip. Có 1 lỗi giả: `test_feature_map` không thấy `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`, file bị gitignore nên không có trong worktree.
+- `python -m unittest discover -s tests` (trong worktree): 294 test, 4 skip. Có 1 lỗi giả: `test_feature_map` không thấy `docs/plans/2026-12-04-mvp-rag-local.md`, file bị gitignore nên không có trong worktree.
 - Chạy thật trên **bản sao** `.lancedb/` và `data/` (44 file), ngày 17/12/2026:
 
 | Lần | Kết quả | Thời gian |
@@ -123,6 +123,6 @@ Thêm sau review:
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-17-index-status-cache.md`: plan (gitignore).
+- `docs/plans/2026-12-17-index-status-cache.md`: plan (gitignore).
 - `learn/04-index-cli.md`: thiết kế cache gốc (gitignore); các quyết định chính đã chép vào mục trên.
 - `data/`, `.lancedb/`: kho thật **chưa** được nạp bằng bản này; lần nạp đầu sẽ tạo bảng `files` và nạp lại tất cả.

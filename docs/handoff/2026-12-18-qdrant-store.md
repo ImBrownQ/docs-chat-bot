@@ -123,6 +123,6 @@ Hợp đồng bước sau phải giữ:
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-17-qdrant-store.md`: plan phase này.
+- `docs/plans/2026-12-17-qdrant-store.md`: plan phase này.
 - `eval/reports/answers-2026-12-18-132310.jsonl` (RRF k = 2), `eval/reports/answers-2026-12-18-134605.jsonl` (RRF k = 60, kết quả chính thức), `eval/reports/answers-2026-12-17-221347.jsonl` (mốc Phase 1).
 - `.qdrant/` (kho Qdrant), `.venvs/fastembed/` (model BM25), `.lancedb/` (kho cũ), `.venvs/tessdata/`, `data/`.

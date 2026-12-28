@@ -135,6 +135,6 @@ Số liệu này **không** chứng minh:
 | `~/.cache/huggingface/` | Model Docling, tự tải ở lần chạy đầu |
 | `.venv/` | Venv dự án |
 | `eval/reports/` | Báo cáo so sánh parser vòng 1, vòng 2 |
-| `specs/2026-12-03-docling-tesseract.md`, `docs/superpowers/` | Thiết kế và plan |
+| `specs/2026-12-03-docling-tesseract.md`, `docs/plans/` | Thiết kế và plan |
 | `.superpowers/sdd/` | Sổ ghi quyết định và log đo khi làm |
 | `.venvs/{bench,marker,mineru,paddle,unstructured}/` (~6 GB) | Venv của các engine đã so sánh; chỉ cần khi đo lại so sánh |
