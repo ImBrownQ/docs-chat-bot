@@ -60,7 +60,7 @@ Hợp đồng cho người sửa map:
   - Danh sách file mục Eval so sánh parser dùng lại ghi thiếu.
   - Vai trò `markdown_units` ghi thiếu.
 
-Spec và plan nằm ở `docs/superpowers/`, thư mục này bị git ignore; quyết định đã chép vào đây.
+Spec và plan nằm ở `docs/plans/`, thư mục này bị git ignore; quyết định đã chép vào đây.
 
 ## Giới hạn đã biết
 
@@ -78,5 +78,5 @@ Spec và plan nằm ở `docs/superpowers/`, thư mục này bị git ignore; qu
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/specs/2026-12-04-feature-map-design.md`, `docs/superpowers/plans/2026-12-04-feature-map.md` (git ignore).
+- `docs/plans/specs/2026-12-04-feature-map-design.md`, `docs/plans/2026-12-04-feature-map.md` (git ignore).
 - `.superpowers/sdd/2026-12-04-feature-map/progress.md`: ledger.

@@ -1,6 +1,6 @@
 # Handoff: Retrieval (11/12/2026)
 
-`search(question, table, embedder)` tìm top-k `Chunk` cho một câu hỏi trong bảng LanceDB: mặc định hybrid (vector + full-text, trộn bằng RRF (Reciprocal Rank Fusion)), có `mode="vector"` để so. Task 5 của `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`.
+`search(question, table, embedder)` tìm top-k `Chunk` cho một câu hỏi trong bảng LanceDB: mặc định hybrid (vector + full-text, trộn bằng RRF (Reciprocal Rank Fusion)), có `mode="vector"` để so. Task 5 của `docs/plans/2026-12-04-mvp-rag-local.md`.
 
 ## Trạng thái
 
@@ -105,5 +105,5 @@ Hợp đồng cho Task 6:
 
 - `.lancedb/`: kho đã nạp, cần để chạy thật (`python -m ingestion.index`).
 - `learn/05-hybrid-search.md`, `learn/scripts/hybrid_search.py`: bài học và số đo (gitignore).
-- `docs/superpowers/specs/2026-12-04-ui-map.md`: UI map, đã sửa luật kho rỗng (U4, U5) ngày 11/12 (gitignore).
-- `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`: plan (gitignore).
+- `docs/plans/specs/2026-12-04-ui-map.md`: UI map, đã sửa luật kho rỗng (U4, U5) ngày 11/12 (gitignore).
+- `docs/plans/2026-12-04-mvp-rag-local.md`: plan (gitignore).

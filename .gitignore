@@ -10,7 +10,7 @@ data/*
 !data/README.md
 .venvs/
 eval/reports/
-docs/superpowers/
+docs/plans/
 specs/2026-12-03-docling-tesseract.md
 learn/
 .lancedb/

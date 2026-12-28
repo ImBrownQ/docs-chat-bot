@@ -1,6 +1,6 @@
 # Handoff: Phase 6, multi-query (RAG-Fusion) và tóm tắt mỗi tài liệu (21/12/2026)
 
-Hai thí nghiệm theo plan `docs/superpowers/plans/2026-12-21-phase6-multi-query-summary.md`: 6A sinh thêm cách hỏi rồi trộn RRF; 6B tóm tắt mỗi tài liệu lúc nạp. Mỗi cái đo trước bằng script tạm, chỉ viết code thật khi qua ngưỡng.
+Hai thí nghiệm theo plan `docs/plans/2026-12-21-phase6-multi-query-summary.md`: 6A sinh thêm cách hỏi rồi trộn RRF; 6B tóm tắt mỗi tài liệu lúc nạp. Mỗi cái đo trước bằng script tạm, chỉ viết code thật khi qua ngưỡng.
 
 ## Trạng thái
 
@@ -84,5 +84,5 @@ Phase 7 (LangGraph CRAG). Mốc giữ nguyên: `eval/reports/answers-2026-12-21-
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-21-phase6-multi-query-summary.md` (plan).
+- `docs/plans/2026-12-21-phase6-multi-query-summary.md` (plan).
 - Script đo tạm ngoài repo (scratchpad): `fusion_probe.py`, `summary_probe.py`; kết quả `fusion.json`, `summary.txt`.

@@ -22,7 +22,7 @@ A handoff lets a developer or a new AI session continue a feature without this c
 | Branch, commits, merged/pushed | `git status`, `git log`, `git branch -vv`; without an upstream, `git ls-remote --heads origin` |
 | Test and measurement numbers | output of a run made now; if not run, write "chưa chạy" |
 | Run commands | commands actually executed; mark others "chưa chạy thử" |
-| Decisions and reasons | this conversation, commit messages, `specs/`, `docs/superpowers/`, `.superpowers/sdd/` |
+| Decisions and reasons | this conversation, commit messages, `specs/`, `docs/plans/`, `.superpowers/sdd/` |
 | Architecture and files | the current code |
 
 Some sources are git-ignored: write the decision and its reason into the handoff, not only a link to them. Do not run commands that change the environment or tracked files just to verify them. If sources contradict each other, tell the user.

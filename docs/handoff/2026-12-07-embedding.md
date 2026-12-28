@@ -97,7 +97,7 @@ Số liệu này **không** chứng minh: vector tìm đúng chunk (chưa đo hi
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`, `docs/superpowers/specs/2026-12-04-mvp-rag-local-design.md` | Plan và spec MVP (gitignore) |
+| `docs/plans/2026-12-04-mvp-rag-local.md`, `docs/plans/specs/2026-12-04-mvp-rag-local-design.md` | Plan và spec MVP (gitignore) |
 | `learn/` | Ghi chú bài học chunking, embedding và script đo (gitignore) |
 | Model `bge-m3` trong Ollama | Bắt buộc để chạy thật (`ollama pull bge-m3`) |
 | `data/` | File mẫu để chạy thật |

@@ -65,11 +65,11 @@ MVP xong, đã merge vào `main`: nạp tài liệu bằng CLI → hỏi trên S
 
 Clone mới không có các file này; quyết định chính đã chép vào handoff từng tính năng.
 
-- `docs/superpowers/specs/2026-12-04-mvp-rag-local-design.md`: spec MVP.
-- `docs/superpowers/specs/2026-12-04-ui-map.md`: UI U1–U11, luật hiển thị, backend cần cho từng lát.
-- `docs/superpowers/plans/2026-12-04-mvp-rag-local.md`: plan Task 0–8 (đã xong hết).
-- `docs/superpowers/plans/2026-12-17-qa-log.md`: plan log hỏi đáp + 👍/👎 (đã xong).
+- `docs/plans/specs/2026-12-04-mvp-rag-local-design.md`: spec MVP.
+- `docs/plans/specs/2026-12-04-ui-map.md`: UI U1–U11, luật hiển thị, backend cần cho từng lát.
+- `docs/plans/2026-12-04-mvp-rag-local.md`: plan Task 0–8 (đã xong hết).
+- `docs/plans/2026-12-17-qa-log.md`: plan log hỏi đáp + 👍/👎 (đã xong).
 - `logs/qa.jsonl`: log hỏi đáp thật.
 - `learn/01..08-*.md`, `learn/scripts/`: bài học kèm số đo thật (vì sao chọn từng tham số).
 - `data/`, `.qdrant/` (kho vector), `.lancedb/` (kho cũ, để so), `.venvs/tessdata/`, `.venvs/fastembed/`: tài liệu mẫu, kho, dữ liệu OCR tiếng Việt, model BM25.
-- `docs/superpowers/plans/2026-12-17-langchain-phase1.md`, `docs/superpowers/plans/2026-12-17-qdrant-store.md`: plan Phase 1, Phase 2.
+- `docs/plans/2026-12-17-langchain-phase1.md`, `docs/plans/2026-12-17-qdrant-store.md`: plan Phase 1, Phase 2.

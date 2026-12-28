@@ -1,6 +1,6 @@
 # Handoff: Phase 3, sửa cách chấm eval và lệnh đo riêng tìm kiếm (21/12/2026)
 
-Sửa cách chấm "đủ bằng chứng", nhận "không tìm thấy" không phân biệt hoa/thường, thêm `python -m eval.retrieval` và `python -m eval.rescore`. Plan: `docs/superpowers/plans/2026-12-21-phase3-eval-scoring.md` (gitignore).
+Sửa cách chấm "đủ bằng chứng", nhận "không tìm thấy" không phân biệt hoa/thường, thêm `python -m eval.retrieval` và `python -m eval.rescore`. Plan: `docs/plans/2026-12-21-phase3-eval-scoring.md` (gitignore).
 
 ## Trạng thái
 
@@ -154,10 +154,10 @@ Unit: 439 OK, 9 skip (3 `RUN_QDRANT` + 6 E2E). `RUN_QDRANT=1`: 3/3 OK. E2E: 6/6 
 
 ## Việc tiếp theo
 
-Phase 4 (re-rank): `docs/superpowers/plans/2026-12-21-phase4-rerank.md`, mốc ở mục Kiến trúc.
+Phase 4 (re-rank): `docs/plans/2026-12-21-phase4-rerank.md`, mốc ở mục Kiến trúc.
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-21-phase3-eval-scoring.md` (plan).
+- `docs/plans/2026-12-21-phase3-eval-scoring.md` (plan).
 - `eval/reports/*` (báo cáo eval, nhãn tay `hand_labels-2026-12-21.json`; gitignore).
 - `.venvs/tessdata/` (dữ liệu Tesseract, cần cho nạp tài liệu và E2E tải lên).

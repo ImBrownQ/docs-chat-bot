@@ -126,6 +126,6 @@ Hệ quả: "đủ bằng chứng" thấp hơn độ đúng thật nhiều. Dùn
 
 ## File chỉ có trên máy
 
-- `docs/superpowers/plans/2026-12-17-answer-eval.md`: plan (gitignore).
+- `docs/plans/2026-12-17-answer-eval.md`: plan (gitignore).
 - `eval/reports/answers-2026-12-17-161009.jsonl`: kết quả lần chạy đủ ở trên (gitignore).
 - `data/`, `.lancedb/`: cần để chạy thật.
