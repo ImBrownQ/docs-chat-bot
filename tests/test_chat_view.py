@@ -24,7 +24,7 @@ from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
 from ui.components.answer import NO_CITATION_WARNING
-from ui.components.sidebar import NEW_CHAT_KEY
+from ui.components.conversations import NEW_CHAT_KEY
 from ui.components.sources import FULL_TEXT_BUTTON
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
@@ -154,7 +154,7 @@ class FailureTest(unittest.TestCase):
         self.assertEqual(len(replies[1].error), 1)
 
     def test_unexpected_error_shows_generic_message(self):
-        with self.assertLogs("ui.services.api_client", level="ERROR"):
+        with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
             app = ask(open_page(FailingChat(RuntimeError("boom"))))
 
         reply = assistant_messages(app)[0]
@@ -274,29 +274,15 @@ class LogTest(unittest.TestCase):
 
 
 class StoreTest(unittest.TestCase):
-    def test_sidebar_lists_documents_by_name_without_technical_details(self):
-        app = open_page(FixedChat(""))
-
-        self.assertEqual(app.sidebar.expander[0].label, "Tài liệu (1)")
-        self.assertEqual([caption.value for caption in app.sidebar.caption], ["Tiêu đề"])
-        self.assertEqual(len(app.sidebar.metric), 0)
-
-    def test_no_file_to_check_shows_no_warning(self):
-        app = open_page(FixedChat(""))
-
-        self.assertEqual(len(app.sidebar.expander), 1)
-
-    def test_files_to_check_are_listed_in_the_sidebar(self):
+    def test_sidebar_leaves_document_information_to_the_library(self):
         files_table = memory_files_table()
-        save_status(files_table, make_status(source="data/a.pdf", status="ok"))
         save_status(files_table, make_status(source="data/b.pdf", status="no_text", reason="không có chữ"))
 
         app = open_page(FixedChat(""), files_table=files_table)
 
-        self.assertEqual(app.sidebar.expander[-1].label, "1 tài liệu cần kiểm tra :material/warning:")
-        self.assertEqual(app.sidebar.expander[-1].icon, "")      # an icon there flickers on hover
-        [listed] = [element.value for element in app.sidebar.expander[-1].markdown]
-        self.assertTrue(listed.startswith("- **b**: không đọc được chữ."))
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.sidebar.expander), 0)
+        self.assertEqual(len(app.sidebar.caption), 0)
 
     def test_empty_store_is_an_empty_state(self):
         app = open_page(FixedChat(""), table=empty_table())

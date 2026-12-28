@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Lint and type check
 
 - Lint: `ruff check .`
-- Type check: `ty check ingestion retrieval generation ui`
+- Type check: `ty check ingestion retrieval generation ui conversations`
 - Both tools are pinned in `[project.optional-dependencies] dev` and `requirements.lock`; CI runs them in `.github/workflows/ci.yml`.
 
 ### Shell Output
@@ -47,6 +47,7 @@ Planned pipeline (see `README.md`, `specs/project-structure.md`):
 ## Conventions
 
 - README and specs are in Vietnamese; keep docs consistent with that.
+- Plans go in `docs/plans/<date>-<name>.md` (e.g. `docs/plans/2026-12-28-remove-report.md`). Never write plan files to `~/.opencode/plan` or any global directory.
 - When a feature is finished (tests pass), run the `feature-handoff` skill before reporting it done. It writes `docs/handoff/<date>-<feature>.md` and updates the overview in `handoff.md`.
 
 ### Git

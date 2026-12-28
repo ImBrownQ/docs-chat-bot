@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 UI_FOLDER = Path(__file__).parent.parent / "ui"
-BACKEND_PACKAGES = {"ingestion", "retrieval", "generation", "api"}
+BACKEND_PACKAGES = {"ingestion", "retrieval", "generation", "api", "conversations"}
 TEXT_HELPERS = {"generation.citations", "generation.report.table"}           # formats text, calls nothing
 FORBIDDEN_LAYERS = {
     "components": ("ui.views", "ui.app"),

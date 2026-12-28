@@ -3,7 +3,7 @@
 Page settings and the menu only; each screen is in views/."""
 import streamlit as st
 
-from ui.components.sidebar import render_app_sidebar
+from ui.components.sidebar import render_app_name, render_documents_alert, render_page_sidebar
 from ui.config import APP_NAME, STYLE_FILE
 from ui.services.connection import connect
 from ui.views.chat import render_chat
@@ -35,18 +35,26 @@ def open_report():
 
 
 def chat_view():
-    render_app_sidebar()
-    render_chat(connect(), open_library)
+    render_app_name()
+    api = connect()
+    render_documents_alert(api)
+    render_chat(api, open_library)
 
 
 def library_view():
-    render_app_sidebar()
-    render_library(connect(), open_chat, open_report)
+    render_app_name()
+    api = connect()
+    render_documents_alert(api)
+    render_page_sidebar(api)
+    render_library(api, open_chat, open_report)
 
 
 def report_view():
-    render_app_sidebar()
-    render_report(connect(), open_library)
+    render_app_name()
+    api = connect()
+    render_documents_alert(api)
+    render_page_sidebar(api)
+    render_report(api, open_library)
 
 
 def main():

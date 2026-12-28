@@ -1,11 +1,28 @@
-"""Data types of the UI service layer: library rows, exchanges and upload errors."""
+"""Data types of the UI service layer: library rows, exchanges, conversation types and upload errors."""
 from dataclasses import dataclass
 
+from conversations.errors import InvalidTitleError as InvalidTitleError
+from conversations.models import ChartColumn as ChartColumn
+from conversations.models import ChartDraft as ChartDraft
+from conversations.models import ChartSnapshot as ChartSnapshot
+from conversations.models import ChartTable as ChartTable
+from conversations.models import ChunkSnapshot as ChunkSnapshot
+from conversations.models import Conversation as Conversation
+from conversations.models import ExchangeDraft as ExchangeDraft
+from conversations.settings import DemoUser as DemoUser
 from generation.answer import Answer
 
 
 class UploadBusyError(Exception):
     """Another upload is being indexed."""
+
+
+class ConversationUnavailableError(RuntimeError):
+    """Conversation storage is not configured for this ApiClient."""
+
+
+class RatingRejectedError(Exception):
+    """The rating was not accepted for this account, exchange or value."""
 
 
 @dataclass(frozen=True)
@@ -31,3 +48,19 @@ class Exchange:
     answer: Answer | None = None
     error: str = ""
     notice: str = ""
+    conversation_id: str = ""
+    exchange_id: str = ""
+    rating: str | None = None
+    charts: tuple[ChartSnapshot, ...] = ()
+    rewritten_question: str = ""
+    status: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+    table_chunks: tuple = ()
+
+
+@dataclass(frozen=True)
+class LoadedConversation:
+    """A conversation and all its exchanges, restored from SQLite snapshots."""
+    conversation: Conversation
+    exchanges: tuple[Exchange, ...]

@@ -4,7 +4,8 @@ When unsure whether a column holds numbers, it is left out: no chart is better t
 import re
 from dataclasses import dataclass
 
-TABLE_KIND = "table"
+from ui.services.chart_sources import TABLE_KIND as TABLE_KIND
+
 SPREADSHEET_SUFFIX = ".xlsx"        # its cells are raw values: 52.125 has decimals; in the other formats 1.200 is 1200
 MIN_ROWS = 2
 MAX_SCALE_RATIO = 20                # columns further apart would flatten the smaller one

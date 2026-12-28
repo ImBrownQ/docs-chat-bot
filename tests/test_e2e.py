@@ -16,7 +16,7 @@ import httpx
 
 from generation.prompt import NOT_FOUND
 from ingestion.qdrant import build_client
-from ingestion.store import count_rows, list_sources, open_chunks
+from ingestion.store import count_rows, open_chunks
 from tests.test_qa_log import read_lines
 from ui.components.sources import FULL_TEXT_BUTTON
 from ui.components.start_screen import HERO_BUTTON, HERO_PLACEHOLDER
@@ -99,9 +99,10 @@ class ChatEndToEndTest(unittest.TestCase):
         table = open_chunks(build_client(), sparse_embedder=None)      # reads only: no keyword vectors
         if count_rows(table) == 0:
             raise RuntimeError("Empty store: run python -m ingestion.index first")
-        cls.source_count = len(list_sources(table))
-        cls.qa_log_path = Path(tempfile.mkdtemp()) / "qa.jsonl"     # keep test questions out of logs/
-        start_app(cls, {"QA_LOG_PATH": str(cls.qa_log_path)})
+        temp_folder = Path(tempfile.mkdtemp())
+        cls.qa_log_path = temp_folder / "qa.jsonl"                 # keep test questions out of logs/
+        start_app(cls, {"QA_LOG_PATH": str(cls.qa_log_path),
+                        "CONVERSATION_DB_PATH": str(temp_folder / "conversations.sqlite3")})
 
     def setUp(self):
         self.page = self.browser.new_page()     # a new page is a new Streamlit session
@@ -128,10 +129,6 @@ class ChatEndToEndTest(unittest.TestCase):
         finished = reply.locator("[class*=st-key-source-]").or_(reply.get_by_test_id("stAlertContainer"))
         expect(finished.first).to_be_visible(timeout=ANSWER_MS)
 
-    def test_sidebar_shows_the_store(self):
-        sidebar = self.page.get_by_test_id("stSidebar")
-        expect(sidebar.get_by_test_id("stExpander").first).to_contain_text(f"Tài liệu ({self.source_count})")
-
     def test_start_screen_is_hidden_while_the_first_question_is_answered(self):
         cards = self.page.locator("[class*=st-key-home-card-]")
         examples = self.page.locator("[class*=st-key-example-] button")
@@ -140,6 +137,7 @@ class ChatEndToEndTest(unittest.TestCase):
         examples.first.click()
 
         expect(self.page.get_by_test_id("stSpinner")).to_be_visible()
+        expect(self.page.locator(".starting-chat")).to_be_visible(timeout=1000)
         expect(cards).to_have_count(0, timeout=1000)
         expect(examples).to_have_count(0, timeout=1000)
         expect(self.page.get_by_test_id("stSpinner")).to_be_visible()      # hidden during the wait, not after it

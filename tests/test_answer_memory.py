@@ -1,0 +1,143 @@
+import unittest
+
+from langchain_core.messages import AIMessage
+
+from generation.answer import answer_question
+from generation.history import HistoryTurn
+from generation.prompt import SYSTEM_PROMPT, build_messages
+from generation.rewrite import RewriteError
+from tests.store_fakes import stored_table
+from tests.test_answer import FixedChat
+from tests.test_retriever import retriever_for
+
+
+class RecordingChat:
+    model = "fake-chat"
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.sent = []
+
+    def invoke(self, messages):
+        self.sent.append(messages)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return AIMessage(content=reply)
+
+
+class RecordingRetriever:
+    def __init__(self, documents):
+        self.documents = documents
+        self.queries = []
+
+    def invoke(self, query):
+        self.queries.append(query)
+        return self.documents
+
+
+HISTORY = (
+    HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?", "Hợp đồng có thời hạn 24 tháng [1]."),
+)
+
+
+class PromptHistoryTest(unittest.TestCase):
+    def setUp(self):
+        from tests.test_citations import labelled_chunk
+        self.chunks = [labelled_chunk(pages=(2,), text="đoạn hiện tại một"),
+                       labelled_chunk(index=1, text="đoạn hiện tại hai")]
+
+    def test_no_history_keeps_the_old_prompt_shape(self):
+        messages = build_messages("Hỏi gì?", self.chunks)
+
+        self.assertEqual(messages[0]["content"], SYSTEM_PROMPT)
+        self.assertNotIn("Ngữ cảnh hội thoại", messages[1]["content"])
+        self.assertTrue(messages[1]["content"].endswith("Câu hỏi: Hỏi gì?"))
+
+    def test_history_is_marked_as_context_and_current_chunks_are_the_only_evidence(self):
+        messages = build_messages("Còn phạt thì sao?", self.chunks, HISTORY)
+
+        self.assertEqual(messages[0]["content"], SYSTEM_PROMPT)
+        user = messages[1]["content"]
+        self.assertIn("Ngữ cảnh hội thoại", user)
+        self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user)
+        self.assertIn("Chỉ các đoạn tài liệu", user)
+        self.assertIn("không dùng lại", user.casefold())
+        self.assertIn("[1] (a.pdf · trang 2 · A > B)\nđoạn hiện tại một", user)
+        self.assertIn("[2] (a.pdf · trang 3–4 · A > B)\nđoạn hiện tại hai", user)
+        self.assertTrue(user.endswith("Câu hỏi: Còn phạt thì sao?"))
+
+
+class AnswerWithMemoryTest(unittest.TestCase):
+    def setUp(self):
+        self.table = stored_table()
+        self.retriever = retriever_for(self.table)
+
+    def test_without_history_retriever_and_answer_use_the_original_question_and_one_chat_call(self):
+        chat = RecordingChat(["Trả lời [1]."])
+
+        answer = answer_question("Hỏi gì?", self.retriever, chat)
+
+        self.assertEqual(len(chat.sent), 1)
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertIn("Câu hỏi: Hỏi gì?", chat.sent[0][1]["content"])
+        self.assertNotIn("Ngữ cảnh hội thoại", chat.sent[0][1]["content"])
+
+    def test_with_history_rewrites_before_retrieval_and_uses_rewritten_query_for_search(self):
+        chat = RecordingChat(["Điều khoản phạt trong hợp đồng A-1205 là gì?", "Mức phạt là 5 triệu [2]."])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+        answer = answer_question("Còn điều khoản phạt thì sao?", retriever, chat, history=HISTORY)
+
+        self.assertEqual(retriever.queries, ["Điều khoản phạt trong hợp đồng A-1205 là gì?"])
+        self.assertEqual(len(chat.sent), 2)
+        self.assertEqual(answer.rewritten_question, "Điều khoản phạt trong hợp đồng A-1205 là gì?")
+        final_user = chat.sent[1][1]["content"]
+        self.assertIn("Ngữ cảnh hội thoại", final_user)
+        self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", final_user)
+        self.assertTrue(final_user.endswith("Câu hỏi: Còn điều khoản phạt thì sao?"))
+
+    def test_new_citations_only_point_to_current_chunks_not_history_citations(self):
+        history = (HistoryTurn("Câu cũ", "Câu trả lời cũ [2]."),)
+        chat = RecordingChat(["Câu hỏi độc lập?", "Theo đoạn [2] mức phạt là 5 triệu."])
+        current = retriever_for(self.table).invoke("nhân viên làm tại nhà")
+
+        answer = answer_question("Còn phạt thì sao?", RecordingRetriever(current), chat, history=history)
+
+        number, chunk = answer.citations[0]
+        self.assertEqual(number, 2)
+        self.assertEqual(chunk, answer.chunks[1])
+        self.assertIn("[2] (a.pdf · trang 1 · Chương 1)", chat.sent[1][1]["content"])
+
+    def test_rewrite_failure_does_not_retrieve_or_call_the_answer_model(self):
+        chat = RecordingChat(["   "])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+        with self.assertRaises(RewriteError):
+            answer_question("Còn phạt thì sao?", retriever, chat, history=HISTORY)
+
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_rewrite_model_error_does_not_retrieve_or_answer(self):
+        chat = RecordingChat([ConnectionError("refused")])
+        retriever = RecordingRetriever([])
+
+        with self.assertRaises(RewriteError):
+            answer_question("Còn phạt thì sao?", retriever, chat, history=HISTORY)
+
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_history_without_answers_behaves_like_no_history(self):
+        chat = FixedChat("Trả lời [1].")
+        from generation.history import turns_from_exchanges
+
+        self.assertEqual(turns_from_exchanges([type("E", (), {"question": "Lỗi", "answer": None})()]), ())
+        answer = answer_question("Hỏi gì?", self.retriever, chat, history=())
+        self.assertEqual(len(chat.sent), 1)
+        self.assertEqual(answer.rewritten_question, "")
+
+
+if __name__ == "__main__":
+    unittest.main()

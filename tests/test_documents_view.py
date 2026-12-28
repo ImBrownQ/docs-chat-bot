@@ -1,3 +1,4 @@
+import inspect
 import tempfile
 import threading
 import unittest
@@ -16,9 +17,10 @@ from tests.store_fakes import memory_files_table, memory_table
 from tests.test_index import CountingConverter, FakeEmbedder, two_section_document
 from tests.test_ollama import TAGS
 from tests.test_upload import tiny_docx_bytes
-from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON, KEEP_KIND, KIND_KEY, kind_choice
+from ui.components.upload import BUSY_MESSAGE, INDEX_BUTTON, KEEP_KIND, KIND_KEY, close_upload_dialog, kind_choice
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
+from ui.state.session import UPLOAD_DIALOG_OPEN_KEY
 from ui.views.library import ADD_BUTTON_KEY
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -35,6 +37,17 @@ def page(api):
         pass
 
     render_library(api, open_chat, on_report)
+
+
+def page_upload_dialog_state():
+    import streamlit as st
+
+    from ui.components.upload import close_upload_dialog
+    from ui.state.session import UPLOAD_DIALOG_OPEN_KEY
+
+    st.session_state[UPLOAD_DIALOG_OPEN_KEY] = True
+    close_upload_dialog()
+    st.session_state["upload_dialog_open_after_close"] = st.session_state[UPLOAD_DIALOG_OPEN_KEY]
 
 
 def answer_tags(request):
@@ -105,6 +118,19 @@ class UploadPageTest(unittest.TestCase):
         app = self.open_upload(self.open_page())
 
         self.assertEqual(app.selectbox(key=KIND_KEY).value, KEEP_KIND)
+
+    def test_upload_dialog_marks_open_and_dismiss_clears_it(self):
+        app = self.open_upload(self.open_page())
+        self.assertTrue(app.session_state[UPLOAD_DIALOG_OPEN_KEY])
+        import ui.components.upload as upload_module
+
+        dialog_closure = inspect.getclosurevars(upload_module.open_upload_dialog).nonlocals
+        self.assertIs(dialog_closure["on_dismiss"], close_upload_dialog)
+
+        closed = AppTest.from_function(page_upload_dialog_state).run()
+
+        self.assertEqual(closed.exception, [])
+        self.assertFalse(closed.session_state["upload_dialog_open_after_close"])
 
     def test_widget_accepts_only_supported_types(self):
         app = self.open_upload(self.open_page())

@@ -6,12 +6,25 @@ import streamlit as st
 
 from ingestion.document_kind import KINDS
 from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING
+from ui.components.account import demo_users_of, ensure_active_user
+from ui.components.answer_watcher import watch_pending_answers
 from ui.components.document_names import display_name, display_names
+from ui.components.file_warnings import render_file_warnings
 from ui.components.upload import open_upload_dialog
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
 from ui.state.report import selected_sources, toggle_source
-from ui.state.session import current_history
+from ui.state.session import (
+    AnsweredExchange,
+    answered_box,
+    begin_waiting,
+    current_history,
+    end_waiting,
+    load_generation,
+    reset_upload_dialog_open,
+    selected_conversation_id,
+    settle_answered,
+)
 
 TITLE = "Tài liệu"
 SUBTITLE = "Chọn một file để tóm tắt, hoặc nhiều file để lập báo cáo."
@@ -81,6 +94,16 @@ def table_rows(api):
     return entries
 
 
+def render_files_to_check(api, entries):
+    names = {row.source: name for name, row in entries}
+    try:
+        statuses = api.documents_to_check()
+    except ServiceError as failure:
+        logger.error("Reading files to check failed: %s %s", failure, failure.hint)
+        return
+    render_file_warnings(statuses, names)
+
+
 def matches(name, row, query, kind):
     folded = query.strip().casefold()
     if folded and folded not in name.casefold() and folded not in row.source.casefold():
@@ -141,9 +164,26 @@ def retain_known(known_sources):
 
 
 def summarize_into_history(api, source, open_chat):
+    users = demo_users_of(api)
+    if not users:
+        history = current_history()
+        with st.spinner(SUMMARY_SPINNER):
+            exchange = api.summarize(source)
+        history.append(exchange)
+        open_chat()
+        return
+    user_id = ensure_active_user(users)
+    conversation_id = selected_conversation_id()
     with st.spinner(SUMMARY_SPINNER):
-        exchange = api.summarize(source)
-    current_history().append(exchange)
+        box = answered_box()
+        generation = load_generation()
+        waiting = begin_waiting()
+        try:
+            exchange = api.summarize(source, user_id=user_id, conversation_id=conversation_id)
+            box.append(AnsweredExchange(exchange, conversation_id, generation, from_library=True))
+        finally:
+            end_waiting(waiting)
+        settle_answered()
     open_chat()
 
 
@@ -174,15 +214,29 @@ def render_table(entries, query, kind):
 
 
 def render_library(api, open_chat, on_report):
+    reset_upload_dialog_open()
+    current_generation = load_generation()
+    pending = list(answered_box())
+    settle_answered()
+    library_done = any(
+        item.from_library and item.generation == current_generation
+        for item in pending
+    )
+    if library_done:
+        open_chat()
     render_header(api)
     entries = table_rows(api)
     if entries is None:
+        watch_pending_answers()
         return
     retain_known({row.source for _name, row in entries})
     if not entries:
         st.info(NO_DOCUMENTS)
         render_selection_bar(selected_sources(), api, open_chat, on_report)
+        watch_pending_answers()
         return
+    render_files_to_check(api, entries)
     query, kind = render_filters()
     render_table(entries, query, kind)
     render_selection_bar(selected_sources(), api, open_chat, on_report)
+    watch_pending_answers()

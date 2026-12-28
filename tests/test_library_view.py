@@ -101,6 +101,19 @@ class LibraryTableTest(unittest.TestCase):
                               f"pick-{FAILED_SOURCE}"]))
         self.assertTrue(app.checkbox(key=f"pick-{FAILED_SOURCE}").disabled)
 
+    def test_files_to_check_say_what_to_do_above_the_table(self):
+        app = open_library()
+
+        [warnings] = app.main.expander
+        self.assertEqual(warnings.label, "1 tài liệu cần kiểm tra :material/warning:")
+        self.assertEqual(warnings.icon, "")      # an icon there flickers on hover
+        self.assertIn("không mở được. File có thể bị hỏng", warnings.markdown[0].value)
+
+    def test_no_file_to_check_shows_no_warning(self):
+        app = open_library(ApiClient(table=memory_table(), files_table=memory_files_table()))
+
+        self.assertEqual(len(app.main.expander), 0)
+
     def test_empty_store_says_how_to_start(self):
         app = open_library(ApiClient(table=memory_table(), files_table=memory_files_table()))
 

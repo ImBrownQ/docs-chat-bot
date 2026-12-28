@@ -1,5 +1,6 @@
 """Build the chat messages: fixed rules first (Ollama reuses that cached prefix), numbered chunks, the question last."""
 from generation.citations import source_label
+from generation.history import select_history
 
 NOT_FOUND = "Không tìm thấy thông tin này trong tài liệu."
 SYSTEM_PROMPT = (
@@ -10,14 +11,31 @@ SYSTEM_PROMPT = (
     "Trả lời bằng tiếng Việt, ngắn gọn."
 )
 CHUNK_SEPARATOR = "\n\n"
+HISTORY_HEADER = "Ngữ cảnh hội thoại (chỉ để hiểu câu hỏi tiếp theo, không phải nguồn trích dẫn):"
+CURRENT_EVIDENCE_RULE = (
+    "Chỉ các đoạn tài liệu [n] bên dưới là bằng chứng trả lời. "
+    "Số [n] chỉ tham chiếu các đoạn tài liệu bên dưới; "
+    "không dùng lại số [n] trong câu trả lời cũ làm nguồn."
+)
 
 
 def numbered_chunk(number, chunk):
     return f"[{number}] ({source_label(chunk)})\n{chunk.text}"
 
 
-def build_messages(question, chunks):
+def history_text(history):
+    turns = []
+    for turn in history:
+        turns.append(f"Câu hỏi trước: {turn.question}\nTrả lời trước: {turn.answer}")
+    return HISTORY_HEADER + "\n" + CHUNK_SEPARATOR.join(turns)
+
+
+def build_messages(question, chunks, history=()):
+    selected_history = select_history(history)
     blocks = []
+    if selected_history:
+        blocks.append(history_text(selected_history))
+        blocks.append(CURRENT_EVIDENCE_RULE)
     for number, chunk in enumerate(chunks, 1):
         blocks.append(numbered_chunk(number, chunk))
     blocks.append(f"Câu hỏi: {question}")

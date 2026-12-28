@@ -34,7 +34,7 @@ docs-chat-bot/
 
 MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Giao diện v2 có ba trang Trợ lý / Tài liệu / Báo cáo: thư viện tài liệu (tìm, lọc loại, chọn nhiều), tóm tắt một tài liệu, báo cáo so sánh nhiều tài liệu kèm biểu đồ và tải file Word. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
 
-Chưa có: API (`api/`), hội thoại nhiều lượt, đăng nhập/phân quyền.
+Đã có hội thoại nhiều lượt và lịch sử lưu bằng SQLite theo tài khoản demo được chọn thủ công. Chưa có: API (`api/`), đăng nhập/phân quyền thật.
 
 ## Chạy
 
@@ -52,9 +52,17 @@ python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực 
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở đầu trang Tài liệu ("N tài liệu cần kiểm tra"), kèm chấm cạnh mục "Tài liệu" trên menu. Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm "Hữu ích"/"Chưa đúng" được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
+
+Lịch sử hội thoại lưu trong `logs/conversations.sqlite3` (gitignore; đổi chỗ bằng `CONVERSATION_DB_PATH`). Sidebar cho chọn tài khoản demo thủ công, tạo/chuyển/đổi tên/tìm/xoá mềm hội thoại và khôi phục câu trả lời, snapshot nguồn, rating, biểu đồ sau restart. Đây không phải đăng nhập bảo mật; mọi tài khoản vẫn dùng chung kho tài liệu. Cấu hình danh sách tài khoản bằng `CONVERSATION_DEMO_USERS`, ví dụ:
+
+```bash
+export CONVERSATION_DEMO_USERS='[{"user_id":"demo-an","display_name":"Nguyễn Văn An"},{"user_id":"demo-binh","display_name":"Trần Thị Bình"}]'
+```
+
+Câu hỏi tiếp theo được viết lại theo tối đa 5 lượt gần nhất trước khi tìm tài liệu; chỉ các chunk tìm được ở lượt hiện tại được dùng làm nguồn trả lời.
 
 Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) dùng `QdrantVectorStore` (`langchain-qdrant`) tìm hybrid: vector ngữ nghĩa + từ khoá BM25 (giữ dấu tiếng Việt), trộn bằng RRF. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
 
@@ -63,7 +71,7 @@ Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm 
 ```bash
 source .venv/bin/activate
 ruff check .                                    # lint (cấu hình trong pyproject.toml)
-ty check ingestion retrieval generation ui      # kiểm tra kiểu; cần dependency đã cài (requirements.lock)
+ty check ingestion retrieval generation ui conversations   # kiểm tra kiểu; cần dependency đã cài (requirements.lock)
 ```
 
 CI chạy `ruff check .`, `python -m unittest discover -s tests` và `ty check` trên mỗi pull request; cấu hình ở `.github/workflows/ci.yml`.
@@ -75,6 +83,7 @@ python -m unittest discover -s tests              # unit + giao diện (AppTest)
 RUN_QDRANT=1 python -m unittest tests.test_qdrant_live -v   # kho trên Qdrant thật + BM25 thật; cần docker compose up -d qdrant
 python -m playwright install chromium             # một lần: tải Chromium (~100 MB); gói playwright đã có trong requirements.lock
 RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v    # E2E: app thật trên Chromium; cần Ollama, Qdrant, kho đã nạp và TESSDATA_PREFIX (test tải lên đọc DOCX)
+RUN_E2E=1 python -m unittest tests.test_e2e_conversations -v            # E2E hội thoại: hai browser context, restart, snapshot/rating/chart; DB/log/upload tạm
 python -m eval.answers --limit 20                 # đo chất lượng trả lời (bỏ --limit: 231 câu, ~30 phút); cần Ollama và kho đã nạp
 python -m eval.retrieval                          # chỉ đo tìm kiếm (220 câu, vài phút, không gọi model chat); --compare <file> để so lần trước
 python -m eval.rescore eval/reports/answers-<…>.jsonl --judge   # chấm lại báo cáo cũ; --judge: qwen3.8:27b-mlx chấm câu note/summary
