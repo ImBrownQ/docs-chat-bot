@@ -38,6 +38,7 @@ from tests.test_e2e import (
 from ui.components.charts.drawing import LINE
 from ui.components.charts.maker import DOWNLOAD_BUTTON as CHART_PNG_BUTTON
 from ui.components.conversation_dialogs import DELETE_CONFIRM_BUTTON
+from ui.components.conversations import ACTIONS_LABEL
 from ui.components.sources import DOWNLOAD_BUTTON, FILE_MISSING_NOTE, FULL_TEXT_BUTTON
 from ui.components.start_screen import HERO_BUTTON, HERO_PLACEHOLDER
 from ui.views.chat import ORPHAN_NOTICE, PLACEHOLDER
@@ -119,13 +120,14 @@ def user_questions_locator(page):
 
 def select_demo_user(page, user_id):
     user = USER_BY_ID[user_id]
-    widget = page.get_by_role("combobox", name="Tài khoản demo")
-    expect(widget).to_be_visible(timeout=PAGE_LOAD_MS)
-    if widget.input_value() == user.display_name:
+    menu = page.locator('[class*="st-key-sidebar-account-menu-"] button').first
+    expect(menu).to_be_visible(timeout=PAGE_LOAD_MS)
+    if user.display_name in menu.inner_text():
         return
-    widget.click()
+    menu.click()
+    page.get_by_role("combobox", name="Tài khoản demo").click()
     page.get_by_role("option", name=user.display_name, exact=True).click()
-    expect(widget).to_have_value(user.display_name, timeout=PAGE_LOAD_MS)
+    expect(menu).to_contain_text(user.display_name, timeout=PAGE_LOAD_MS)
 
 
 def ask_hero(page, question):
@@ -135,10 +137,26 @@ def ask_hero(page, question):
     page.get_by_role("button", name=HERO_BUTTON, exact=True).click()
 
 
+def conversation_button(page, conversation_id):
+    """The shown button: Streamlit also renders a hidden copy of a button that has a tooltip."""
+    return page.locator(f".st-key-conversation-{conversation_id} button").filter(visible=True)
+
+
 def open_conversation_by_id(page, conversation_id):
-    button = page.locator(f".st-key-conversation-{conversation_id} button")
+    button = conversation_button(page, conversation_id)
     expect(button).to_be_visible(timeout=PAGE_LOAD_MS)
     button.click()
+
+
+def open_search(page):
+    page.locator(".st-key-sidebar-search-toggle button").click()
+    search = page.locator(".st-key-conversation-search input")
+    expect(search).to_be_visible(timeout=PAGE_LOAD_MS)
+    return search
+
+
+def open_conversation_actions(page):
+    page.get_by_role("button", name=ACTIONS_LABEL).click()
 
 
 @unittest.skipUnless(RUN_E2E and sync_playwright, "set RUN_E2E=1 and install the e2e extra")
@@ -245,7 +263,7 @@ class ConversationEndToEndTest(unittest.TestCase):
         follow_up_box.fill(FOLLOW_UP_QUESTION)
         follow_up_box.press("Enter")
         expect(page_a.get_by_test_id("stSpinner")).to_be_visible(timeout=PAGE_LOAD_MS)
-        expect(page_a.locator(f".st-key-conversation-{conversation.id} button")).to_be_visible(timeout=1000)
+        expect(conversation_button(page_a, conversation.id)).to_be_visible(timeout=1000)
         expect(page_a.get_by_test_id("stSpinner")).to_be_visible()
         expect(page_a.locator('[class*="st-key-rate-up-"]')).to_have_count(2, timeout=ANSWER_MS)
         expect(page_a.get_by_test_id("stAlertContentError")).to_have_count(0)
@@ -254,33 +272,34 @@ class ConversationEndToEndTest(unittest.TestCase):
         expect(user_questions_locator(page_b)).to_have_count(2, timeout=PAGE_LOAD_MS)
         expect(user_questions_locator(page_b).nth(1)).to_contain_text(FOLLOW_UP_QUESTION)
 
-        search = page_b.locator(".st-key-conversation-search input")
+        search = open_search(page_b)
         search.fill("kho số 77")
         search.press("Enter")
-        expect(page_b.locator(f".st-key-conversation-{conversation.id} button")).to_be_visible(timeout=PAGE_LOAD_MS)
+        expect(conversation_button(page_b, conversation.id)).to_be_visible(timeout=PAGE_LOAD_MS)
         search.fill("tu-khoa-khong-ton-tai-98765")
         search.press("Enter")
         expect(page_b.get_by_text("Không tìm thấy hội thoại phù hợp.")).to_be_visible(timeout=PAGE_LOAD_MS)
         search.fill("")
         search.press("Enter")
 
+        open_conversation_actions(page_b)
         page_b.locator(".st-key-rename-conversation button").click()
         dialog = page_b.get_by_test_id("stDialog")
         expect(dialog).to_be_visible(timeout=PAGE_LOAD_MS)
         dialog.locator(".st-key-rename-title-input input").fill(RENAMED_TITLE)
         dialog.get_by_role("button", name="Lưu", exact=True).click()
         expect(dialog).to_be_hidden(timeout=PAGE_LOAD_MS)
-        expect(page_b.locator(f".st-key-conversation-{conversation.id} button")).to_contain_text(
+        expect(conversation_button(page_b, conversation.id)).to_contain_text(
             RENAMED_TITLE, timeout=PAGE_LOAD_MS)
 
         page_a.reload()
         expect(page_a.get_by_placeholder(HERO_PLACEHOLDER)).to_be_visible(timeout=PAGE_LOAD_MS)
         open_conversation_by_id(page_a, conversation.id)
         expect(user_questions_locator(page_a)).to_have_count(2, timeout=PAGE_LOAD_MS)
-        expect(page_a.locator(f".st-key-conversation-{conversation.id} button")).to_contain_text(RENAMED_TITLE)
+        expect(conversation_button(page_a, conversation.id)).to_contain_text(RENAMED_TITLE)
 
         select_demo_user(page_b, USER_BINH)
-        expect(page_b.locator(f".st-key-conversation-{conversation.id} button")).to_have_count(0, timeout=PAGE_LOAD_MS)
+        expect(conversation_button(page_b, conversation.id)).to_have_count(0, timeout=PAGE_LOAD_MS)
         expect(page_b.get_by_placeholder(HERO_PLACEHOLDER)).to_be_visible(timeout=PAGE_LOAD_MS)
 
     def _seed_answer(self, user_id, question):
@@ -309,11 +328,10 @@ class ConversationEndToEndTest(unittest.TestCase):
 
         follow_up = page.get_by_placeholder(PLACEHOLDER)
         expect(follow_up).to_be_visible(timeout=PAGE_LOAD_MS)
+        search = open_search(page)
         follow_up.fill("Còn yêu cầu nhiệt độ kho số 77 thì sao?")
         follow_up.press("Enter")
         expect(page.get_by_test_id("stSpinner")).to_be_visible(timeout=PAGE_LOAD_MS)
-        search = page.locator(".st-key-conversation-search input")
-        expect(search).to_be_visible(timeout=PAGE_LOAD_MS)
         search.fill("kho")
         search.press("Enter")
         expect(page.get_by_text("Đang trả lời…")).to_be_visible(timeout=PAGE_LOAD_MS)
@@ -343,11 +361,12 @@ class ConversationEndToEndTest(unittest.TestCase):
         expect(chat_box).to_be_visible(timeout=PAGE_LOAD_MS)
         chat_box.fill(typed_question)
 
+        open_conversation_actions(page_b)
         page_b.locator(".st-key-delete-conversation button").click()
         delete_dialog = page_b.get_by_test_id("stDialog")
         expect(delete_dialog).to_be_visible(timeout=PAGE_LOAD_MS)
         delete_dialog.get_by_role("button", name=DELETE_CONFIRM_BUTTON, exact=True).click()
-        expect(page_b.locator(f".st-key-conversation-{cid} button")).to_have_count(0, timeout=PAGE_LOAD_MS)
+        expect(conversation_button(page_b, cid)).to_have_count(0, timeout=PAGE_LOAD_MS)
 
         chat_box.press("Enter")
         hero = page_a.get_by_placeholder(HERO_PLACEHOLDER)
@@ -419,7 +438,6 @@ class ConversationEndToEndTest(unittest.TestCase):
         self.addCleanup(fresh_context.close)
         fresh = self.new_page(fresh_context)
         fresh.goto(self.url)
-        expect(fresh.get_by_role("combobox", name="Tài khoản demo")).to_be_visible(timeout=PAGE_LOAD_MS)
         select_demo_user(fresh, USER_BINH)
         open_conversation_by_id(fresh, cid)
 
@@ -461,6 +479,7 @@ class ConversationEndToEndTest(unittest.TestCase):
         expect(dialog).to_be_hidden(timeout=PAGE_LOAD_MS)
 
         # Soft delete through the confirmation dialog returns to the start screen and keeps DB rows.
+        open_conversation_actions(fresh)
         fresh.locator(".st-key-delete-conversation button").click()
         delete_dialog = fresh.get_by_test_id("stDialog")
         expect(delete_dialog).to_be_visible(timeout=PAGE_LOAD_MS)

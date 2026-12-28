@@ -24,8 +24,21 @@
 [data-testid="stSidebar"] {
   background: linear-gradient(180deg, #d9efec 0%, #e6eff9 100%);
 }
+/* Sidebar: the app name sits in the empty header above the page menu, in place of the menu's separator. */
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.app-brand) {
+  position: absolute;
+  top: 16px;
+  left: 28px;
+  width: auto;
+}
+[data-testid="stSidebarNavSeparator"] {
+  display: none;
+}
+[data-testid="stSidebarUserContent"] {
+  padding-top: 0.75rem;
+  padding-bottom: 1.5rem;
+}
 .app-brand {
-  padding: 0 14px 20px;
   color: #17211f;
   font-size: 19px;
   font-weight: 700;
@@ -95,25 +108,139 @@
 }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
   flex-direction: row-reverse;
+  background: transparent;        /* only the bubble has a colour, not the whole row */
 }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+  flex: 0 1 auto;                 /* as wide as the question, not the whole row */
   width: fit-content;
   max-width: 85%;
-  margin-left: auto;
+  margin: 0 0 0 auto;             /* next to the avatar */
   padding: 10px 16px;
   border-radius: 14px;
-  background: #eef6f5;
+  background: #c3e3dd;
 }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
   max-width: 92%;
+  padding: 16px 20px;
+  border: 1px solid #d3e0de;
+  border-radius: 14px;
+  background: #ffffff;
 }
 [class*="st-key-source-"], [class*="st-key-chart-card-"] {
   background: #ffffff;
   border-color: #dce2e0;
 }
-[data-testid="stSidebar"] [class*="st-key-conversation-"] button {
+[data-testid="stSidebar"] .st-key-sidebar-chats .stButton button,
+[data-testid="stSidebar"] .st-key-sidebar-chats .stButton button :is(div, span, p) {
   justify-content: flex-start;
   text-align: left;
+}
+/* The account menu stays at the bottom of the sidebar, whatever is above it. */
+[data-testid="stSidebarContent"], [data-testid="stSidebarUserContent"], [data-testid="stSidebarUserContent"] > div {
+  display: flex;
+  flex-direction: column;
+}
+[data-testid="stSidebarUserContent"], [data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] {
+  flex: 1 0 auto;
+}
+[data-testid="stSidebar"] [data-testid="stLayoutWrapper"]:has(> .st-key-sidebar-account) {
+  margin-top: auto;
+}
+[class*="st-key-sidebar-account-menu-"] button {
+  padding: 0 8px;
+}
+[class*="st-key-sidebar-account-menu-"] button > div {
+  width: 100%;
+}
+[class*="st-key-sidebar-account-menu-"] button > div > [aria-hidden="true"] {
+  margin-left: auto;
+}
+[class*="st-key-sidebar-account-menu-"] button > div > :first-child {
+  flex: 0 1 auto;
+  width: auto;
+}
+.st-key-sidebar-chats-header .st-key-sidebar-search-toggle {
+  margin-left: auto;
+}
+/* A dot on "Tài liệu" in the page menu while the library has files to check. */
+[data-testid="stElementContainer"]:has(.documents-alert) {
+  position: absolute;
+}
+[data-testid="stSidebar"]:has(.documents-alert) [data-testid="stSidebarNavLink"][href$="/tai-lieu"]::after {
+  content: "" / "có tài liệu cần kiểm tra";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #b45309;
+}
+/* Conversation rows: flat like the page menu; a long history scrolls inside its own area. */
+.st-key-sidebar-chats {
+  gap: 2px;
+  max-height: max(9rem, calc(100vh - 400px));   /* leaves room for the account menu below */
+  overflow-y: auto;
+}
+.st-key-sidebar-chats .stButton button:is([kind="primary"], [kind="secondary"]) {
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0 8px;
+  color: #17211f;
+  background: transparent;
+}
+/* A new conversation before its first answer: same look as a row, not clickable yet. */
+.starting-chat {
+  padding: 0 8px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 2.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.starting-chat-active {
+  background: #0b6b6324;
+}
+.st-key-sidebar-chats:has(.starting-chat) [data-testid="stCaptionContainer"] {   /* "no conversations yet" */
+  display: none;
+}
+.st-key-sidebar-chats .stButton button:hover {
+  background: #0b6b6314;
+}
+.st-key-sidebar-chats button:focus-visible {
+  outline: 2px solid #0b6b63;
+  outline-offset: -2px;                /* the scrolling list would clip an outer outline */
+}
+/* These buttons show their icon only; the label stays for screen readers. */
+:is([class*="st-key-sidebar-chat-actions-"], .st-key-sidebar-search-toggle) button {
+  min-height: 2.25rem;
+  padding: 0 8px;
+}
+:is([class*="st-key-sidebar-chat-actions-"], .st-key-sidebar-search-toggle) button [data-testid="stMarkdownContainer"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[class*="st-key-sidebar-chat-actions-"] button > div > [aria-hidden="true"] {   /* the arrow next to the dots */
+  display: none;
+}
+.st-key-sidebar-active-chat {
+  margin: 0;                           /* Streamlit pulls a no-wrap row 3px over its neighbours */
+  padding: 0;
+  border-radius: 0.5rem;
+  background: #0b6b6324;
+}
+.st-key-sidebar-active-chat .stButton button:hover {      /* the row already has its background */
+  background: transparent;
+}
+[data-testid="stTooltipContent"] {     /* a tooltip must not block the row it covers */
+  pointer-events: none;
+}
+.st-key-sidebar-active-chat .stButton button {
+  font-weight: 600;
 }
 .st-key-file-warnings summary [data-testid="stMarkdownContainer"],
 .st-key-file-warnings summary > span,

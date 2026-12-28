@@ -230,6 +230,34 @@ def chat_page_with_waiting(api, waiting):
     render_chat(api, open_library)
 
 
+def chat_page_stopped_while_answering(api):
+    """What the browser shows during the wait: the run stops where the answer would be computed."""
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.views.chat as chat_module
+
+    def stop_run(*args, **kwargs):
+        st.stop()
+
+    with patch.object(chat_module, "render_new_exchange", side_effect=stop_run):
+        chat_module.render_chat(api, lambda: None)
+
+
+def chat_page_with_starting_conversation(api, title):
+    """A rerun (another click) while the first question of a new conversation is still being answered."""
+    from ui.state.session import begin_waiting
+    from ui.views.chat import render_chat
+
+    begin_waiting(title)
+    render_chat(api, lambda: None)
+
+
+def starting_rows(app):
+    return [element.proto.body for element in app.sidebar.get("html") if "starting-chat" in element.proto.body]
+
+
 def page_with_raising_ask():
     import streamlit as st
 

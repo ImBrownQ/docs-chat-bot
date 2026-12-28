@@ -38,6 +38,19 @@ def _safe_load_conversation(api, user_id, conversation_id):
         return None
 
 
+def request_rename():
+    """Button callback: the next run opens the rename dialog with the stored title."""
+    st.session_state.pop(DELETE_OPEN_KEY, None)
+    st.session_state.pop(RENAME_INPUT_KEY, None)
+    st.session_state[RENAME_OPEN_KEY] = True
+
+
+def request_delete():
+    """Button callback: the next run opens the delete dialog."""
+    st.session_state.pop(RENAME_OPEN_KEY, None)
+    st.session_state[DELETE_OPEN_KEY] = True
+
+
 def close_rename_dialog():
     st.session_state[RENAME_OPEN_KEY] = False
 

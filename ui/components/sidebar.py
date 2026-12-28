@@ -1,61 +1,52 @@
-"""The sidebar parts shared by every page, and the chat screen's own sidebar."""
+"""The sidebar parts shared by every page, and the chat screen's own sidebar.
+
+The sidebar only holds what moves the user around: pages, conversations and the account menu."""
+import logging
+
 import streamlit as st
 
-from ui.components.conversations import (
-    NEW_CHAT_BUTTON,
-    NEW_CHAT_KEY,
-    SidebarContext,
-    demo_users_of,
-    render_account_selector,
-    render_conversation_controls,
-)
-from ui.components.file_warnings import render_file_warnings
+from ui.components.account import account_slot, demo_users_of, render_account_menu
+from ui.components.conversations import render_conversation_controls, render_new_chat_button
 from ui.config import APP_NAME
-from ui.state.session import start_new_conversation
+from ui.services.api_client import ServiceError
 
-NOTE = "Tài liệu được lưu và xử lý trong hệ thống của công ty."
-GUIDE_BUTTON = "Hướng dẫn cho người mới"
-GUIDE_KEY = "guide-button"
-GUIDE_TEXT = (
-    "- Gõ câu hỏi ở trang **Trợ lý**; câu trả lời kèm nguồn để bạn kiểm tra.\n"
-    "- Mở **Tài liệu** để thêm file, tóm tắt một tài liệu hoặc chọn nhiều tài liệu để lập báo cáo.\n"
-    "- Mở **Báo cáo** để xem, chỉnh báo cáo so sánh và tải file Word.\n"
-    "- Bấm **Cuộc trò chuyện mới** khi muốn bắt đầu hỏi lại từ đầu."
-)
+ALERT_CLASS = "documents-alert"
+
+logger = logging.getLogger(__name__)
 
 
-@st.dialog(GUIDE_BUTTON)
-def show_guide():
-    st.markdown(GUIDE_TEXT)
-
-
-def render_app_sidebar():
-    """App name, note and guide, shown on all three pages."""
+def render_app_name():
+    """Shown on all three pages, before the services connect. style.css places it above the page menu."""
     with st.sidebar:
         st.markdown(f'<div class="app-brand">{APP_NAME}</div>', unsafe_allow_html=True)
-        st.markdown(NOTE)
-        if st.button(GUIDE_BUTTON, key=GUIDE_KEY, type="tertiary"):
-            show_guide()
 
 
-def render_sidebar(names, statuses, api=None):
-    """The chat screen's sidebar. With a conversation backend, adds account and conversation controls."""
-    users = demo_users_of(api)
-    if not users:
+def render_documents_alert(api):
+    """Marks the library in the page menu when a file needs checking; the library page says what to do."""
+    try:
+        statuses = api.documents_to_check()
+    except ServiceError as failure:          # the page itself reports that Qdrant is down
+        logger.info("Reading files to check failed: %s", failure)
+        return
+    if statuses:
         with st.sidebar:
-            st.button(NEW_CHAT_BUTTON, key=NEW_CHAT_KEY, icon=":material/add_comment:",
-                      on_click=start_new_conversation, width="stretch")
-            with st.expander(f"Tài liệu ({len(names)})"):
-                for name in sorted(names.values(), key=str.casefold):
-                    st.caption(name)
-            render_file_warnings(statuses, names)
-        return None
+            st.markdown(f'<span class="{ALERT_CLASS}"></span>', unsafe_allow_html=True)
 
-    user_id = render_account_selector(users)
-    list_slot = render_conversation_controls(api, user_id)
-    with st.sidebar:
-        with st.expander(f"Tài liệu ({len(names)})"):
-            for name in sorted(names.values(), key=str.casefold):
-                st.caption(name)
-        render_file_warnings(statuses, names)
-    return SidebarContext(user_id=user_id, list_slot=list_slot)
+
+def render_page_sidebar(api):
+    """The sidebar of the library and report pages."""
+    render_account_menu(account_slot(), demo_users_of(api))
+
+
+def render_sidebar(api):
+    """The chat screen's sidebar. With a conversation backend, adds the conversation controls."""
+    users = demo_users_of(api)
+    controls_slot = st.sidebar.container()
+    # Drawn last but run first: switching account clears the search text, which Streamlit forbids
+    # once the search box exists in the same run.
+    user_id = render_account_menu(account_slot(), users)
+    if not users:
+        with controls_slot:
+            render_new_chat_button()
+        return None
+    return render_conversation_controls(controls_slot, api, user_id)

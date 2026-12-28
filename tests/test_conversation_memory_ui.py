@@ -31,7 +31,7 @@ from tests.conversation_ui_helpers import (
     submit_hero,
     user_questions,
 )
-from ui.components.sidebar import NEW_CHAT_KEY
+from ui.components.conversations import NEW_CHAT_KEY
 from ui.services.api_client import SAFE_REWRITE_ERROR
 from ui.services.api_types import (
     Exchange,

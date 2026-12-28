@@ -19,6 +19,7 @@ CONVERSATION_KEY = "conversation_id"
 TRANSIENT_KEY = "transient_exchanges"
 USER_SELECT_KEY = "demo-user-select"
 SEARCH_KEY = "conversation-search"
+SEARCH_OPEN_KEY = "conversation-search-open"
 LOAD_GENERATION_KEY = "conversation_load_generation"
 
 RATING_PREFIX = "rating-value-"
@@ -26,6 +27,7 @@ CHART_SAVE_PREFIX = "chart-saved-"
 DIALOG_KEYS = ("rename-dialog-open", "delete-dialog-open")
 ANSWERED_KEY = "answered_exchanges"
 WAITING_KEY = "waiting_questions"
+STARTING_KEY = "starting_conversations"
 
 
 @dataclass(frozen=True)
@@ -101,9 +103,16 @@ def waiting_questions():
     return st.session_state.setdefault(WAITING_KEY, [])
 
 
-def begin_waiting():
+def starting_conversations():
+    """{waiting token: first question} of conversations that are stored only once answered."""
+    return st.session_state.setdefault(STARTING_KEY, {})
+
+
+def begin_waiting(first_question=""):
     token = uuid.uuid4().hex
     waiting_questions().append(token)
+    if first_question:
+        starting_conversations()[token] = first_question
     return token
 
 
@@ -111,6 +120,7 @@ def end_waiting(token):
     waiting = waiting_questions()
     if token in waiting:
         waiting.remove(token)
+    starting_conversations().pop(token, None)
 
 
 def switch_account(user_id):
@@ -124,6 +134,7 @@ def switch_account(user_id):
     clear_report_state()
     st.session_state.pop(ANSWERED_KEY, None)
     st.session_state.pop(WAITING_KEY, None)
+    st.session_state.pop(STARTING_KEY, None)
 
 
 def transient_for(conversation_id):

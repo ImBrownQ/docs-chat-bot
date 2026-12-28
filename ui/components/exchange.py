@@ -177,7 +177,8 @@ def render_new_exchange(question, history, titles, api, scroll_slot, open_librar
             box = answered_box()
             generation = load_generation()
             unsaved = transient_for(conversation_id)
-            waiting_token = begin_waiting()
+            starts_conversation = bool(user_id) and not conversation_id
+            waiting_token = begin_waiting(question if starts_conversation else "")
             try:
                 if user_id:
                     exchange = api.ask(question, user_id=user_id, conversation_id=conversation_id,

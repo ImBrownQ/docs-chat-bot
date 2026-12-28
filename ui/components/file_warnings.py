@@ -1,4 +1,4 @@
-"""Sidebar warning for files whose last indexing failed or had warnings (U11).
+"""Library page warning for files whose last indexing failed or had warnings (U11).
 
 Users read what to do about a file; the parser's own message stays in the files table and the CLI output."""
 import streamlit as st
@@ -33,5 +33,5 @@ def render_file_warnings(statuses, names):
     lines = [f"- {describe(status, names)}" for status in statuses]
     # The icon is part of the label (style.css puts it at the end of the row): with icon=, Streamlit swaps it
     # for the arrow on hover, which flickers.
-    with st.expander(f"{len(statuses)} tài liệu cần kiểm tra :material/warning:", key=WARNINGS_KEY):
+    with st.expander(f"{len(statuses)} tài liệu cần kiểm tra :material/warning:", key=WARNINGS_KEY, expanded=True):
         st.markdown("\n".join(lines))

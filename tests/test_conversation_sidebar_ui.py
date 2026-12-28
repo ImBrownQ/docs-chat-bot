@@ -1,6 +1,8 @@
 """Conversation sidebar UI: demo accounts, CRUD, rename, soft delete and search."""
 import unittest
 
+from streamlit.testing.v1 import AppTest
+
 from conversations.store import ConversationStore
 from tests.conversation_fixtures import RecordingChat, stored_table_with_texts
 from tests.conversation_ui_helpers import (
@@ -18,17 +20,20 @@ from tests.conversation_ui_helpers import (
     all_ui_text,
     ask,
     build_env,
+    chat_page_stopped_while_answering,
+    chat_page_with_starting_conversation,
     conversation_key,
     fail_exchange_inserts,
     has_key,
     open_chat_app,
     select_conversation,
+    starting_rows,
     user_questions,
 )
 from tests.store_fakes import memory_files_table
 from tests.test_ask import temporary_log_path
 from tests.test_retriever import retriever_for
-from ui.components.sidebar import NEW_CHAT_KEY
+from ui.components.conversations import NEW_CHAT_KEY, SEARCH_TOGGLE_KEY
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
 from ui.services.api_types import (
@@ -51,7 +56,6 @@ class DemoAccountTest(unittest.TestCase):
         self.assertEqual(selector.label, "Tài khoản demo")
         self.assertEqual(selector.value, "user-a")
         sidebar_text = " ".join(element.value for element in list(app.sidebar.markdown) + list(app.sidebar.caption))
-        self.assertIn("demo", sidebar_text.lower())
         self.assertIn("thủ công", sidebar_text.lower())
         self.assertIn("không", sidebar_text.lower())
         sidebar_labels = [button.label for button in app.sidebar.button]
@@ -113,6 +117,99 @@ class DemoAccountTest(unittest.TestCase):
         self.assertIsNone(app.session_state.get(SELECTED_KEY))
         self.assertIsNone(app.session_state.get(DRAFT_KEY))
         self.assertIsNone(app.session_state.get(VERSIONS_KEY))
+
+
+class SidebarLayoutTest(unittest.TestCase):
+    def setUp(self):
+        self.env = build_env(replies=["Đáp một [1].", "Đáp hai [1]."])
+        self.first = self.env.api.ask("Câu thứ nhất", user_id="user-a")
+        self.second = self.env.api.ask("Câu thứ hai", user_id="user-a")
+
+    def test_rename_and_delete_show_only_for_the_open_conversation(self):
+        app = open_chat_app(self.env.api)
+        self.assertFalse(has_key(app, RENAME_KEY))
+        self.assertFalse(has_key(app, DELETE_KEY))
+
+        select_conversation(app, self.first.conversation_id)
+
+        self.assertEqual(app.exception, [])
+        self.assertTrue(has_key(app, RENAME_KEY))
+        self.assertTrue(has_key(app, DELETE_KEY))
+
+    def test_account_comes_after_the_conversation_list(self):
+        app = open_chat_app(self.env.api)
+
+        keys = [element.key for element in app.sidebar if getattr(element, "key", None)]
+
+        self.assertLess(keys.index(NEW_CHAT_KEY), keys.index(SEARCH_TOGGLE_KEY))
+        self.assertLess(keys.index(SEARCH_TOGGLE_KEY), keys.index(conversation_key(self.first.conversation_id)))
+        self.assertLess(keys.index(conversation_key(self.first.conversation_id)), keys.index(USER_SELECT_KEY))
+
+    def test_search_box_opens_on_demand_and_closing_it_shows_every_conversation(self):
+        app = open_chat_app(self.env.api)
+        self.assertEqual([box for box in app.sidebar.text_input if box.key == SEARCH_KEY], [])
+
+        app.button(key=SEARCH_TOGGLE_KEY).click().run()
+        app.text_input(key=SEARCH_KEY).set_value("thứ nhất").run()
+        self.assertFalse(has_key(app, conversation_key(self.second.conversation_id)))
+        app.button(key=SEARCH_TOGGLE_KEY).click().run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual([box for box in app.sidebar.text_input if box.key == SEARCH_KEY], [])
+        self.assertTrue(has_key(app, conversation_key(self.second.conversation_id)))
+
+    def test_switching_account_clears_the_search_text(self):
+        app = open_chat_app(self.env.api)
+        app.button(key=SEARCH_TOGGLE_KEY).click().run()
+        app.text_input(key=SEARCH_KEY).set_value("thứ nhất").run()
+
+        app.selectbox(key=USER_SELECT_KEY).set_value("user-b").run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.text_input(key=SEARCH_KEY).value, "")
+
+
+class StartingConversationTest(unittest.TestCase):
+    def setUp(self):
+        self.env = build_env(replies=["Đáp một [1].", "Đáp hai [1]."])
+
+    def ask_and_stop(self, question, conversation_id=""):
+        app = AppTest.from_function(chat_page_stopped_while_answering, args=(self.env.api,))
+        app.session_state["pending_question"] = question
+        app.session_state[CONVERSATION_KEY] = conversation_id
+        return app.run()
+
+    def test_first_question_is_listed_before_its_answer(self):
+        app = self.ask_and_stop("Phí <b>phạt</b> là bao nhiêu?")
+
+        self.assertEqual(app.exception, [])
+        [row] = starting_rows(app)
+        self.assertIn("Phí &lt;b&gt;phạt&lt;/b&gt; là bao nhiêu?", row)
+        self.assertEqual(self.env.conversations.list_conversations("user-a"), ())
+
+    def test_follow_up_question_adds_no_row(self):
+        first = self.env.api.ask("Câu đầu", user_id="user-a")
+
+        app = self.ask_and_stop("Câu tiếp", first.conversation_id)
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(starting_rows(app), [])
+
+    def test_row_stays_when_the_user_clicks_elsewhere_during_the_wait(self):
+        app = AppTest.from_function(chat_page_with_starting_conversation, args=(self.env.api, "Câu đang chờ")).run()
+
+        self.assertEqual(app.exception, [])
+        [row] = starting_rows(app)
+        self.assertIn("Câu đang chờ", row)
+
+    def test_answer_replaces_the_row_with_the_stored_conversation(self):
+        app = open_chat_app(self.env.api)
+
+        ask(app, "Câu đầu tiên")
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(starting_rows(app), [])
+        self.assertTrue(has_key(app, conversation_key(app.session_state[CONVERSATION_KEY])))
 
 
 class ConversationListCrudSearchTest(unittest.TestCase):
@@ -289,6 +386,7 @@ class ConversationListCrudSearchTest(unittest.TestCase):
         api.delete_conversation("user-a", deleted.conversation_id)
 
         app = open_chat_app(api)
+        app.button(key=SEARCH_TOGGLE_KEY).click().run()
 
         app.text_input(key=SEARCH_KEY).set_value("Báo cáo doanh thu").run()
         labels = [b.label for b in app.sidebar.button]

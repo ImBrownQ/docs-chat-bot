@@ -5,8 +5,8 @@ import logging
 
 import streamlit as st
 
-from ui.components.conversations import demo_users_of, render_conversation_list
-from ui.components.document_names import display_names
+from ui.components.account import demo_users_of
+from ui.components.conversations import render_conversation_list, render_starting_conversations
 from ui.components.exchange import STILL_ANSWERING, render_exchange, render_new_exchange
 from ui.components.sidebar import render_sidebar
 from ui.components.start_screen import HERO_INPUT_KEY, render_empty_store, render_start_screen
@@ -107,21 +107,26 @@ def _prepare_question(start_slot, titles, history, selected_id, open_library, st
     return bottom_question(disabled=False), False
 
 
+def list_new_conversation(sidebar_ctx, selected_id, question):
+    """Shows a new conversation in the sidebar before the wait; the stored list is only drawn after the answer."""
+    if sidebar_ctx is None or selected_id:
+        return
+    render_starting_conversations(sidebar_ctx.starting_slot, asked_now=question)
+
+
 def render_chat(api, open_library):
     settle_answered()
     users = demo_users_of(api)
     store_error = False
     try:
         titles = api.document_titles()       # read on every run: the indexing CLI may have added files
-        statuses = api.documents_to_check()
     except ServiceError as failure:          # Qdrant is down
         logger.error("Opening the chat page failed: %s %s", failure, failure.hint)
         if not users:
             st.error(SERVICE_ERROR)
             return
-        titles, statuses, store_error = {}, (), True
-    names = display_names(titles)
-    sidebar_ctx = render_sidebar(names, statuses, api=api)
+        titles, store_error = {}, True
+    sidebar_ctx = render_sidebar(api)
     if sidebar_ctx is not None:
         user_id = sidebar_ctx.user_id
         history, selected_id, orphan_notice = load_history_for_view(api, user_id, selected_conversation_id())
@@ -140,9 +145,11 @@ def render_chat(api, open_library):
         for exchange in history:
             render_exchange(exchange, titles, api, open_library, user_id=user_id)
         if question:
+            list_new_conversation(sidebar_ctx, selected_id, question)
             render_new_exchange(question, history, titles, api, scroll_slot, open_library,
                                 user_id=user_id, conversation_id=selected_id)
     if sidebar_ctx is not None:
+        render_starting_conversations(sidebar_ctx.starting_slot)
         render_conversation_list(sidebar_ctx.list_slot, api, user_id)
     if not question and (waiting_questions() or answered_box()):
         watch_for_answer()

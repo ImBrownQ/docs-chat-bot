@@ -1,6 +1,6 @@
-"""Sidebar controls for demo accounts and stored conversations (list, new, rename, soft delete, search)."""
+"""Sidebar controls for stored conversations (list, new, rename, soft delete, search)."""
+import html
 import logging
-from functools import partial
 from typing import Any, NamedTuple
 
 import streamlit as st
@@ -8,35 +8,42 @@ import streamlit as st
 from ui.components.conversation_dialogs import (
     DELETE_BUTTON,
     DELETE_KEY,
-    DELETE_OPEN_KEY,
     RENAME_BUTTON,
-    RENAME_INPUT_KEY,
     RENAME_KEY,
-    RENAME_OPEN_KEY,
     _render_open_dialogs,
+    request_delete,
+    request_rename,
 )
 from ui.config import SERVICE_ERROR
 from ui.state.session import (
-    ACTIVE_USER_KEY,
     SEARCH_KEY,
-    USER_KEY,
-    USER_SELECT_KEY,
+    SEARCH_OPEN_KEY,
     select_conversation,
     selected_conversation_id,
     start_new_conversation,
-    switch_account,
+    starting_conversations,
 )
 
-ACCOUNT_LABEL = "Tài khoản demo"
-DEMO_ACCOUNT_NOTE = "Tài khoản demo: chọn thủ công từ danh sách có sẵn, không phải đăng nhập hay xác thực bảo mật."
 NEW_CHAT_BUTTON = "Cuộc trò chuyện mới"
 NEW_CHAT_KEY = "new-chat"
 SEARCH_LABEL = "Tìm hội thoại"
 SEARCH_PLACEHOLDER = "Tìm hội thoại"
+CLOSE_SEARCH_LABEL = "Đóng tìm kiếm"
+SEARCH_TOGGLE_KEY = "sidebar-search-toggle"
 NO_SEARCH_RESULTS = "Không tìm thấy hội thoại phù hợp."
 NO_CONVERSATIONS = "Chưa có hội thoại nào."
 
+TITLE_FITS_CHARS = 24       # longer titles may be cut in the default sidebar width, so they get a tooltip
+LIST_TITLE = "Hội thoại"
+ACTIONS_LABEL = "Tuỳ chọn hội thoại"
+
 CONVERSATION_KEY_PREFIX = "conversation-"
+# style.css targets these; they must not start with CONVERSATION_KEY_PREFIX.
+LIST_HEADER_KEY = "sidebar-chats-header"
+LIST_KEY = "sidebar-chats"
+ACTIVE_ROW_KEY = "sidebar-active-chat"
+ACTIONS_KEY_PREFIX = "sidebar-chat-actions-"
+ACTIONS_COUNT_KEY = "sidebar-chat-actions-count"
 
 logger = logging.getLogger(__name__)
 
@@ -44,76 +51,57 @@ logger = logging.getLogger(__name__)
 class SidebarContext(NamedTuple):
     user_id: str
     list_slot: Any
+    starting_slot: Any
 
 
-def demo_users_of(api):
-    if api is None:
-        return ()
-    try:
-        return tuple(api.demo_users() or ())
-    except Exception:
-        logger.exception("Reading configured demo users failed")
-        return ()
+def render_new_chat_button():
+    st.button(NEW_CHAT_BUTTON, key=NEW_CHAT_KEY, icon=":material/add_comment:", on_click=start_new_conversation,
+              width="stretch")
 
 
-def _user_label(labels, user_id):
-    return labels.get(user_id, user_id)
+def _toggle_search():
+    """Button callback. Closing also drops the search text, so the list is never filtered by a hidden box."""
+    st.session_state[SEARCH_OPEN_KEY] = not st.session_state.get(SEARCH_OPEN_KEY, False)
+    st.session_state[SEARCH_KEY] = ""
 
 
-def ensure_active_user(users):
-    user_ids = [user.user_id for user in users]
-    active = st.session_state.get(ACTIVE_USER_KEY)
-    requested = st.session_state.get(USER_KEY)
-    if active not in user_ids:
-        initial = requested if requested in user_ids else user_ids[0]
-        st.session_state[ACTIVE_USER_KEY] = initial
-        st.session_state[USER_KEY] = initial
-        st.session_state[USER_SELECT_KEY] = initial
-        return initial
-    if requested in user_ids and requested != active:
-        switch_account(requested)
-        st.session_state[USER_SELECT_KEY] = requested
-        return requested
-    if st.session_state.get(USER_SELECT_KEY) not in user_ids:
-        st.session_state[USER_SELECT_KEY] = active
-    return active
+def _render_list_header():
+    """The list title with its search button, and the search box while it is open."""
+    search_open = st.session_state.get(SEARCH_OPEN_KEY, False)
+    with st.container(key=LIST_HEADER_KEY, horizontal=True, wrap=False, vertical_alignment="center", gap=None):
+        st.markdown(f"**{LIST_TITLE}**")
+        st.button(CLOSE_SEARCH_LABEL if search_open else SEARCH_LABEL, key=SEARCH_TOGGLE_KEY, type="tertiary",
+                  icon=":material/close:" if search_open else ":material/search:", on_click=_toggle_search)
+    if search_open:
+        st.text_input(SEARCH_LABEL, placeholder=SEARCH_PLACEHOLDER, key=SEARCH_KEY, icon=":material/search:",
+                      label_visibility="collapsed")
 
 
-def render_account_selector(users):
-    """Selectbox of configured demo accounts; explicitly not an authentication mechanism."""
-    ensure_active_user(users)
-    labels = {user.user_id: user.display_name for user in users}
-    with st.sidebar:
-        chosen = st.selectbox(ACCOUNT_LABEL, [user.user_id for user in users], key=USER_SELECT_KEY,
-                              format_func=partial(_user_label, labels))
-        if chosen != st.session_state.get(ACTIVE_USER_KEY):
-            switch_account(chosen)
-        st.caption(DEMO_ACCOUNT_NOTE)
-    return chosen
-
-
-def render_conversation_controls(api, user_id):
-    """New-chat button, search box, selected-conversation actions and the conversation list placeholder."""
-    with st.sidebar:
-        st.button(NEW_CHAT_BUTTON, key=NEW_CHAT_KEY, icon=":material/add_comment:", on_click=start_new_conversation,
-                  width="stretch")
-        st.text_input(SEARCH_LABEL, placeholder=SEARCH_PLACEHOLDER, key=SEARCH_KEY)
-        selected_id = selected_conversation_id()
-        left, right = st.columns(2)
-        with left:
-            rename_clicked = st.button(RENAME_BUTTON, key=RENAME_KEY, disabled=not selected_id, width="stretch")
-        with right:
-            delete_clicked = st.button(DELETE_BUTTON, key=DELETE_KEY, disabled=not selected_id, width="stretch")
-        if rename_clicked:
-            st.session_state.pop(DELETE_OPEN_KEY, None)
-            st.session_state.pop(RENAME_INPUT_KEY, None)
-            st.session_state[RENAME_OPEN_KEY] = True
-        if delete_clicked:
-            st.session_state.pop(RENAME_OPEN_KEY, None)
-            st.session_state[DELETE_OPEN_KEY] = True
-        list_slot = st.container()
+def render_conversation_controls(slot, api, user_id):
+    """New-chat button, search and the placeholders of the conversation list."""
+    with slot:
+        render_new_chat_button()
+        _render_list_header()
+        list_slot = st.container(key=LIST_KEY, gap=None)
+        starting_slot = list_slot.empty()
     _render_open_dialogs(api, user_id)
-    return list_slot
+    return SidebarContext(user_id=user_id, list_slot=list_slot, starting_slot=starting_slot)
+
+
+def _starting_row(question, active):
+    css_class = "starting-chat starting-chat-active" if active else "starting-chat"
+    return f'<div class="{css_class}">{html.escape(question)}</div>'
+
+
+def render_starting_conversations(starting_slot, asked_now=""):
+    """Conversations still waiting for their first answer; asked_now is the one this run is about to answer."""
+    rows = [_starting_row(asked_now, active=True)] if asked_now else []
+    for question in reversed(starting_conversations().values()):
+        rows.append(_starting_row(question, active=False))
+    if rows:
+        starting_slot.html("".join(rows))
+    else:
+        starting_slot.empty()
 
 
 def _read_list(api, user_id, query):
@@ -128,6 +116,34 @@ def _read_list(api, user_id, query):
 
 def _open_conversation_callback(conversation_id):
     select_conversation(conversation_id)
+
+
+def _render_conversation_button(item, active):
+    may_be_cut = len(item.title) > TITLE_FITS_CHARS
+    st.button(
+        item.title, key=f"{CONVERSATION_KEY_PREFIX}{item.id}", wrap=False,
+        help=item.title if may_be_cut else None,
+        type="primary" if active else "secondary", width="stretch",
+        on_click=_open_conversation_callback, args=(item.id,),
+    )
+
+
+def _choose_action(open_dialog):
+    """Menu callback. A new key draws a fresh, closed menu; the old one would stay open next to the dialog."""
+    st.session_state[ACTIONS_COUNT_KEY] = st.session_state.get(ACTIONS_COUNT_KEY, 0) + 1
+    open_dialog()
+
+
+def _render_active_row(item):
+    """The open conversation, with its rename and delete menu."""
+    actions_key = f"{ACTIONS_KEY_PREFIX}{st.session_state.get(ACTIONS_COUNT_KEY, 0)}"
+    with st.container(key=ACTIVE_ROW_KEY, horizontal=True, wrap=False, vertical_alignment="center", gap=None):
+        _render_conversation_button(item, active=True)
+        with st.popover(ACTIONS_LABEL, key=actions_key, icon=":material/more_horiz:", type="tertiary"):
+            st.button(RENAME_BUTTON, key=RENAME_KEY, icon=":material/edit:", type="tertiary",
+                      on_click=_choose_action, args=(request_rename,))
+            st.button(DELETE_BUTTON, key=DELETE_KEY, icon=":material/delete:", type="tertiary",
+                      on_click=_choose_action, args=(request_delete,))
 
 
 def render_conversation_list(list_slot, api, user_id):
@@ -146,10 +162,7 @@ def render_conversation_list(list_slot, api, user_id):
                 st.caption(NO_CONVERSATIONS)
             return
         for item in items:
-            active = item.id == selected_id
-            st.button(
-                item.title, key=f"{CONVERSATION_KEY_PREFIX}{item.id}",
-                icon=":material/forum:" if active else ":material/chat:",
-                type="primary" if active else "secondary", width="stretch",
-                on_click=_open_conversation_callback, args=(item.id,),
-            )
+            if item.id == selected_id:
+                _render_active_row(item)
+            else:
+                _render_conversation_button(item, active=False)

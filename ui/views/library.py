@@ -6,8 +6,9 @@ import streamlit as st
 
 from ingestion.document_kind import KINDS
 from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING
-from ui.components.conversations import demo_users_of, ensure_active_user
+from ui.components.account import demo_users_of, ensure_active_user
 from ui.components.document_names import display_name, display_names
+from ui.components.file_warnings import render_file_warnings
 from ui.components.upload import open_upload_dialog
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
@@ -89,6 +90,16 @@ def table_rows(api):
     entries = [(display_name(row.source, names), row) for row in rows]
     entries.sort(key=name_key)
     return entries
+
+
+def render_files_to_check(api, entries):
+    names = {row.source: name for name, row in entries}
+    try:
+        statuses = api.documents_to_check()
+    except ServiceError as failure:
+        logger.error("Reading files to check failed: %s %s", failure, failure.hint)
+        return
+    render_file_warnings(statuses, names)
 
 
 def matches(name, row, query, kind):
@@ -209,6 +220,7 @@ def render_library(api, open_chat, on_report):
         st.info(NO_DOCUMENTS)
         render_selection_bar(selected_sources(), api, open_chat, on_report)
         return
+    render_files_to_check(api, entries)
     query, kind = render_filters()
     render_table(entries, query, kind)
     render_selection_bar(selected_sources(), api, open_chat, on_report)

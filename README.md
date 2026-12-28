@@ -52,7 +52,7 @@ python -m generation.ask "Chính sách làm việc linh hoạt có hiệu lực 
 streamlit run ui/app.py                            # giao diện chat: http://localhost:8501; chạy từ thư mục dự án để đọc .streamlit/config.toml (không gửi thống kê)
 ```
 
-Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở thanh bên giao diện ("N tài liệu cần kiểm tra"). Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
+Kết quả nạp từng file lưu ở collection `files` trong Qdrant, kèm loại tài liệu (Hợp đồng / Pháp lý / Bảng giá / Khác — tự đoán theo tiêu đề, tên file, ép bằng `--kind` hoặc chọn khi tải lên); file đọc lỗi, không ra chữ hoặc có cảnh báo hiện ở đầu trang Tài liệu ("N tài liệu cần kiểm tra"), kèm chấm cạnh mục "Tài liệu" trên menu. Đổi Tesseract hoặc `vie.traineddata` thì chạy `--force` (khoá cache không bao gồm hai thứ này); kho cũ chưa có `kind` thì nạp lại bằng `--force` để có loại.
 
 Mỗi câu hỏi (UI và CLI) và mỗi lần bấm "Hữu ích"/"Chưa đúng" được ghi vào `logs/qa.jsonl` (gitignore; đổi chỗ bằng biến môi trường `QA_LOG_PATH`).
 

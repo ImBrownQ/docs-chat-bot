@@ -4,13 +4,15 @@ Lưu hội thoại theo tài khoản demo bằng SQLite, khôi phục snapshot n
 
 ## Trạng thái
 
-Xong toàn bộ plan gốc và plan sửa lỗi sau review. Đã xử lý lỗi DB lịch sử không kéo sập app, schema v2 lưu chunk bảng cho biểu đồ, snapshot biểu đồ không phụ thuộc Qdrant, giữ/lưu câu hỏi và câu trả lời khi rerun bị ngắt hoặc hội thoại bị xoá, history đọc lỗi/dùng lượt chưa lưu đúng thứ tự, rewrite giữ tên trong ngoặc kép, rating lưu lỗi vẫn phản ánh nút bấm, tìm kiếm NFC/NFD, sidebar không trống khi trả lời, và dọn cấu trúc/test. Chưa commit/push.
+Xong toàn bộ plan gốc và plan sửa lỗi sau review. Đã xử lý lỗi DB lịch sử không kéo sập app, schema v2 lưu chunk bảng cho biểu đồ, snapshot biểu đồ không phụ thuộc Qdrant, giữ/lưu câu hỏi và câu trả lời khi rerun bị ngắt hoặc hội thoại bị xoá, history đọc lỗi/dùng lượt chưa lưu đúng thứ tự, rewrite giữ tên trong ngoặc kép, rating lưu lỗi vẫn phản ánh nút bấm, tìm kiếm NFC/NFD, sidebar không trống khi trả lời, và dọn cấu trúc/test.
+
+Bố cục sidebar đã thiết kế lại (xem "Quyết định đã chốt"); phần này chưa commit.
 
 ## Git
 
 - Nhánh hiện tại: `feat/conversation-history`, đã rebase lên `origin/main` tại `9bb2997` (gồm PR #9 responsive màn bắt đầu).
 - Commit của tính năng: 1 commit trên nhánh, message `feat(conversations): persist conversation history with snapshots and memory`.
-- Merge/push: chưa (working tree sạch sau commit).
+- Merge/push: chưa. Phần thiết kế lại sidebar còn ở working tree, chưa commit.
 
 ## Cách chạy
 
@@ -55,7 +57,8 @@ Luồng hỏi: tài khoản/hội thoại đang chọn → đọc history SQLite
 | `ui/services/exchange_flow.py` | Ask/summarize (+`unsaved`), QA log, lưu best-effort, xoá hội thoại khi trả lời tạo hội thoại mới, rating reject/failure, logger `ui.services.exchange_flow` |
 | `ui/services/conversation_service.py` | Adapter stored models ↔ UI `Exchange`; `history_exchanges`; chuyển `table_chunks` |
 | `ui/services/api_types.py` | `Exchange` (thêm `table_chunks`), `LoadedConversation`, `RatingRejectedError`, re-export `InvalidTitleError`/chart models |
-| `ui/components/conversations.py` | Chọn tài khoản demo, sidebar list/new/search, controls; không còn dialog |
+| `ui/components/account.py` | Menu tài khoản ở đáy sidebar: tài khoản demo, hướng dẫn |
+| `ui/components/conversations.py` | Sidebar list/new/search, menu ⋯; không còn dialog |
 | `ui/components/conversation_dialogs.py` | Dialog đổi tên/xoá mềm; chỉ hiện nguyên văn `InvalidTitleError`, log kỹ thuật ở logger riêng |
 | `ui/components/reply_context.py` | `ReplyContext(api, user_id, exchange_id, saved_charts, chart_key)` + property `persist_charts`; giảm tham số chuỗi vẽ biểu đồ xuống ≤7 |
 | `ui/components/charts/maker.py`, `answer.py`, `storage.py` | Chọn bảng theo `table_key`, vẽ từ snapshot, lưu/cập nhật một chart row; `render_chart_maker` nhận `ReplyContext` |
@@ -69,6 +72,14 @@ Luồng hỏi: tài khoản/hội thoại đang chọn → đọc history SQLite
 Hợp đồng: mọi thao tác có `user_id`; `ask/summarize` với `conversation_id=""` tạo hội thoại và trả ID trên `Exchange`; `ask(question, user_id, conversation_id, unsaved=())`. `Exchange.table_chunks` là tuple `Chunk` chụp lúc hỏi, không vào prompt/history/QA log; exchange cũ không có `table_chunks` fallback `answer.chunks`. `qa.jsonl` vẫn append-only. Exchange tạm không có `exchange_id`; exchange đã persist có `conversation_id` và `exchange_id`.
 
 ## Kết quả test / đo
+
+Sau khi thiết kế lại sidebar (chưa commit):
+
+- Unit/UI test, chạy thành 4 phần song song: 885 test, OK, `skipped=20`. `ruff`, `ty` sạch.
+- `RUN_E2E=1`, `tests.test_e2e_conversations tests.test_e2e tests.test_e2e_upload`: 13/13 trong 167,7 giây. `tests.test_start_screen_layout`: 3/3.
+- Căn trái tên trong menu tài khoản (chỉ CSS) sửa khi E2E đang chạy; đã kiểm lại bằng ảnh chụp trình duyệt.
+
+Trước khi thiết kế lại sidebar:
 
 Lần chạy cuối sau khi rebase lên `origin/main` (`9bb2997`, có responsive PR #9):
 
@@ -102,11 +113,17 @@ Các số test không phải số đo chất lượng câu trả lời/retrieval
 - F13: rating lưu lỗi vẫn sáng nút theo click trong session và ghi QA; rating bị từ chối raise `RatingRejectedError`, không ghi QA, không sáng nút; lưu thành công xoá override session.
 - F14: tìm kiếm dùng `clean_text` NFC cho cả dữ liệu lẫn query, không tìm không dấu.
 - F15: danh sách hội thoại dùng `st.container` (không dùng `st.empty`), đã xác nhận trên Chromium thật.
+- Sidebar chỉ giữ thứ để di chuyển (trang, hội thoại); thứ để đọc hoặc cài đặt chuyển đi. Bỏ mục "Tài liệu (N)" vì trùng trang Tài liệu; cảnh báo file chuyển sang đầu trang Tài liệu, để lại chấm trên menu; tài khoản demo và hướng dẫn vào menu ở đáy, có ở cả ba trang. User đã duyệt cách phân loại này.
+- Đổi tên/xoá nằm trong menu ⋯ của hội thoại đang mở. Hai menu (⋯ và tài khoản) đổi key khi mở dialog để tự đóng: popover thường ở lại sau lưng dialog, còn `on_change="rerun"` đã thử và vẫn sót khi bấm nhanh.
+- Câu hỏi đầu tiên hiện ngay trong danh sách bằng dòng tạm chưa bấm được; không tạo hội thoại trong SQLite trước khi trả lời, để lỗi giữa chừng không để lại hội thoại rỗng.
 - C1: chỉ backend kiểm tra tiêu đề; UI bắt `InvalidTitleError` qua re-export `api_types`.
 - C2–C5: dialog tách file, `ReplyContext` gom tham số, cleanup session/logger/chuỗi, test UI tách 4 file + helper (47 test trước và sau bằng nhau).
 
 ## Giới hạn đã biết
 
+- CSS sidebar dựa vào DOM của Streamlit 1.68.0; chiều cao danh sách trừ cứng 400px cho các phần còn lại.
+- Bấm icon tìm phải bấm thêm vào ô nhập mới gõ được (Streamlit không có autofocus).
+- Khi đang lọc mà hội thoại đang mở không có trong kết quả thì không có menu ⋯; xoá chữ tìm để hiện lại.
 - Không bảo mật danh tính: người dùng có thể tự chọn tài khoản demo khác.
 - Một instance/SQLite local; chưa phù hợp nhiều replica, realtime hoặc đồng bộ tức thì.
 - Xoá mềm chỉ ẩn; chưa có khôi phục, xoá thật hoặc retention/purge.
