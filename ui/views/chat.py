@@ -12,13 +12,14 @@ from ui.components.exchange import render_exchange, render_new_exchange
 from ui.components.sidebar import render_sidebar
 from ui.components.start_screen import HERO_INPUT_KEY, render_empty_store, render_start_screen
 from ui.config import SERVICE_ERROR
+from ui.records import merge_records
 from ui.services.api_client import ServiceError
 from ui.state.session import (
     HISTORY_KEY,
     current_history,
-    merge_exchanges,
     move_transients,
     queue_question,
+    reset_upload_dialog_open,
     select_conversation,
     selected_conversation_id,
     settle_answered,
@@ -68,8 +69,8 @@ def load_history_for_view(api, user_id, conversation_id):
     except Exception:
         logger.exception("Loading conversation %s failed", conversation_id)
         transients = transient_for(conversation_id)
-        return merge_exchanges(current_history(), transients), conversation_id, False
-    merged = merge_exchanges(loaded.exchanges, transient_for(conversation_id))
+        return merge_records(current_history(), transients), conversation_id, False
+    merged = merge_records(loaded.exchanges, transient_for(conversation_id))
     st.session_state[HISTORY_KEY] = merged
     return merged, conversation_id, False
 
@@ -106,6 +107,7 @@ def list_new_conversation(sidebar_ctx, selected_id, question):
 
 
 def render_chat(api, open_library):
+    reset_upload_dialog_open()
     settle_answered()
     users = demo_users_of(api)
     store_error = False

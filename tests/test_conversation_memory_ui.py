@@ -25,9 +25,13 @@ from tests.conversation_ui_helpers import (
     library_page,
     library_page_counting_navigation,
     library_page_with_answered_item,
+    library_page_with_stale_upload_flag,
     library_page_with_waiting,
+    library_summary_page,
     open_chat_app,
+    page_no_users_summary_order,
     page_waiting_handle_cleanup,
+    page_watcher_with_upload_dialog,
     page_with_growing_answered_box,
     page_with_raising_ask,
     reopen_api,
@@ -141,33 +145,87 @@ class WaitingHandleTest(unittest.TestCase):
         self.assertEqual(app.session_state["new_waiting"], [])
         self.assertEqual(app.session_state["new_starting"], {})
 
-    def test_end_waiting_is_idempotent_and_cleans_starting_conversation(self):
-        app = AppTest.from_function(page_waiting_handle_cleanup).run()
-
-        self.assertEqual(app.session_state["old_starting"], {})
-
 
 class LibraryInterruptedAnswerTest(unittest.TestCase):
-    def unsaved_item(self, record_id="rec-library-transient"):
+    def unsaved_item(self, record_id="rec-library-transient", from_library=False):
         answer = Answer(text="Đáp tạm thư viện [1].", citations=(), cited=False, not_found=False, chunks=())
         exchange = Exchange(question="Câu chưa lưu", record_id=record_id, answer=answer)
-        return AnsweredExchange(exchange, "", 0)
+        return AnsweredExchange(exchange, "", 0, from_library=from_library)
 
-    def test_saved_item_in_box_on_library_is_settled_and_opens_chat(self):
+    def test_library_summary_item_in_box_is_settled_and_opens_chat(self):
         env = build_env(replies=["Tóm tắt [1]."])
-        saved = env.api.ask("Câu đã lưu", user_id="user-a")
-        item = AnsweredExchange(saved, "", 0)
+        summary = env.api.summarize(env.chunks[0].source, user_id="user-a")
+        item = AnsweredExchange(summary, "", 0, from_library=True)
 
         app = AppTest.from_function(library_page_with_answered_item, args=(env.api, item)).run()
 
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["action"], ("chat",))
+        self.assertEqual(app.session_state[CONVERSATION_KEY], summary.conversation_id)
+        self.assertEqual(app.session_state[ANSWERED_KEY], [])
+
+    def test_chat_answer_in_box_on_library_does_not_switch_page(self):
+        env = build_env(replies=["Đáp chat [1]."])
+        saved = env.api.ask("Câu chat", user_id="user-a")
+        item = AnsweredExchange(saved, "", 0)
+
+        app = AppTest.from_function(library_page_with_answered_item, args=(env.api, item)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertNotIn("action", app.session_state)
         self.assertEqual(app.session_state[CONVERSATION_KEY], saved.conversation_id)
         self.assertEqual(app.session_state[ANSWERED_KEY], [])
 
-    def test_unsaved_item_in_box_on_library_becomes_transient_and_opens_chat(self):
+    def test_chat_answer_after_switching_conversation_stays_on_library(self):
+        env = build_env(replies=["Đáp A [1].", "Đáp B [1]."])
+        first = env.api.ask("Câu A", user_id="user-a")
+        second = env.api.ask("Câu B", user_id="user-a")
+        item = AnsweredExchange(first, "", 0)
+
+        app = AppTest.from_function(
+            library_page_with_answered_item,
+            args=(env.api, item, second.conversation_id, 1)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertNotIn("action", app.session_state)
+        self.assertEqual(app.session_state[CONVERSATION_KEY], second.conversation_id)
+        self.assertEqual(app.session_state[ANSWERED_KEY], [])
+
+    def test_old_generation_library_summary_does_not_open_chat(self):
+        env = build_env(replies=["Đáp A [1].", "Tóm tắt cũ [1]."])
+        first = env.api.ask("Câu A", user_id="user-a")
+        summary = env.api.summarize(env.chunks[0].source, user_id="user-a")
+        item = AnsweredExchange(summary, first.conversation_id, 0, from_library=True)
+
+        app = AppTest.from_function(
+            library_page_with_answered_item,
+            args=(env.api, item, first.conversation_id, 1)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertNotIn("action", app.session_state)
+        self.assertEqual(app.session_state[CONVERSATION_KEY], first.conversation_id)
+        self.assertEqual(app.session_state[ANSWERED_KEY], [])
+
+    def test_real_interrupted_library_summary_opens_chat_when_resumed(self):
+        env = build_env(replies=["Tóm tắt bị ngắt [1]."])
+        first = AppTest.from_function(
+            library_summary_page, args=(env.api, env.chunks[0].source)).run()
+        stopped = first.button(key="go-summary").click().run()
+
+        self.assertEqual(stopped.exception, [])
+        [item] = stopped.session_state[ANSWERED_KEY]
+        self.assertTrue(item.from_library)
+
+        resumed = AppTest.from_function(
+            library_page_with_answered_item, args=(env.api, item)).run()
+
+        self.assertEqual(resumed.exception, [])
+        self.assertEqual(resumed.session_state["action"], ("chat",))
+        self.assertEqual(resumed.session_state[ANSWERED_KEY], [])
+
+    def test_unsaved_library_summary_item_becomes_transient_and_opens_chat(self):
         env = build_env()
-        item = self.unsaved_item()
+        item = self.unsaved_item(from_library=True)
 
         app = AppTest.from_function(library_page_with_answered_item, args=(env.api, item)).run()
 
@@ -175,6 +233,18 @@ class LibraryInterruptedAnswerTest(unittest.TestCase):
         self.assertEqual(app.session_state["action"], ("chat",))
         self.assertEqual([entry.record_id for entry in app.session_state["transient_exchanges"]],
                          ["rec-library-transient"])
+        self.assertEqual(app.session_state[ANSWERED_KEY], [])
+
+    def test_unsaved_chat_item_on_library_does_not_switch_page(self):
+        env = build_env()
+        item = self.unsaved_item(record_id="rec-chat-transient")
+
+        app = AppTest.from_function(library_page_with_answered_item, args=(env.api, item)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertNotIn("action", app.session_state)
+        self.assertEqual([entry.record_id for entry in app.session_state["transient_exchanges"]],
+                         ["rec-chat-transient"])
         self.assertEqual(app.session_state[ANSWERED_KEY], [])
 
     def test_library_shows_waiting_marker_while_answer_is_pending(self):
@@ -193,6 +263,43 @@ class LibraryInterruptedAnswerTest(unittest.TestCase):
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["open_chat_calls"], 1)
         self.assertEqual(app.session_state["action"], ("chat",))
+
+
+class UploadDialogWatcherTest(unittest.TestCase):
+    def item(self):
+        answer = Answer(text="Đáp chat [1].", citations=(), cited=False, not_found=False, chunks=())
+        exchange = Exchange(question="Câu chat", record_id="rec-watcher", answer=answer)
+        return AnsweredExchange(exchange, "", 0)
+
+    def test_watcher_does_not_rerun_while_upload_dialog_is_open(self):
+        app = AppTest.from_function(
+            page_watcher_with_upload_dialog, args=(self.item(), True)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 0)
+
+    def test_watcher_reruns_when_upload_dialog_is_closed(self):
+        app = AppTest.from_function(
+            page_watcher_with_upload_dialog, args=(self.item(), False)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 1)
+
+    def test_full_library_run_clears_stale_upload_dialog_flag(self):
+        env = build_env()
+        app = AppTest.from_function(library_page_with_stale_upload_flag, args=(env.api,)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertFalse(app.session_state.get("upload-dialog-open", False))
+
+
+class NoUsersSummaryTest(unittest.TestCase):
+    def test_no_users_summary_captures_history_before_calling_model(self):
+        app = AppTest.from_function(page_no_users_summary_order).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["summary_calls"], ["history", "summarize", "open_chat"])
+        self.assertEqual(app.session_state["summary_history_count"], 1)
 
 
 class DeletedConversationQuestionTest(unittest.TestCase):

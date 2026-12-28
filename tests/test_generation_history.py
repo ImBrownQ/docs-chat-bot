@@ -6,7 +6,6 @@ from generation.history import (
     MAX_HISTORY_CHARS,
     MAX_HISTORY_TURNS,
     HistoryTurn,
-    history_chars,
     select_history,
     turns_from_exchanges,
 )
@@ -24,6 +23,10 @@ def answer(text):
 
 def turn(number):
     return HistoryTurn(question=f"câu {number}", answer=f"đáp {number}")
+
+
+def history_chars(turns):
+    return sum(len(turn.question) + len(turn.answer) for turn in turns)
 
 
 class SelectHistoryTest(unittest.TestCase):

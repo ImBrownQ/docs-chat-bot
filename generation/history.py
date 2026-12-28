@@ -12,10 +12,6 @@ class HistoryTurn:
     answer: str
 
 
-def history_chars(turns):
-    return sum(len(turn.question) + len(turn.answer) for turn in turns)
-
-
 def clip_turn(turn, budget):
     if budget <= 0:
         return HistoryTurn("", "")

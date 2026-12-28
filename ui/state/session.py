@@ -4,7 +4,6 @@ SQLite is the store of saved conversations; session state holds the selected acc
 a queued question, widget state and unsaved transient exchanges."""
 import uuid
 from dataclasses import dataclass, replace
-from operator import attrgetter
 from typing import Any
 
 import streamlit as st
@@ -28,6 +27,7 @@ DIALOG_KEYS = ("rename-dialog-open", "delete-dialog-open")
 ANSWERED_KEY = "answered_exchanges"
 WAITING_KEY = "waiting_questions"
 STARTING_KEY = "starting_conversations"
+UPLOAD_DIALOG_OPEN_KEY = "upload-dialog-open"
 
 
 @dataclass(frozen=True)
@@ -35,6 +35,7 @@ class AnsweredExchange:
     exchange: Any
     asked_in: str
     generation: int
+    from_library: bool = False
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ def _bump_generation():
 
 
 def _clear_view_state():
+    reset_upload_dialog_open()
     st.session_state[HISTORY_KEY] = []
     st.session_state[CONVERSATION_KEY] = ""
     st.session_state.pop(PENDING_KEY, None)
@@ -108,6 +110,18 @@ def answered_box():
 
 def waiting_questions():
     return st.session_state.setdefault(WAITING_KEY, [])
+
+
+def upload_dialog_open():
+    return bool(st.session_state.get(UPLOAD_DIALOG_OPEN_KEY, False))
+
+
+def mark_upload_dialog_open(is_open):
+    st.session_state[UPLOAD_DIALOG_OPEN_KEY] = is_open
+
+
+def reset_upload_dialog_open():
+    st.session_state.pop(UPLOAD_DIALOG_OPEN_KEY, None)
 
 
 def starting_conversations():
@@ -169,16 +183,6 @@ def move_transients(old_id, new_id):
     moved = [replace(item, conversation_id=new_id) if item.conversation_id == old_id else item
              for item in items]
     st.session_state[TRANSIENT_KEY] = moved
-
-
-def merge_exchanges(stored, transients):
-    merged = list(stored)
-    seen = {item.record_id for item in merged}
-    for item in transients:
-        if item.record_id not in seen:
-            merged.append(item)
-            seen.add(item.record_id)
-    return sorted(merged, key=attrgetter("created_at"))
 
 
 def replace_history_exchange(exchange):

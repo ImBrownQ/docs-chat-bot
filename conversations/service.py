@@ -109,43 +109,50 @@ class ConversationService:
         with self.store.transaction() as connection:
             conversation = self._conversation_for_append(connection, user_id, conversation_id, draft, now)
             position = repository.next_exchange_position(connection, conversation.id)
-            stored_chunks = chunk_snapshots(draft.answer)
-            table_chunks = tuple(draft.table_chunks)
-            table_offset = len(stored_chunks)
-            table_snapshots = tuple(
-                ChunkSnapshot(position=table_offset + index, chunk=chunk)
-                for index, chunk in enumerate(table_chunks)
-            )
-            rewritten = draft.rewritten_question
-            if not rewritten and draft.answer is not None:
-                rewritten = draft.answer.rewritten_question
-            exchange = StoredExchange(
-                id=new_id(),
-                conversation_id=conversation.id,
-                position=position,
-                question=draft.question,
-                rewritten_question=rewritten,
-                record_id=draft.record_id,
-                answer=draft.answer,
-                error=draft.error,
-                notice=draft.notice,
-                status=status,
-                rating=None,
-                chunks=stored_chunks,
-                charts=(),
-                created_at=now,
-                updated_at=now,
-                table_chunks=table_chunks,
-            )
+            exchange, table_snapshots = self._stored_exchange(conversation, position, draft, status, now)
             repository.insert_exchange(connection, exchange)
-            snapshots.insert_chunk_snapshots(connection, exchange.id, stored_chunks)
-            if table_snapshots:
-                snapshots.insert_chunk_snapshots(
-                    connection, exchange.id, table_snapshots, role=ROLE_CHART_TABLE)
+            self._insert_snapshots(connection, exchange, table_snapshots)
             if conversation_id:
                 repository.touch_conversation(connection, user_id, conversation.id, now)
                 conversation = dataclasses.replace(conversation, updated_at=now)
             return AppendResult(conversation=conversation, exchange=exchange)
+
+    def _stored_exchange(self, conversation, position, draft, status, now):
+        stored_chunks = chunk_snapshots(draft.answer)
+        table_chunks = tuple(draft.table_chunks)
+        table_offset = len(stored_chunks)
+        table_snapshots = tuple(
+            ChunkSnapshot(position=table_offset + index, chunk=chunk)
+            for index, chunk in enumerate(table_chunks)
+        )
+        rewritten = draft.rewritten_question
+        if not rewritten and draft.answer is not None:
+            rewritten = draft.answer.rewritten_question
+        exchange = StoredExchange(
+            id=new_id(),
+            conversation_id=conversation.id,
+            position=position,
+            question=draft.question,
+            rewritten_question=rewritten,
+            record_id=draft.record_id,
+            answer=draft.answer,
+            error=draft.error,
+            notice=draft.notice,
+            status=status,
+            rating=None,
+            chunks=stored_chunks,
+            charts=(),
+            created_at=now,
+            updated_at=now,
+            table_chunks=table_chunks,
+        )
+        return exchange, table_snapshots
+
+    def _insert_snapshots(self, connection, exchange, table_snapshots):
+        snapshots.insert_chunk_snapshots(connection, exchange.id, exchange.chunks)
+        if table_snapshots:
+            snapshots.insert_chunk_snapshots(
+                connection, exchange.id, table_snapshots, role=ROLE_CHART_TABLE)
 
     def _conversation_for_append(self, connection, user_id, conversation_id, draft, now):
         if conversation_id:

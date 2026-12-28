@@ -21,6 +21,7 @@ from ui.state.session import (
     current_history,
     end_waiting,
     load_generation,
+    reset_upload_dialog_open,
     selected_conversation_id,
     settle_answered,
 )
@@ -165,9 +166,10 @@ def retain_known(known_sources):
 def summarize_into_history(api, source, open_chat):
     users = demo_users_of(api)
     if not users:
+        history = current_history()
         with st.spinner(SUMMARY_SPINNER):
             exchange = api.summarize(source)
-        current_history().append(exchange)
+        history.append(exchange)
         open_chat()
         return
     user_id = ensure_active_user(users)
@@ -178,7 +180,7 @@ def summarize_into_history(api, source, open_chat):
         waiting = begin_waiting()
         try:
             exchange = api.summarize(source, user_id=user_id, conversation_id=conversation_id)
-            box.append(AnsweredExchange(exchange, conversation_id, generation))
+            box.append(AnsweredExchange(exchange, conversation_id, generation, from_library=True))
         finally:
             end_waiting(waiting)
         settle_answered()
@@ -212,9 +214,15 @@ def render_table(entries, query, kind):
 
 
 def render_library(api, open_chat, on_report):
-    had_pending = bool(answered_box())
+    reset_upload_dialog_open()
+    current_generation = load_generation()
+    pending = list(answered_box())
     settle_answered()
-    if had_pending:
+    library_done = any(
+        item.from_library and item.generation == current_generation
+        for item in pending
+    )
+    if library_done:
         open_chat()
     render_header(api)
     entries = table_rows(api)

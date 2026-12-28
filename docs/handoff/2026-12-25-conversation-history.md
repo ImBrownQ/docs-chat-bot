@@ -6,13 +6,13 @@ Lưu hội thoại theo tài khoản demo bằng SQLite, khôi phục snapshot n
 
 Xong toàn bộ plan gốc và plan sửa lỗi sau review. Đã xử lý lỗi DB lịch sử không kéo sập app, schema v2 lưu chunk bảng cho biểu đồ, snapshot biểu đồ không phụ thuộc Qdrant, giữ/lưu câu hỏi và câu trả lời khi rerun bị ngắt hoặc hội thoại bị xoá, history đọc lỗi/dùng lượt chưa lưu đúng thứ tự, rewrite giữ tên trong ngoặc kép, rating lưu lỗi vẫn phản ánh nút bấm, tìm kiếm NFC/NFD, sidebar không trống khi trả lời, và dọn cấu trúc/test.
 
-Bố cục sidebar đã thiết kế lại (xem "Quyết định đã chốt"); phần này chưa commit.
+Bố cục sidebar đã thiết kế lại (xem "Quyết định đã chốt") và đã commit/push. Đợt sửa review 2 PR #10 (flag `from_library`, upload dialog, gọn code) đang ở working tree, chưa commit/push.
 
 ## Git
 
-- Nhánh hiện tại: `feat/conversation-history`, đã rebase lên `origin/main` tại `9bb2997` (gồm PR #9 responsive màn bắt đầu).
-- Commit của tính năng: 1 commit trên nhánh, message `feat(conversations): persist conversation history with snapshots and memory`.
-- Merge/push: chưa. Phần thiết kế lại sidebar còn ở working tree, chưa commit.
+- Nhánh hiện tại: `feat/conversation-history`, đã rebase lên `origin/main` (`a63aa92`, sau PR #11/#12).
+- Commit của tính năng trên nhánh: `a6a458b` (history), `7ad4723` (sidebar), `47830b3` (sửa review 1), `93f7b35` (quy ước plan).
+- Push: đã push PR #10 tới `93f7b35`. Đợt sửa review 2 đang ở working tree, chưa commit/push.
 
 ## Cách chạy
 
@@ -47,7 +47,7 @@ Luồng hỏi: tài khoản/hội thoại đang chọn → đọc history SQLite
 |---|---|
 | `conversations/store.py` | Schema `user_version=2`: bảng `users`, `conversations`, `exchanges`, `exchange_chunks` (`role` retrieved/chart_table), `exchange_charts`; migration v1→v2; `search_text` chuẩn hoá NFC/NFD; WAL, foreign key, busy timeout 5 s, connection riêng mỗi operation, transaction `BEGIN IMMEDIATE` |
 | `conversations/repository.py` | CRUD/search (NFC/NFD)/rating scope theo user; soft delete; đọc chunk retrieved/chart_table riêng |
-| `conversations/service.py` | Use case hội thoại/exchange/rating/chart; tạo hội thoại ở câu hỏi đầu; lưu `table_chunks` role `chart_table` |
+| `conversations/service.py` | Use case hội thoại/exchange/rating/chart; tạo hội thoại ở câu hỏi đầu; lưu `table_chunks` role `chart_table`; `append_exchange` tách `_stored_exchange`/`_insert_snapshots` cho gọn |
 | `conversations/models.py`, `snapshots.py` | Round-trip Answer/Chunk/citation/chart/snapshot; `InvalidExchangeError` khi exchange không có outcome |
 | `conversations/settings.py` | `CONVERSATION_DB_PATH`, `CONVERSATION_DEMO_USERS` |
 | `generation/history.py`, `rewrite.py` | History giới hạn; prompt rewrite giữ ngoặc kép; `keep_quoted_phrases` phục hồi cụm từ bị model bỏ |
@@ -62,25 +62,27 @@ Luồng hỏi: tài khoản/hội thoại đang chọn → đọc history SQLite
 | `ui/components/conversation_dialogs.py` | Dialog đổi tên/xoá mềm; chỉ hiện nguyên văn `InvalidTitleError`, log kỹ thuật ở logger riêng |
 | `ui/components/reply_context.py` | `ReplyContext(api, user_id, exchange_id, saved_charts, chart_key)` + property `persist_charts`; giảm tham số chuỗi vẽ biểu đồ xuống ≤7 |
 | `ui/components/charts/maker.py`, `answer.py`, `storage.py` | Chọn bảng theo `table_key`, vẽ từ snapshot, lưu/cập nhật một chart row; `render_chart_maker` nhận `ReplyContext` |
-| `ui/components/exchange.py` | `AnsweredExchange` box ghi kết quả an toàn khi bị ngắt, `waiting_questions`, render/rating an toàn, nguồn snapshot ưu tiên, sao chép/làm tiếp |
-| `ui/state/session.py` | Lựa chọn tài khoản/hội thoại, transient, `answered_box`/`settle_answered`, `WaitingHandle`/`begin_waiting`/`end_waiting` (dọn list/dict thuần, không đọc session state trong `finally`), reset trạng thái báo cáo khi đổi tài khoản |
+| `ui/components/exchange.py` | `AnsweredExchange` (chat mặc định `from_library=False`) box ghi kết quả an toàn khi bị ngắt, `waiting_questions`, render/rating an toàn, nguồn snapshot ưu tiên, sao chép/làm tiếp |
+| `ui/state/session.py` | Lựa chọn tài khoản/hội thoại, transient, `AnsweredExchange`/`answered_box`/`settle_answered`, `WaitingHandle`/`begin_waiting`/`end_waiting` (dọn list/dict thuần, không đọc session state trong `finally`), `upload_dialog_open`/`mark_upload_dialog_open`/`reset_upload_dialog_open`, reset trạng thái báo cáo khi đổi tài khoản |
+| `ui/records.py` | `merge_records` dùng chung cho `ui/views/chat.py` và `ui/services/exchange_flow.py` (bỏ trùng `merge_history`/`merge_exchanges`) |
 | `ui/state/report.py` | Thêm `clear_report_state` xoá biểu đồ ghim/tài liệu chọn/bản nháp/phiên bản khi đổi tài khoản |
 | `ui/views/chat.py` | `render_chat`; `settle_answered`; `load_history_for_view` giữ câu đang gõ/pending khi hội thoại bị xoá; `chat_input` key; gọi watcher dùng chung `watch_pending_answers`; sidebar dùng `st.container` |
-| `ui/components/answer_watcher.py` | Fragment `watch_for_answer`/`watch_pending_answers` mỗi giây dùng chung cho Trợ lý và Tài liệu |
-| `ui/views/library.py` | `summarize_into_history` dùng `ensure_active_user`, `AnsweredExchange`/`settle_answered`, `WaitingHandle`; `render_library` settle `answered_box` + `open_chat()` khi có kết quả bị ngắt và gắn watcher dùng chung |
+| `ui/components/answer_watcher.py` | Fragment `watch_for_answer`/`watch_pending_answers` mỗi giây dùng chung cho Trợ lý và Tài liệu; không rerun khi `upload_dialog_open` |
+| `ui/components/upload.py` | Dialog đánh dấu `upload_dialog_open` khi mở và clear qua `on_dismiss=close_upload_dialog`; view reset flag ở đầu full-script run để tránh kẹt `True` |
+| `ui/views/library.py` | `summarize_into_history` dùng `ensure_active_user`, `AnsweredExchange(..., from_library=True)`/`settle_answered`, `WaitingHandle`; nhánh không có users capture `current_history()` trước khi tóm tắt; `render_library` settle `answered_box` và chỉ `open_chat()` khi item `from_library` còn đúng `generation`, gắn watcher dùng chung |
 | `tests/conversation_ui_helpers.py` | Helper AppTest dùng chung cho 4 file test UI hội thoại (sidebar/restore/chart/memory) |
 
 Hợp đồng: mọi thao tác có `user_id`; `ask/summarize` với `conversation_id=""` tạo hội thoại và trả ID trên `Exchange`; `ask(question, user_id, conversation_id, unsaved=())`. `Exchange.table_chunks` là tuple `Chunk` chụp lúc hỏi, không vào prompt/history/QA log; exchange cũ không có `table_chunks` fallback `answer.chunks`. `qa.jsonl` vẫn append-only. Exchange tạm không có `exchange_id`; exchange đã persist có `conversation_id` và `exchange_id`.
 
 ## Kết quả test / đo
 
-Sau khi sửa 2 lỗi review PR #10 (28/12):
+Sau khi sửa review đợt 2 PR #10 (28/12):
 
-- `python -m unittest discover -s tests`: **Ran 896 tests — OK (skipped=21)**.
+- `python -m unittest discover -s tests`: **Ran 906 tests — OK (skipped=22)**.
 - `ruff check .`: **All checks passed**; `ty check ingestion retrieval generation ui conversations`: **All checks passed**.
-- `RUN_E2E=1 tests.test_e2e_conversations`: **5/5 OK** (gồm test mới câu đầu + tìm kiếm khi đang trả lời).
+- `RUN_E2E=1 tests.test_e2e_conversations`: **6/6 OK** (thêm test answer về khi đang mở dialog Thêm tài liệu).
 
-Sau khi thiết kế lại sidebar (chưa commit):
+Sau khi thiết kế lại sidebar (đã commit):
 
 - Unit/UI test, chạy thành 4 phần song song: 885 test, OK, `skipped=20`. `ruff`, `ty` sạch.
 - `RUN_E2E=1`, `tests.test_e2e_conversations tests.test_e2e tests.test_e2e_upload`: 13/13 trong 167,7 giây. `tests.test_start_screen_layout`: 3/3.

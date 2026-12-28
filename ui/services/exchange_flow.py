@@ -1,7 +1,6 @@
 """Question and summary flows for ApiClient: answer, log to QA JSONL, then persist to the conversation store."""
 import logging
 from dataclasses import replace
-from operator import attrgetter
 
 from conversations.errors import (
     ConversationError,
@@ -20,6 +19,7 @@ from generation.summary import summarize_document
 from ingestion.errors import ServiceError
 from ingestion.store import list_source_chunks
 from retrieval.retriever import EmptyIndexError
+from ui.records import merge_records
 from ui.services.api_types import Exchange, RatingRejectedError
 from ui.services.chart_sources import chart_table_chunks
 
@@ -39,26 +39,16 @@ def summary_question(title):
     return f"Tóm tắt tài liệu “{title}”"
 
 
-def merge_history(stored, unsaved):
-    merged = list(stored)
-    seen = {item.record_id for item in merged}
-    for item in unsaved:
-        if item.record_id not in seen:
-            merged.append(item)
-            seen.add(item.record_id)
-    return sorted(merged, key=attrgetter("created_at"))
-
-
 def load_history(api, user_id, conversation_id, unsaved=()):
     unsaved = tuple(unsaved or ())
     if api.conversations is None or not user_id or not conversation_id:
-        return turns_from_exchanges(merge_history((), unsaved))
+        return turns_from_exchanges(merge_records((), unsaved))
     try:
         stored = api.conversations.history_exchanges(user_id, conversation_id)
     except Exception as failure:
         logger.exception("Loading history of conversation %s failed", conversation_id)
         raise HistoryError("Không đọc được lịch sử hội thoại.") from failure
-    return turns_from_exchanges(merge_history(stored, unsaved))
+    return turns_from_exchanges(merge_records(stored, unsaved))
 
 
 def save_exchange(api, user_id, conversation_id, exchange):

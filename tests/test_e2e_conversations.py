@@ -42,6 +42,7 @@ from ui.components.conversations import ACTIONS_LABEL
 from ui.components.sources import DOWNLOAD_BUTTON, FILE_MISSING_NOTE, FULL_TEXT_BUTTON
 from ui.components.start_screen import HERO_BUTTON, HERO_PLACEHOLDER
 from ui.views.chat import ORPHAN_NOTICE, PLACEHOLDER
+from ui.views.library import ADD_BUTTON
 
 if sync_playwright:
     from playwright.sync_api import expect
@@ -364,6 +365,45 @@ class ConversationEndToEndTest(unittest.TestCase):
         expect(assistant_messages(page)).to_have_count(1, timeout=ANSWER_MS)
         expect(page.locator(".starting-chat")).to_have_count(0, timeout=ANSWER_MS)
         expect(page.get_by_text("Đang trả lời…")).to_have_count(0, timeout=ANSWER_MS)
+        expect(page.get_by_test_id("stException")).to_have_count(0)
+
+    def test_answer_arriving_while_upload_dialog_open_keeps_dialog_open(self):
+        context = self.browser.new_context()
+        self.addCleanup(context.close)
+        page = self.new_page(context)
+        page.goto(self.url)
+        expect(page.get_by_placeholder(HERO_PLACEHOLDER)).to_be_visible(timeout=PAGE_LOAD_MS)
+        select_demo_user(page, USER_AN)
+        question = "Nhiệt độ kho số 77 là bao nhiêu?"
+
+        def remove_created_conversations():
+            client = conversation_client(self.db_path)
+            for conversation in client.list_conversations(USER_AN):
+                if conversation.title == question:
+                    client.delete_conversation(USER_AN, conversation.id)
+
+        self.addCleanup(remove_created_conversations)
+        ask_hero(page, question)
+        expect(page.get_by_test_id("stSpinner")).to_be_visible(timeout=PAGE_LOAD_MS)
+        page.get_by_role("link", name="Tài liệu").click()
+        expect(page.get_by_role("button", name=ADD_BUTTON)).to_be_visible(timeout=PAGE_LOAD_MS)
+        page.get_by_role("button", name=ADD_BUTTON).click()
+        dialog = page.get_by_test_id("stDialog")
+        expect(dialog).to_be_visible(timeout=PAGE_LOAD_MS)
+
+        wait_until(lambda: any(
+            conversation.title == question
+            for conversation in conversation_client(self.db_path).list_conversations(USER_AN)
+        ))
+        page.wait_for_timeout(1500)
+
+        expect(dialog).to_be_visible(timeout=PAGE_LOAD_MS)
+        expect(page.get_by_role("button", name=ADD_BUTTON)).to_be_visible(timeout=PAGE_LOAD_MS)
+        expect(page.get_by_test_id("stException")).to_have_count(0)
+
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden(timeout=PAGE_LOAD_MS)
+        expect(page.get_by_role("button", name=ADD_BUTTON)).to_be_visible(timeout=PAGE_LOAD_MS)
         expect(page.get_by_test_id("stException")).to_have_count(0)
 
     def test_remote_delete_while_other_browser_is_typing_keeps_question_in_hero(self):

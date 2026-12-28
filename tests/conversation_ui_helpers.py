@@ -216,6 +216,79 @@ def chat_page_with_detached_box(api, exchange):
     render_chat(api, open_library)
 
 
+def library_summary_page(api, source):
+    """A page whose only action is a library summary; stops right before settling it (fast-rerun cut)."""
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.views.library as library_module
+
+    def open_chat():
+        st.session_state["action"] = ("chat",)
+
+    if st.button("Tóm tắt", key="go-summary"):
+        def stop_before_settle():
+            st.stop()
+
+        with patch.object(library_module, "settle_answered", side_effect=stop_before_settle):
+            library_module.summarize_into_history(api, source, open_chat)
+
+
+def page_watcher_with_upload_dialog(item, dialog_open):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.components.answer_watcher as watcher_module
+    from ui.state.session import ANSWERED_KEY, UPLOAD_DIALOG_OPEN_KEY
+
+    st.session_state[ANSWERED_KEY] = [item]
+    st.session_state[UPLOAD_DIALOG_OPEN_KEY] = dialog_open
+    reruns = []
+
+    def fake_rerun(*args, **kwargs):
+        reruns.append(True)
+
+    with patch.object(watcher_module.st, "rerun", side_effect=fake_rerun):
+        watcher_module.watch_for_answer()
+    st.session_state["watcher_reruns"] = len(reruns)
+
+
+def page_no_users_summary_order():
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.views.library as library_module
+    from ui.services.api_types import Exchange
+    from ui.state.session import HISTORY_KEY
+
+    calls = []
+
+    class FakeSummaryApi:
+        def demo_users(self):
+            return ()
+
+        def summarize(self, source):
+            calls.append("summarize")
+            exchange = Exchange(question="Tóm tắt", record_id="rec-summary", notice="Chưa có nội dung.")
+            return exchange
+
+    def fake_history():
+        calls.append("history")
+        return st.session_state.setdefault(HISTORY_KEY, [])
+
+    def open_chat():
+        calls.append("open_chat")
+        st.session_state["action"] = ("chat",)
+
+    with patch.object(library_module, "current_history", side_effect=fake_history):
+        library_module.summarize_into_history(FakeSummaryApi(), "data/a.pdf", open_chat)
+    st.session_state["summary_calls"] = calls
+    st.session_state["summary_history_count"] = len(st.session_state[HISTORY_KEY])
+
+
 def library_page_with_answered_item(api, item, selected_id="", generation=0):
     import streamlit as st
 
@@ -225,6 +298,23 @@ def library_page_with_answered_item(api, item, selected_id="", generation=0):
     st.session_state[ANSWERED_KEY] = [item]
     st.session_state["conversation_id"] = selected_id
     st.session_state["conversation_load_generation"] = generation
+
+    def open_chat():
+        st.session_state["action"] = ("chat",)
+
+    def on_report():
+        st.session_state["action"] = ("report",)
+
+    render_library(api, open_chat, on_report)
+
+
+def library_page_with_stale_upload_flag(api):
+    import streamlit as st
+
+    from ui.state.session import UPLOAD_DIALOG_OPEN_KEY
+    from ui.views.library import render_library
+
+    st.session_state[UPLOAD_DIALOG_OPEN_KEY] = True
 
     def open_chat():
         st.session_state["action"] = ("chat",)

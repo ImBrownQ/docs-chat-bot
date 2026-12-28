@@ -11,6 +11,7 @@ from ingestion.index import SKIPPED
 from ui.components.file_warnings import advice_for
 from ui.config import MAX_UPLOAD_MB, SERVICE_ERROR
 from ui.services.api_client import ServiceError, UploadBusyError
+from ui.state.session import mark_upload_dialog_open
 
 TITLE = "Thêm tài liệu"
 UPLOADER_LABEL = "Chọn file PDF, DOCX, PPTX hoặc XLSX"
@@ -77,8 +78,13 @@ def add_files(uploaded_files, api, kind=None, auto_kind=False):
         render_result(result)
 
 
-@st.dialog(TITLE, width="large", on_dismiss="rerun")
+def close_upload_dialog():
+    mark_upload_dialog_open(False)
+
+
+@st.dialog(TITLE, width="large", on_dismiss=close_upload_dialog)
 def open_upload_dialog(api):
+    mark_upload_dialog_open(True)
     try:
         api.prepare_uploads()
     except ServiceError as failure:
