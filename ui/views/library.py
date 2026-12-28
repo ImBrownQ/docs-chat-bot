@@ -7,6 +7,7 @@ import streamlit as st
 from ingestion.document_kind import KINDS
 from ingestion.file_status import NO_TEXT, OK, PARSE_ERROR, WARNING
 from ui.components.account import demo_users_of, ensure_active_user
+from ui.components.answer_watcher import watch_pending_answers
 from ui.components.document_names import display_name, display_names
 from ui.components.file_warnings import render_file_warnings
 from ui.components.upload import open_upload_dialog
@@ -174,12 +175,12 @@ def summarize_into_history(api, source, open_chat):
     with st.spinner(SUMMARY_SPINNER):
         box = answered_box()
         generation = load_generation()
-        waiting_token = begin_waiting()
+        waiting = begin_waiting()
         try:
             exchange = api.summarize(source, user_id=user_id, conversation_id=conversation_id)
             box.append(AnsweredExchange(exchange, conversation_id, generation))
         finally:
-            end_waiting(waiting_token)
+            end_waiting(waiting)
         settle_answered()
     open_chat()
 
@@ -211,16 +212,23 @@ def render_table(entries, query, kind):
 
 
 def render_library(api, open_chat, on_report):
+    had_pending = bool(answered_box())
+    settle_answered()
+    if had_pending:
+        open_chat()
     render_header(api)
     entries = table_rows(api)
     if entries is None:
+        watch_pending_answers()
         return
     retain_known({row.source for _name, row in entries})
     if not entries:
         st.info(NO_DOCUMENTS)
         render_selection_bar(selected_sources(), api, open_chat, on_report)
+        watch_pending_answers()
         return
     render_files_to_check(api, entries)
     query, kind = render_filters()
     render_table(entries, query, kind)
     render_selection_bar(selected_sources(), api, open_chat, on_report)
+    watch_pending_answers()

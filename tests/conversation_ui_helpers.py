@@ -216,6 +216,79 @@ def chat_page_with_detached_box(api, exchange):
     render_chat(api, open_library)
 
 
+def library_page_with_answered_item(api, item, selected_id="", generation=0):
+    import streamlit as st
+
+    from ui.state.session import ANSWERED_KEY
+    from ui.views.library import render_library
+
+    st.session_state[ANSWERED_KEY] = [item]
+    st.session_state["conversation_id"] = selected_id
+    st.session_state["conversation_load_generation"] = generation
+
+    def open_chat():
+        st.session_state["action"] = ("chat",)
+
+    def on_report():
+        st.session_state["action"] = ("report",)
+
+    render_library(api, open_chat, on_report)
+
+
+def library_page_with_waiting(api, waiting):
+    import streamlit as st
+
+    from ui.state.session import WAITING_KEY
+    from ui.views.library import render_library
+
+    st.session_state[WAITING_KEY] = list(waiting)
+
+    def open_chat():
+        st.session_state["action"] = ("chat",)
+
+    def on_report():
+        st.session_state["action"] = ("report",)
+
+    render_library(api, open_chat, on_report)
+
+
+def library_page_counting_navigation(api):
+    import streamlit as st
+
+    from ui.views.library import render_library
+
+    def open_chat():
+        st.session_state["open_chat_calls"] = st.session_state.get("open_chat_calls", 0) + 1
+        st.session_state["action"] = ("chat",)
+
+    def on_report():
+        st.session_state["action"] = ("report",)
+
+    render_library(api, open_chat, on_report)
+
+
+def page_waiting_handle_cleanup():
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.state.session as session
+
+    handle = session.begin_waiting("Câu đầu")
+    old_waiting = handle.waiting
+    old_starting = handle.starting
+    st.session_state[session.WAITING_KEY] = []
+    st.session_state[session.STARTING_KEY] = {}
+    with patch.object(session, "waiting_questions", side_effect=AssertionError("session_state read")), \
+            patch.object(session, "starting_conversations", side_effect=AssertionError("session_state read")):
+        session.end_waiting(handle)
+        session.end_waiting(handle)
+    st.session_state["old_waiting"] = list(old_waiting)
+    st.session_state["old_starting"] = dict(old_starting)
+    st.session_state["new_waiting"] = list(session.waiting_questions())
+    st.session_state["new_starting"] = dict(session.starting_conversations())
+
+
 def chat_page_with_waiting(api, waiting):
     import streamlit as st
 

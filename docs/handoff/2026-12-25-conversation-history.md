@@ -63,15 +63,22 @@ Luồng hỏi: tài khoản/hội thoại đang chọn → đọc history SQLite
 | `ui/components/reply_context.py` | `ReplyContext(api, user_id, exchange_id, saved_charts, chart_key)` + property `persist_charts`; giảm tham số chuỗi vẽ biểu đồ xuống ≤7 |
 | `ui/components/charts/maker.py`, `answer.py`, `storage.py` | Chọn bảng theo `table_key`, vẽ từ snapshot, lưu/cập nhật một chart row; `render_chart_maker` nhận `ReplyContext` |
 | `ui/components/exchange.py` | `AnsweredExchange` box ghi kết quả an toàn khi bị ngắt, `waiting_questions`, render/rating an toàn, nguồn snapshot ưu tiên, sao chép/làm tiếp |
-| `ui/state/session.py` | Lựa chọn tài khoản/hội thoại, transient, `answered_box`/`settle_answered`, `waiting_questions`, reset trạng thái báo cáo khi đổi tài khoản |
+| `ui/state/session.py` | Lựa chọn tài khoản/hội thoại, transient, `answered_box`/`settle_answered`, `WaitingHandle`/`begin_waiting`/`end_waiting` (dọn list/dict thuần, không đọc session state trong `finally`), reset trạng thái báo cáo khi đổi tài khoản |
 | `ui/state/report.py` | Thêm `clear_report_state` xoá biểu đồ ghim/tài liệu chọn/bản nháp/phiên bản khi đổi tài khoản |
-| `ui/views/chat.py` | `render_chat`; `settle_answered`; `load_history_for_view` giữ câu đang gõ/pending khi hội thoại bị xoá; `chat_input` key; fragment `watch_for_answer` mỗi giây; sidebar dùng `st.container` |
-| `ui/views/library.py` | `summarize_into_history` dùng `ensure_active_user`, `AnsweredExchange`/`settle_answered`, `waiting_questions` |
+| `ui/views/chat.py` | `render_chat`; `settle_answered`; `load_history_for_view` giữ câu đang gõ/pending khi hội thoại bị xoá; `chat_input` key; gọi watcher dùng chung `watch_pending_answers`; sidebar dùng `st.container` |
+| `ui/components/answer_watcher.py` | Fragment `watch_for_answer`/`watch_pending_answers` mỗi giây dùng chung cho Trợ lý và Tài liệu |
+| `ui/views/library.py` | `summarize_into_history` dùng `ensure_active_user`, `AnsweredExchange`/`settle_answered`, `WaitingHandle`; `render_library` settle `answered_box` + `open_chat()` khi có kết quả bị ngắt và gắn watcher dùng chung |
 | `tests/conversation_ui_helpers.py` | Helper AppTest dùng chung cho 4 file test UI hội thoại (sidebar/restore/chart/memory) |
 
 Hợp đồng: mọi thao tác có `user_id`; `ask/summarize` với `conversation_id=""` tạo hội thoại và trả ID trên `Exchange`; `ask(question, user_id, conversation_id, unsaved=())`. `Exchange.table_chunks` là tuple `Chunk` chụp lúc hỏi, không vào prompt/history/QA log; exchange cũ không có `table_chunks` fallback `answer.chunks`. `qa.jsonl` vẫn append-only. Exchange tạm không có `exchange_id`; exchange đã persist có `conversation_id` và `exchange_id`.
 
 ## Kết quả test / đo
+
+Sau khi sửa 2 lỗi review PR #10 (28/12):
+
+- `python -m unittest discover -s tests`: **Ran 896 tests — OK (skipped=21)**.
+- `ruff check .`: **All checks passed**; `ty check ingestion retrieval generation ui conversations`: **All checks passed**.
+- `RUN_E2E=1 tests.test_e2e_conversations`: **5/5 OK** (gồm test mới câu đầu + tìm kiếm khi đang trả lời).
 
 Sau khi thiết kế lại sidebar (chưa commit):
 

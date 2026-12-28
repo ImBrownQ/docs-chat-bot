@@ -6,15 +6,15 @@ import logging
 import streamlit as st
 
 from ui.components.account import demo_users_of
+from ui.components.answer_watcher import watch_pending_answers
 from ui.components.conversations import render_conversation_list, render_starting_conversations
-from ui.components.exchange import STILL_ANSWERING, render_exchange, render_new_exchange
+from ui.components.exchange import render_exchange, render_new_exchange
 from ui.components.sidebar import render_sidebar
 from ui.components.start_screen import HERO_INPUT_KEY, render_empty_store, render_start_screen
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
 from ui.state.session import (
     HISTORY_KEY,
-    answered_box,
     current_history,
     merge_exchanges,
     move_transients,
@@ -24,7 +24,6 @@ from ui.state.session import (
     settle_answered,
     take_question,
     transient_for,
-    waiting_questions,
 )
 
 PLACEHOLDER = "Nhập câu hỏi về tài liệu…"
@@ -33,14 +32,6 @@ CHAT_INPUT_KEY = "chat-input"
 ORPHAN_NOTICE = "Hội thoại này không còn nữa. Câu hỏi của bạn vẫn được giữ ở ô bên dưới."
 
 logger = logging.getLogger(__name__)
-
-
-@st.fragment(run_every=1)
-def watch_for_answer():
-    if answered_box():
-        st.rerun()
-    if waiting_questions():
-        st.caption(STILL_ANSWERING)
 
 
 def bottom_question(disabled):
@@ -151,5 +142,5 @@ def render_chat(api, open_library):
     if sidebar_ctx is not None:
         render_starting_conversations(sidebar_ctx.starting_slot)
         render_conversation_list(sidebar_ctx.list_slot, api, user_id)
-    if not question and (waiting_questions() or answered_box()):
-        watch_for_answer()
+    if not question:
+        watch_pending_answers()

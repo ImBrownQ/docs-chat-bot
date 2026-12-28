@@ -25,7 +25,6 @@ from ui.state.session import (
 )
 
 SPINNER_TEXT = "Đang đọc tài liệu và soạn câu trả lời…"
-STILL_ANSWERING = "Đang trả lời…"
 RATING_STATE_PREFIX = RATING_PREFIX
 RATING_LABELS = {"up": "Hữu ích", "down": "Chưa đúng"}
 RATING_ICONS = {"up": ":material/thumb_up:", "down": ":material/thumb_down:"}
@@ -178,7 +177,7 @@ def render_new_exchange(question, history, titles, api, scroll_slot, open_librar
             generation = load_generation()
             unsaved = transient_for(conversation_id)
             starts_conversation = bool(user_id) and not conversation_id
-            waiting_token = begin_waiting(question if starts_conversation else "")
+            waiting = begin_waiting(question if starts_conversation else "")
             try:
                 if user_id:
                     exchange = api.ask(question, user_id=user_id, conversation_id=conversation_id,
@@ -188,7 +187,7 @@ def render_new_exchange(question, history, titles, api, scroll_slot, open_librar
                 box.append(AnsweredExchange(exchange, conversation_id, generation))
                 history.append(exchange)
             finally:
-                end_waiting(waiting_token)
+                end_waiting(waiting)
             settle_answered()
         render_reply(exchange, titles, api, open_library, user_id=user_id)
     scroll_to_question(scroll_slot, ANSWERED, number)

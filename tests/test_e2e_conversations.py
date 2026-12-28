@@ -338,6 +338,33 @@ class ConversationEndToEndTest(unittest.TestCase):
         expect(assistant_messages(page)).to_have_count(2, timeout=ANSWER_MS)
         expect(page.locator('[class*="st-key-rate-up-"]')).to_have_count(2, timeout=ANSWER_MS)
         expect(page.get_by_test_id("stException")).to_have_count(0)
+        expect(page.get_by_text("Đang trả lời…")).to_have_count(0, timeout=ANSWER_MS)
+
+    def test_first_question_search_rerun_clears_starting_row_and_waiting_caption(self):
+        context = self.browser.new_context()
+        self.addCleanup(context.close)
+        page = self.new_page(context)
+        page.goto(self.url)
+        expect(page.get_by_placeholder(HERO_PLACEHOLDER)).to_be_visible(timeout=PAGE_LOAD_MS)
+        select_demo_user(page, USER_AN)
+        search = open_search(page)
+
+        def remove_created_conversations():
+            client = conversation_client(self.db_path)
+            for conversation in client.list_conversations(USER_AN):
+                if conversation.title == SYNC_QUESTION:
+                    client.delete_conversation(USER_AN, conversation.id)
+
+        self.addCleanup(remove_created_conversations)
+        ask_hero(page, SYNC_QUESTION)
+        expect(page.get_by_test_id("stSpinner")).to_be_visible(timeout=PAGE_LOAD_MS)
+        search.fill("kho")
+        search.press("Enter")
+        expect(page.get_by_text("Đang trả lời…")).to_be_visible(timeout=PAGE_LOAD_MS)
+        expect(assistant_messages(page)).to_have_count(1, timeout=ANSWER_MS)
+        expect(page.locator(".starting-chat")).to_have_count(0, timeout=ANSWER_MS)
+        expect(page.get_by_text("Đang trả lời…")).to_have_count(0, timeout=ANSWER_MS)
+        expect(page.get_by_test_id("stException")).to_have_count(0)
 
     def test_remote_delete_while_other_browser_is_typing_keeps_question_in_hero(self):
         seeded = self._seed_answer(USER_AN, "Nhiệt độ kho số 77 là bao nhiêu?")

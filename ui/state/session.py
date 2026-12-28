@@ -37,6 +37,13 @@ class AnsweredExchange:
     generation: int
 
 
+@dataclass(frozen=True)
+class WaitingHandle:
+    token: str
+    waiting: list
+    starting: dict
+
+
 def current_history():
     """The exchanges currently shown, oldest first. Saved history is read back from SQLite."""
     return st.session_state.setdefault(HISTORY_KEY, [])
@@ -109,18 +116,19 @@ def starting_conversations():
 
 
 def begin_waiting(first_question=""):
-    token = uuid.uuid4().hex
-    waiting_questions().append(token)
-    if first_question:
-        starting_conversations()[token] = first_question
-    return token
-
-
-def end_waiting(token):
     waiting = waiting_questions()
-    if token in waiting:
-        waiting.remove(token)
-    starting_conversations().pop(token, None)
+    starting = starting_conversations()
+    token = uuid.uuid4().hex
+    waiting.append(token)
+    if first_question:
+        starting[token] = first_question
+    return WaitingHandle(token=token, waiting=waiting, starting=starting)
+
+
+def end_waiting(handle):
+    if handle.token in handle.waiting:
+        handle.waiting.remove(handle.token)
+    handle.starting.pop(handle.token, None)
 
 
 def switch_account(user_id):
