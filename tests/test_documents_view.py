@@ -33,10 +33,7 @@ def page(api):
     def open_chat():
         pass
 
-    def on_report():
-        pass
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def page_upload_dialog_state():

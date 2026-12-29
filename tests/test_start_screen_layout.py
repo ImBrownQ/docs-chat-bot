@@ -169,9 +169,9 @@ class StartScreenLayoutTest(unittest.TestCase):
 
     def assert_card_stacks_full_width(self, metrics):
         cards = metrics["cards"]
-        self.assertEqual(len(cards), 3)
+        self.assertEqual(len(cards), 2)
         distinct_tops = {round(card["top"]) for card in cards}
-        self.assertEqual(len(distinct_tops), 3)
+        self.assertEqual(len(distinct_tops), 2)
         for card in cards:
             self.assertAlmostEqual(card["width"], metrics["rowWidth"], delta=TOLERANCE_PX)
 
@@ -180,7 +180,7 @@ class StartScreenLayoutTest(unittest.TestCase):
             with self.subTest(viewport_width=width):
                 metrics = self.measure(width, 1000)
                 cards = metrics["cards"]
-                self.assertEqual(len(cards), 3)
+                self.assertEqual(len(cards), 2)
                 distinct_tops = {round(card["top"]) for card in cards}
                 self.assertEqual(len(distinct_tops), 1)
                 heights = [card["height"] for card in cards]

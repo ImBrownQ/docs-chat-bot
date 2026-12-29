@@ -1,4 +1,4 @@
-"""One chat call with the Ollama errors turned into OllamaError, shared by summary and reports."""
+"""One chat call with the Ollama errors turned into OllamaError, used by summary and question rewriting."""
 from ingestion.ollama import ollama_errors
 
 

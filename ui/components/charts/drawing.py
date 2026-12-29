@@ -1,4 +1,4 @@
-"""Draw the columns of a table with Altair. No widgets here, so a report can draw the same charts."""
+"""Draw the columns of a table with Altair. No widgets here."""
 import json
 from functools import lru_cache
 
@@ -114,7 +114,7 @@ def chart_png_from_spec(spec_json):
 
 
 def chart_png(chart):
-    """PNG bytes of a built Altair chart, for the download button and the Word report."""
+    """PNG bytes of a built Altair chart, for the download button."""
     return chart_png_from_spec(json.dumps(chart.to_dict(), sort_keys=True))
 
 

@@ -469,16 +469,14 @@ class InterfaceTest(unittest.TestCase):
         self.assertEqual(len(chat.sent), 1)
         self.assertEqual(len(assistant_messages(app)), 1)
 
-    def test_summary_and_report_cards_open_the_library(self):
+    def test_summary_card_opens_the_library(self):
         table = stored_table()
         files = memory_files_table()
         app = AppTest.from_function(page_with_library, args=(ApiClient(table=table, files_table=files),)).run()
 
         app.button(key="home-action-1").click().run()
         self.assertEqual(app.session_state["opened"], "library")
-
-        app.button(key="home-action-2").click().run()
-        self.assertEqual(app.exception, [])
+        self.assertNotIn("home-action-2", [button.key for button in app.button])
 
     def test_next_step_buttons_open_the_library(self):
         api = ApiClient(table=stored_table(), files_table=memory_files_table(),
@@ -491,6 +489,7 @@ class InterfaceTest(unittest.TestCase):
         summary.click().run()
 
         self.assertEqual(app.session_state["opened"], "library")
+        self.assertNotIn("Lập báo cáo so sánh", [button.label for button in app.button])
 
     def test_answer_has_a_copy_button_with_a_plain_http_fallback(self):
         from ui.components.exchange import copy_html

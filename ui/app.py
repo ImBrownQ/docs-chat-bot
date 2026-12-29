@@ -9,12 +9,9 @@ from ui.services.connection import connect
 from ui.views.chat import render_chat
 from ui.views.library import TITLE as LIBRARY_TITLE
 from ui.views.library import render_library
-from ui.views.report import TITLE as REPORT_TITLE
-from ui.views.report import render_report
 
 CHAT_TITLE = "Trợ lý"
 LIBRARY_PATH = "tai-lieu"
-REPORT_PATH = "bao-cao"
 PAGES = {}
 
 
@@ -30,10 +27,6 @@ def open_chat():
     go("chat")
 
 
-def open_report():
-    go("report")
-
-
 def chat_view():
     render_app_name()
     api = connect()
@@ -46,15 +39,7 @@ def library_view():
     api = connect()
     render_documents_alert(api)
     render_page_sidebar(api)
-    render_library(api, open_chat, open_report)
-
-
-def report_view():
-    render_app_name()
-    api = connect()
-    render_documents_alert(api)
-    render_page_sidebar(api)
-    render_report(api, open_library)
+    render_library(api, open_chat)
 
 
 def main():
@@ -63,7 +48,6 @@ def main():
     pages = {
         "chat": st.Page(chat_view, title=CHAT_TITLE, icon=":material/forum:", default=True),
         "library": st.Page(library_view, title=LIBRARY_TITLE, icon=":material/folder_open:", url_path=LIBRARY_PATH),
-        "report": st.Page(report_view, title=REPORT_TITLE, icon=":material/summarize:", url_path=REPORT_PATH),
     }
     PAGES.clear()
     PAGES.update(pages)

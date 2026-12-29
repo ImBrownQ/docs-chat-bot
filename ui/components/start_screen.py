@@ -16,7 +16,6 @@ HERO_BUTTON = "Gửi câu hỏi"
 CARDS = [
     ("Tìm thông tin", "Hỏi một điều cụ thể. Câu trả lời kèm trang gốc để kiểm tra.", "Xem câu trả lời mẫu"),
     ("Tóm tắt", "Chọn một tài liệu, nhận ý chính, mốc ngày và số tiền.", "Chọn tài liệu"),
-    ("Lập báo cáo", "Chọn nhiều tài liệu, nhận bảng so sánh và file Word.", "Chọn các tài liệu"),
 ]
 EXAMPLES_TITLE = "Thử một câu hỏi"
 EXAMPLE_COUNT = 3

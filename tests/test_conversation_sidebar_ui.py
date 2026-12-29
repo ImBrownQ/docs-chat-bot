@@ -39,7 +39,7 @@ from ui.services.api_client import ApiClient
 from ui.services.api_types import (
     InvalidTitleError,
 )
-from ui.state.report import CHARTS_KEY, DRAFT_KEY, SELECTED_KEY, VERSIONS_KEY
+from ui.state.selection import SELECTED_KEY
 
 
 class DemoAccountTest(unittest.TestCase):
@@ -90,33 +90,22 @@ class DemoAccountTest(unittest.TestCase):
         self.assertEqual(user_questions(app), ["Câu riêng của B"])
 
 
-    def test_switching_account_clears_report_state_but_switching_conversation_keeps_pinned_chart(self):
+    def test_switching_account_clears_selection_but_switching_conversation_keeps_it(self):
         env = build_env(replies=["Đáp một [1].", "Đáp hai [1]."])
         first = env.api.ask("Câu một", user_id="user-a")
         second = env.api.ask("Câu hai", user_id="user-a")
         app = open_chat_app(env.api)
-        app.session_state[CHARTS_KEY] = [{"id": "chart-a", "data": None, "columns": (), "kind": "Cột",
-                                          "key": "k", "label": "Bảng A", "source": "data/a.pdf"}]
         app.session_state[SELECTED_KEY] = ["data/a.pdf"]
-        app.session_state[DRAFT_KEY] = "bản nháp"
-        app.session_state[VERSIONS_KEY] = ("v1",)
 
         select_conversation(app, first.conversation_id)
-        self.assertEqual(len(app.session_state[CHARTS_KEY]), 1)
         self.assertEqual(app.session_state[SELECTED_KEY], ["data/a.pdf"])
-        self.assertEqual(app.session_state[DRAFT_KEY], "bản nháp")
-        self.assertEqual(app.session_state[VERSIONS_KEY], ("v1",))
-
         select_conversation(app, second.conversation_id)
-        self.assertEqual(len(app.session_state[CHARTS_KEY]), 1)
+        self.assertEqual(app.session_state[SELECTED_KEY], ["data/a.pdf"])
 
         app.selectbox(key=USER_SELECT_KEY).set_value("user-b").run()
 
         self.assertEqual(app.exception, [])
-        self.assertIsNone(app.session_state.get(CHARTS_KEY))
         self.assertIsNone(app.session_state.get(SELECTED_KEY))
-        self.assertIsNone(app.session_state.get(DRAFT_KEY))
-        self.assertIsNone(app.session_state.get(VERSIONS_KEY))
 
 
 class SidebarLayoutTest(unittest.TestCase):
