@@ -351,7 +351,7 @@
   },
   {
     "question": "bạn đọc được file scan không?",
-    "label": "SEARCH",
+    "label": "CHAT",
     "group": "dễ nhầm",
     "previous": {
       "question": "làm sao để được làm việc từ xa ?",
@@ -1066,7 +1066,7 @@
     }
   },
   {
-    "question": "tiếp đi",
+    "question": "còn thiết bị bảo mật thì sao?",
     "label": "SEARCH",
     "group": "cần tra",
     "previous": {

@@ -113,7 +113,7 @@ class LoadTest(unittest.TestCase):
             "thái độ": 31, "thái độ 2": 28, "cần tra": 24, "cần tra 2": 20,
             "chức danh": 14, "về trợ lý": 4, "chức danh 2": 12,
         })
-        reactions = {"đúng rồi", "câu trả lời sai rồi", "giúp tôi với"}
+        reactions = {"đúng rồi", "câu trả lời sai rồi", "giúp tôi với", "bạn đọc được file scan không?"}
         for question in questions:
             if question.group in ("xã giao", "thái độ", "thái độ 2", "về trợ lý"):
                 expected = "CHAT"
@@ -145,6 +145,13 @@ class LoadTest(unittest.TestCase):
         self.assertIn("trợ lý dự án tên gì vậy?", extra_questions)
         self.assertIn("còn trợ lý kho?", extra_questions)
         self.assertIn("trợ lý AI của công ty do ai phụ trách?", extra_questions)
+        pairs = []
+        for question in questions:
+            previous = None
+            if question.previous is not None:
+                previous = (question.previous.question, question.previous.answer)
+            pairs.append((question.question, previous))
+        self.assertEqual(len(pairs), len(set(pairs)))
 
     def test_committed_eval_sets_have_248_questions(self):
         questions = load_eval_questions()
