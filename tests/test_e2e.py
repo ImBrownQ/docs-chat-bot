@@ -132,7 +132,7 @@ class ChatEndToEndTest(unittest.TestCase):
     def test_start_screen_is_hidden_while_the_first_question_is_answered(self):
         cards = self.page.locator("[class*=st-key-home-card-]")
         examples = self.page.locator("[class*=st-key-example-] button")
-        expect(cards).to_have_count(3)
+        expect(cards).to_have_count(2)
 
         examples.first.click()
 
@@ -228,7 +228,7 @@ class ChatEndToEndTest(unittest.TestCase):
         expect(self.page.get_by_text("Đã chọn 1 tài liệu")).to_be_visible()
         checkboxes.nth(1).click()
         expect(self.page.get_by_text("Đã chọn 2 tài liệu")).to_be_visible()
-        expect(self.page.get_by_role("button", name="Lập báo cáo so sánh")).to_be_enabled()
+        expect(self.page.get_by_role("button", name="Lập báo cáo so sánh")).to_have_count(0)
 
     def test_thumbs_up_is_logged(self):
         self.ask(CITED_QUESTION)

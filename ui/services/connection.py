@@ -69,7 +69,7 @@ def shared_conversations():
 
 
 def conversations_or_none():
-    """History is optional: the app still answers, lists files and builds reports without it."""
+    """History is optional: the app still answers, and lists files without it."""
     try:
         return shared_conversations()
     except Exception:

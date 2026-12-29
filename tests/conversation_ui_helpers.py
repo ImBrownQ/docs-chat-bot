@@ -62,11 +62,7 @@ def library_page(api):
         import streamlit as st
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        import streamlit as st
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def app_navigation_harness(api):
@@ -77,18 +73,16 @@ def app_navigation_harness(api):
     import ui.app as app_module
 
     def fake_switch(page):
-        targets = {"chat-page": "chat", "library-page": "library", "report-page": "report"}
+        targets = {"chat-page": "chat", "library-page": "library"}
         st.session_state["current_page"] = targets.get(page, "chat")
 
     with patch.object(app_module, "connect", return_value=api), \
             patch.object(app_module.st, "switch_page", side_effect=fake_switch), \
-            patch.dict(app_module.PAGES, {"chat": "chat-page", "library": "library-page", "report": "report-page"},
+            patch.dict(app_module.PAGES, {"chat": "chat-page", "library": "library-page"},
                        clear=True):
         page = st.session_state.get("current_page", "library")
         if page == "chat":
             app_module.chat_view()
-        elif page == "report":
-            app_module.report_view()
         else:
             app_module.library_view()
 
@@ -302,10 +296,7 @@ def library_page_with_answered_item(api, item, selected_id="", generation=0):
     def open_chat():
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def library_page_with_stale_upload_flag(api):
@@ -319,10 +310,7 @@ def library_page_with_stale_upload_flag(api):
     def open_chat():
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def library_page_with_waiting(api, waiting):
@@ -336,10 +324,7 @@ def library_page_with_waiting(api, waiting):
     def open_chat():
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def library_page_counting_navigation(api):
@@ -351,10 +336,7 @@ def library_page_counting_navigation(api):
         st.session_state["open_chat_calls"] = st.session_state.get("open_chat_calls", 0) + 1
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def page_waiting_handle_cleanup():

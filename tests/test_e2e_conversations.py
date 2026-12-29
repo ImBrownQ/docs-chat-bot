@@ -491,8 +491,6 @@ class ConversationEndToEndTest(unittest.TestCase):
         wait_until(lambda: client.charts(USER_BINH, exchange_id)[0].kind == LINE)
         self.assertEqual([c.id for c in client.charts(USER_BINH, exchange_id)], [chart_id])
 
-        page.get_by_role("button", name="Đưa vào báo cáo", exact=True).first.click()
-        expect(page.get_by_text("Đã đưa vào báo cáo.").first).to_be_visible(timeout=PAGE_LOAD_MS)
         self.assertEqual(len(client.charts(USER_BINH, exchange_id)), 1)
 
         # Restart the Streamlit process on the same DB, then remove original file AND temp Qdrant data.

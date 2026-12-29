@@ -30,7 +30,6 @@ RATING_LABELS = {"up": "Hữu ích", "down": "Chưa đúng"}
 RATING_ICONS = {"up": ":material/thumb_up:", "down": ":material/thumb_down:"}
 NEXT_STEPS_TITLE = "Làm tiếp"
 NEXT_SUMMARY = "Chọn tài liệu để tóm tắt"
-NEXT_REPORT = "Lập báo cáo so sánh"
 COPY_BUTTON = "Sao chép"
 ID_SAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
@@ -116,13 +115,8 @@ def render_next_steps(exchange, open_library):
     if exchange.answer is None or exchange.answer.not_found:
         return
     st.markdown(f"**{NEXT_STEPS_TITLE}**")
-    left, right = st.columns(2)
-    with left:
-        if st.button(NEXT_SUMMARY, key=f"next-summary-{exchange.record_id}", width="stretch"):
-            open_library()
-    with right:
-        if st.button(NEXT_REPORT, key=f"next-report-{exchange.record_id}", width="stretch"):
-            open_library()
+    if st.button(NEXT_SUMMARY, key=f"next-summary-{exchange.record_id}", width="stretch"):
+        open_library()
 
 
 def render_question(question):

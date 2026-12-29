@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def render_app_name():
-    """Shown on all three pages, before the services connect. style.css places it above the page menu."""
+    """Shown on both pages, before the services connect. style.css places it above the page menu."""
     with st.sidebar:
         st.markdown(f'<div class="app-brand">{APP_NAME}</div>', unsafe_allow_html=True)
 
@@ -34,7 +34,7 @@ def render_documents_alert(api):
 
 
 def render_page_sidebar(api):
-    """The sidebar of the library and report pages."""
+    """The sidebar of the library page."""
     render_account_menu(account_slot(), demo_users_of(api))
 
 
