@@ -136,16 +136,19 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(len(chat.sent), 1)
 
     def test_small_talk_with_history_does_not_rewrite_or_retrieve_and_shows_previous_turn_to_all(self):
-        chat = ScriptedChat(["SOCIAL", "POSITIVE", "Chào bạn!"])
+        chat = ScriptedChat(["SOCIAL", "SOCIAL", "POSITIVE", "Chào bạn!"])
         retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
 
         answer = answer_question("hi", retriever, chat, history=HISTORY)
 
         self.assertEqual(retriever.queries, [])
-        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(len(chat.sent), 4)
         self.assertEqual([messages[0]["content"] for messages in chat.sent],
-                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
-        for _system_message, user_message in chat.sent:
+                         [ROUTE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT,
+                          SMALL_TALK_SYSTEM_PROMPT])
+        self.assertEqual(chat.sent[1][1], {"role": "user", "content": "Tin nhắn mới nhất: hi"})
+        for index in (0, 2, 3):
+            user_message = chat.sent[index][1]
             self.assertIn("Lượt trước", user_message["content"])
             self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user_message["content"])
             self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: hi"))

@@ -3,6 +3,8 @@ import unittest
 from generation.history import HistoryTurn, clip_turn
 from generation.routing import (
     ATTITUDE_SYSTEM_PROMPT,
+    HELP_REPLY,
+    HELP_SYSTEM_PROMPT,
     NEGATIVE_LABEL,
     NEGATIVE_REPLY,
     ROUTE_SYSTEM_PROMPT,
@@ -14,6 +16,7 @@ from generation.routing import (
     is_small_talk_actions,
     is_unclear_reaction,
     normalize_label,
+    parse_actions,
     route_actions,
     route_messages,
     small_talk_reply,
@@ -43,6 +46,18 @@ class IsSmallTalkTest(unittest.TestCase):
 
     def test_spacing_around_labels_is_tolerated(self):
         self.assert_small_talk("  REACT ,  SOCIAL \n", True)
+
+    def test_parse_actions_normalises_labels_like_normalize_label(self):
+        self.assertEqual(parse_actions(" react , SOCIAL. "), frozenset({"REACT", "SOCIAL"}))
+        self.assertEqual(parse_actions("**react**, social!"), frozenset({"REACT", "SOCIAL"}))
+        self.assertEqual(parse_actions("react, unknown"), frozenset())
+        self.assertEqual(parse_actions("REACT, SOCIAL vì lý do"), frozenset())
+
+    def test_lowercase_and_punctuated_action_labels_are_small_talk(self):
+        self.assert_small_talk("react", True)
+        self.assert_small_talk("REACT, SOCIAL.", True)
+        self.assert_small_talk("react, unknown", False)
+        self.assert_small_talk("ask.", False)
 
     def test_react_and_ask_is_not_small_talk(self):
         self.assert_small_talk("REACT, ASK", False)
@@ -81,7 +96,7 @@ class IsSmallTalkTest(unittest.TestCase):
         self.assertEqual(SMALL_TALK_LABEL, "CHAT")
 
     def test_prompts_do_not_name_the_chatbot_tro_ly(self):
-        for prompt in (ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT):
+        for prompt in (ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT):
             with self.subTest(prompt=prompt[:40]):
                 self.assertIn("chatbot", prompt)
                 self.assertNotIn("trợ lý", prompt)
@@ -110,6 +125,81 @@ class IsSmallTalkTest(unittest.TestCase):
         self.assertNotIn("Đáp cũ", user)
         self.assertNotIn(long_answer, user)
         self.assertTrue(user.endswith("Tin nhắn mới nhất: sai bét"))
+
+    def test_social_with_previous_turn_is_classified_again_without_previous_turn(self):
+        history = (HistoryTurn("Nghỉ phép năm được bao nhiêu ngày?",
+                               "Nhân viên có 12 ngày phép năm [1]."),)
+        question = "trợ lý tổng giám đốc tên gì?"
+        chat = RecordingChat(["SOCIAL", "ASK"])
+
+        actions = route_actions(question, chat, history)
+
+        self.assertEqual(actions, frozenset({"ASK"}))
+        self.assertEqual(len(chat.sent), 2)
+        first_system, first_user = chat.sent[0]
+        self.assertEqual(first_system["content"], ROUTE_SYSTEM_PROMPT)
+        self.assertIn("Lượt trước", first_user["content"])
+        self.assertIn("Nghỉ phép năm được bao nhiêu ngày?", first_user["content"])
+        self.assertTrue(first_user["content"].endswith(f"Tin nhắn mới nhất: {question}"))
+        second_system, second_user = chat.sent[1]
+        self.assertEqual(second_system["content"], ROUTE_SYSTEM_PROMPT)
+        self.assertEqual(second_user, {"role": "user", "content": f"Tin nhắn mới nhất: {question}"})
+
+    def test_social_rescue_returns_first_result_when_second_is_also_small_talk(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        for second in ("SOCIAL", "REACT", "REACT, SOCIAL"):
+            with self.subTest(second=second):
+                chat = RecordingChat(["SOCIAL", second])
+
+                actions = route_actions("hi", chat, history)
+
+                self.assertEqual(actions, frozenset({"SOCIAL"}))
+                self.assertEqual(len(chat.sent), 2)
+
+    def test_social_rescue_returns_second_result_when_second_is_empty_or_unknown(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        for second in ("", "   ", "UNKNOWN", "CHAT", "SOCIAL vì lý do"):
+            with self.subTest(second=second):
+                chat = RecordingChat(["SOCIAL", second])
+
+                actions = route_actions("trợ lý tổng giám đốc tên gì?", chat, history)
+
+                self.assertEqual(actions, frozenset())
+                self.assertFalse(is_small_talk_actions(actions))
+                self.assertEqual(len(chat.sent), 2)
+
+    def test_social_rescue_returns_second_result_when_second_has_ask(self):
+        for second in ("ASK", "REACT, ASK", "SOCIAL, ASK"):
+            with self.subTest(second=second):
+                history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+                chat = RecordingChat(["SOCIAL", second])
+
+                actions = route_actions("trợ lý tổng giám đốc tên gì?", chat, history)
+
+                self.assertFalse(is_small_talk_actions(actions))
+                self.assertIn("ASK", actions)
+                self.assertEqual(len(chat.sent), 2)
+
+    def test_route_actions_does_not_reclassify_other_action_sets_or_without_history(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        cases = (
+            ((), "SOCIAL", frozenset({"SOCIAL"})),
+            (history, "REACT", frozenset({"REACT"})),
+            (history, "REACT, SOCIAL", frozenset({"REACT", "SOCIAL"})),
+            (history, "ASK", frozenset({"ASK"})),
+            (history, "SOCIAL, ASK", frozenset({"SOCIAL", "ASK"})),
+            (history, "REACT, ASK", frozenset({"REACT", "ASK"})),
+            (history, "", frozenset()),
+            (history, "UNKNOWN", frozenset()),
+        )
+        for history_turns, reply, expected in cases:
+            with self.subTest(has_history=bool(history_turns), reply=reply):
+                chat = RecordingChat([reply])
+
+                actions = route_actions("trợ lý tổng giám đốc tên gì?", chat, history_turns)
+
+                self.assertEqual(actions, expected)
+                self.assertEqual(len(chat.sent), 1)
 
     def test_ollama_down_raises_ollama_error(self):
         chat = FailingChat(ConnectionError("Failed to connect to Ollama."))
@@ -230,7 +320,7 @@ class SmallTalkReplyTest(unittest.TestCase):
     def test_unclear_pure_reaction_returns_fixed_reply_without_reply_call(self):
         for attitude in ("NEUTRAL", "QUESTION", "", "UNKNOWN", "**MAYBE**"):
             with self.subTest(attitude=attitude):
-                chat = RecordingChat([attitude])
+                chat = RecordingChat([attitude, "NO"])
 
                 reply = small_talk_reply("bot như cc", chat, (), {"REACT"})
 
@@ -241,7 +331,140 @@ class SmallTalkReplyTest(unittest.TestCase):
                     "Tôi sẽ ghi nhận để tối ưu cho những lần sau.",
                 )
                 self.assertNotIn("?", reply)
-                self.assertEqual(len(chat.sent), 1)
+                self.assertEqual(len(chat.sent), 2)
+                self.assertEqual(chat.sent[1][0]["content"], HELP_SYSTEM_PROMPT)
+
+    def test_unclear_reaction_bare_help_request_returns_help_reply(self):
+        history = (HistoryTurn("Câu trước?", "Không tìm thấy thông tin này trong tài liệu."),)
+        cases = (
+            ("NEUTRAL", ["NEUTRAL", "YES"], 2),
+            ("", ["", "YES"], 2),
+            ("QUESTION", ["QUESTION", "QUESTION", "YES"], 3),
+        )
+        for attitude, replies, expected_calls in cases:
+            with self.subTest(attitude=attitude):
+                chat = RecordingChat(replies)
+
+                reply = small_talk_reply("giúp tôi với", chat, history, {"REACT"})
+
+                self.assertEqual(reply, HELP_REPLY)
+                self.assertEqual(HELP_REPLY, "Tôi có thể giúp bạn tra cứu thông tin trong tài liệu nội bộ.")
+                self.assertEqual(len(chat.sent), expected_calls)
+                self.assertEqual(chat.sent[-1][0]["content"], HELP_SYSTEM_PROMPT)
+                self.assertIn("Không tìm thấy thông tin này trong tài liệu.", chat.sent[-1][1]["content"])
+                self.assertTrue(chat.sent[-1][1]["content"].endswith("Tin nhắn mới nhất: giúp tôi với"))
+
+    def test_question_attitude_with_history_is_rechecked_without_previous_turn(self):
+        history = (HistoryTurn("giúp tôi với",
+                               'Tôi xin lỗi, nhưng không tìm thấy thông tin liên quan đến câu hỏi "giúp tôi với".'),)
+        for first_label in ("QUESTION", " question. ", "**QUESTION**"):
+            with self.subTest(first_label=first_label):
+                chat = RecordingChat([first_label, "NEGATIVE"])
+
+                reply = small_talk_reply("bot như cc", chat, history, {"REACT"})
+
+                self.assertEqual(reply, NEGATIVE_REPLY)
+                self.assertEqual(len(chat.sent), 2)
+                self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                                 [ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT])
+                first_user = chat.sent[0][1]["content"]
+                self.assertIn("Lượt trước", first_user)
+                self.assertIn("giúp tôi với", first_user)
+                self.assertEqual(chat.sent[1][1], {"role": "user", "content": "Tin nhắn mới nhất: bot như cc"})
+
+    def test_question_attitude_twice_for_social_question_still_gets_the_model_reply(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        chat = RecordingChat(["QUESTION", "QUESTION", "Tôi là chatbot hỗ trợ tra cứu tài liệu."])
+
+        reply = small_talk_reply("bạn là ai vậy?", chat, history, {"SOCIAL"})
+
+        self.assertEqual(reply, "Tôi là chatbot hỗ trợ tra cứu tài liệu.")
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+        self.assertEqual(chat.sent[1][1], {"role": "user", "content": "Tin nhắn mới nhất: bạn là ai vậy?"})
+        for index in (0, 2):
+            self.assertIn("Lượt trước", chat.sent[index][1]["content"])
+            self.assertIn("Đáp trước.", chat.sent[index][1]["content"])
+
+    def test_question_attitude_then_empty_or_unknown_follows_the_existing_rules(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        for second_label in ("", "UNKNOWN"):
+            with self.subTest(actions={"REACT", "SOCIAL"}, second_label=second_label):
+                chat = RecordingChat(["QUESTION", second_label, "NO"])
+
+                reply = small_talk_reply("ghê, bạn làm được gì vậy?", chat, history, {"REACT", "SOCIAL"})
+
+                self.assertEqual(reply, UNCLEAR_REACTION_REPLY)
+                self.assertEqual(len(chat.sent), 3)
+                self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                                 [ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT])
+                self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: ghê, bạn làm được gì vậy?")
+                for index in (0, 2):
+                    self.assertIn("Lượt trước", chat.sent[index][1]["content"])
+            with self.subTest(actions={"SOCIAL"}, second_label=second_label):
+                chat = RecordingChat(["QUESTION", second_label, "  Câu trả lời bình thường.  "])
+
+                reply = small_talk_reply("cảm ơn", chat, history, {"SOCIAL"})
+
+                self.assertEqual(reply, "Câu trả lời bình thường.")
+                self.assertEqual(len(chat.sent), 3)
+                self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                                 [ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+                self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: cảm ơn")
+                for index in (0, 2):
+                    self.assertIn("Lượt trước", chat.sent[index][1]["content"])
+
+    def test_question_attitude_retry_is_not_used_for_other_labels_or_without_history(self):
+        history = (HistoryTurn("Câu trước?", "Đáp trước."),)
+        negative_chat = RecordingChat(["NEGATIVE"])
+
+        self.assertEqual(small_talk_reply("cảm ơn", negative_chat, history, {"SOCIAL"}), NEGATIVE_REPLY)
+        self.assertEqual(len(negative_chat.sent), 1)
+        for label in ("POSITIVE", "NEUTRAL", "", "UNKNOWN"):
+            with self.subTest(history=True, label=label):
+                chat = RecordingChat([label, "  Câu trả lời bình thường.  "])
+
+                reply = small_talk_reply("cảm ơn", chat, history, {"SOCIAL"})
+
+                self.assertEqual(reply, "Câu trả lời bình thường.")
+                self.assertEqual(len(chat.sent), 2)
+                self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                                 [ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+        no_history_chat = RecordingChat(["QUESTION", "  Câu trả lời bình thường.  "])
+
+        reply = small_talk_reply("cảm ơn", no_history_chat, (), {"SOCIAL"})
+
+        self.assertEqual(reply, "Câu trả lời bình thường.")
+        self.assertEqual(len(no_history_chat.sent), 2)
+        self.assertEqual([messages[0]["content"] for messages in no_history_chat.sent],
+                         [ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+
+    def test_help_check_normalises_yes_and_no_labels(self):
+        yes_chat = RecordingChat(["NEUTRAL", " **yes.** "])
+
+        self.assertEqual(small_talk_reply("giúp tôi với", yes_chat, (), {"REACT"}), HELP_REPLY)
+        no_chat = RecordingChat(["NEUTRAL", " no. "])
+
+        self.assertEqual(small_talk_reply("giúp tôi với", no_chat, (), {"REACT"}), UNCLEAR_REACTION_REPLY)
+
+    def test_help_check_only_accepts_yes_as_a_bare_help_request(self):
+        for reply in ("", "MAYBE", "YES NO"):
+            with self.subTest(reply=reply):
+                chat = RecordingChat(["NEUTRAL", reply])
+
+                result = small_talk_reply("giúp tôi với", chat, (), {"REACT"})
+
+                self.assertEqual(result, UNCLEAR_REACTION_REPLY)
+                self.assertEqual(len(chat.sent), 2)
+
+    def test_social_with_negative_keeps_the_negative_reply(self):
+        chat = RecordingChat(["NEGATIVE"])
+
+        reply = small_talk_reply("cảm ơn", chat, (), {"SOCIAL"})
+
+        self.assertEqual(reply, NEGATIVE_REPLY)
+        self.assertEqual(len(chat.sent), 1)
 
     def test_pure_reaction_positive_or_negative_keeps_existing_behaviour(self):
         positive_chat = RecordingChat(["POSITIVE", "Hay quá!"])
@@ -265,12 +488,13 @@ class SmallTalkReplyTest(unittest.TestCase):
         self.assertEqual(social_reply, "Chào bạn!")
         self.assertEqual(len(social_chat.sent), 2)
         self.assertEqual(social_chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
-        unclear_chat = RecordingChat(["NEUTRAL"])
+        unclear_chat = RecordingChat(["NEUTRAL", "NO"])
 
         unclear_reply = small_talk_reply("bot như cc", unclear_chat, (), {"REACT", "SOCIAL"})
 
         self.assertEqual(unclear_reply, UNCLEAR_REACTION_REPLY)
-        self.assertEqual(len(unclear_chat.sent), 1)
+        self.assertEqual(len(unclear_chat.sent), 2)
+        self.assertEqual(unclear_chat.sent[1][0]["content"], HELP_SYSTEM_PROMPT)
         question_chat = RecordingChat(["QUESTION", "Tôi làm được nhiều thứ."])
 
         question_reply = small_talk_reply("ghê, bạn làm được gì vậy?", question_chat, (), {"REACT", "SOCIAL"})

@@ -89,6 +89,23 @@ class RunTest(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertEqual(output, "Chưa có tài liệu nào để hỏi.\nCách sửa: python -m ingestion.index\n")
 
+    def test_empty_index_small_talk_answers_and_exits_zero(self):
+        empty_table = memory_table()
+        chat = ScriptedChat(["SOCIAL", "NEUTRAL", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
+
+        exit_code, output = run_quietly(chat, empty_table, question="hi")
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(output, "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu.\n")
+
+    def test_empty_index_document_question_still_exits_one(self):
+        empty_table = memory_table()
+
+        exit_code, output = run_quietly(FixedChat("ok"), empty_table, question="Làm tại nhà mấy ngày?")
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(output, "Chưa có tài liệu nào để hỏi.\nCách sửa: python -m ingestion.index\n")
+
     def test_ollama_error_prints_message_and_fix(self):
         error = OllamaError("Không kết nối được Ollama.", hint="ollama serve")
 

@@ -7,6 +7,8 @@ from generation.history import HistoryTurn
 from generation.prompt import NOT_FOUND
 from generation.routing import (
     ATTITUDE_SYSTEM_PROMPT,
+    HELP_REPLY,
+    HELP_SYSTEM_PROMPT,
     NEGATIVE_REPLY,
     ROUTE_SYSTEM_PROMPT,
     SMALL_TALK_SYSTEM_PROMPT,
@@ -172,10 +174,10 @@ class SmallTalkTest(unittest.TestCase):
         self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
         self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: sai bét")
 
-    def test_unclear_pure_reaction_returns_fixed_reply_with_two_calls_and_no_search(self):
+    def test_unclear_pure_reaction_returns_fixed_reply_with_three_calls_and_no_search(self):
         for attitude in ("NEUTRAL", "QUESTION", "", "UNKNOWN"):
             with self.subTest(attitude=attitude):
-                chat = ScriptedChat(["REACT", attitude])
+                chat = ScriptedChat(["REACT", attitude, "NO"])
                 retriever = RecordingRetriever()
 
                 answer = answer_question("bot như cc", retriever, chat)
@@ -186,9 +188,51 @@ class SmallTalkTest(unittest.TestCase):
                 self.assertEqual(answer.citations, ())
                 self.assertEqual(answer.rewritten_question, "")
                 self.assertEqual(retriever.queries, [])
-                self.assertEqual(len(chat.sent), 2)
+                self.assertEqual(len(chat.sent), 3)
                 self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
                 self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[2][0]["content"], HELP_SYSTEM_PROMPT)
+
+    def test_unclear_reaction_bare_help_request_returns_help_reply_with_three_calls(self):
+        history = (HistoryTurn("Câu trước?", "Không tìm thấy thông tin này trong tài liệu."),)
+        chat = ScriptedChat(["REACT", "NEUTRAL", "YES"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("giúp tôi với", retriever, chat, history=history)
+
+        self.assertEqual(answer.text, HELP_REPLY)
+        self.assertTrue(answer.is_small_talk)
+        self.assertEqual(answer.citations, ())
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT])
+        for _system_message, user_message in chat.sent:
+            self.assertIn("Không tìm thấy thông tin này trong tài liệu.", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: giúp tôi với"))
+
+    def test_question_attitude_after_history_is_rechecked_and_returns_negative_reply(self):
+        history = (HistoryTurn(
+            "giúp tôi với",
+            'Tôi xin lỗi, nhưng không tìm thấy thông tin liên quan đến câu hỏi "giúp tôi với".',
+        ),)
+        chat = ScriptedChat(["REACT", "QUESTION", "NEGATIVE"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("bot như cc", retriever, chat, history=history)
+
+        self.assertEqual(answer.text, NEGATIVE_REPLY)
+        self.assertTrue(answer.is_small_talk)
+        self.assertEqual(answer.citations, ())
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT])
+        self.assertIn("Lượt trước", chat.sent[1][1]["content"])
+        self.assertIn("giúp tôi với", chat.sent[1][1]["content"])
+        self.assertEqual(chat.sent[2][1], {"role": "user", "content": "Tin nhắn mới nhất: bot như cc"})
 
     def test_pure_reaction_positive_gets_the_model_reply_with_three_calls(self):
         chat = ScriptedChat(["REACT", "POSITIVE", "Hay quá!"])
@@ -199,6 +243,28 @@ class SmallTalkTest(unittest.TestCase):
         self.assertEqual(answer.text, "Hay quá!")
         self.assertEqual(len(chat.sent), 3)
         self.assertEqual(chat.sent[2][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
+
+    def test_social_job_title_after_unrelated_turn_is_reclassified_and_searched(self):
+        history = (HistoryTurn("Nghỉ phép năm được bao nhiêu ngày?",
+                               "Nhân viên có 12 ngày phép năm [1]."),)
+        question = "trợ lý tổng giám đốc tên gì?"
+        for second_route in ("ASK", "REACT, ASK", "", "UNKNOWN"):
+            with self.subTest(second_route=second_route):
+                chat = ScriptedChat(["SOCIAL", second_route, question, "Tên là Nguyễn Văn A [1]."])
+                retriever = RecordingRetriever()
+
+                answer = answer_question(question, retriever, chat, history=history)
+
+                self.assertEqual(answer.text, "Tên là Nguyễn Văn A [1].")
+                self.assertFalse(answer.is_small_talk)
+                self.assertEqual(answer.rewritten_question, question)
+                self.assertEqual(retriever.queries, [question])
+                self.assertEqual(len(chat.sent), 4)
+                self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertIn("Lượt trước", chat.sent[0][1]["content"])
+                self.assertIn("Nghỉ phép năm được bao nhiêu ngày?", chat.sent[0][1]["content"])
+                self.assertEqual(chat.sent[1][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[1][1]["content"], f"Tin nhắn mới nhất: {question}")
 
     def test_small_talk_is_not_rewritten_even_with_history(self):
         history = (HistoryTurn("Thời hạn hợp đồng A-1205?", "Hợp đồng có thời hạn 24 tháng [1]."),)

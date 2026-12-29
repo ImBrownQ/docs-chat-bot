@@ -49,6 +49,16 @@ ATTITUDE_SYSTEM_PROMPT = (
     "Chỉ trả về đúng một từ: NEGATIVE, POSITIVE, QUESTION hoặc NEUTRAL."
 )
 SMALL_TALK_FALLBACK = "Tôi có thể giúp bạn tra cứu thông tin trong tài liệu nội bộ."
+HELP_REPLY = "Tôi có thể giúp bạn tra cứu thông tin trong tài liệu nội bộ."
+HELP_SYSTEM_PROMPT = (
+    "Người dùng vừa gửi một tin nhắn cho chatbot hỏi đáp tài liệu. Tin nhắn có phải là lời nhờ giúp hoặc kêu cần "
+    "giúp mà chưa nói rõ việc gì cần làm không? Chê chatbot không giúp được, nhận xét, khen, chào hỏi hay câu hỏi "
+    "khác không phải là nhờ giúp.\n"
+    "Chỉ trả lời đúng một từ: YES nếu là lời nhờ giúp hoặc kêu cần giúp chung chung chưa nêu rõ việc, "
+    "NO nếu không phải.\n"
+    "Chỉ trả lời đúng một từ: YES hoặc NO."
+)
+HELP_LABEL = "YES"
 UNCLEAR_REACTION_REPLY = (
     "Cảm ơn bạn đã phản hồi, xin lỗi nếu câu trả lời chưa như bạn mong muốn. "
     "Tôi sẽ ghi nhận để tối ưu cho những lần sau."
@@ -70,7 +80,7 @@ def parse_actions(reply):
         return frozenset()
     actions = set()
     for part in reply.split(","):
-        label = part.strip()
+        label = normalize_label(part)
         if label not in ACTION_LABELS:
             return frozenset()
         actions.add(label)
@@ -99,10 +109,15 @@ def route_messages(question, previous=None):
 
 
 def route_actions(question, chat, history=()):
-    """The actions of the latest message from one classifier call."""
+    """The actions of the latest message; SOCIAL with a previous turn gets one retry without it."""
     previous = previous_turn(history)
     reply = complete(chat, route_messages(question, previous))
-    return parse_actions(reply)
+    actions = parse_actions(reply)
+    if previous is not None and actions == frozenset({"SOCIAL"}):
+        without_previous = parse_actions(complete(chat, route_messages(question)))
+        if not is_small_talk_actions(without_previous):
+            return without_previous
+    return actions
 
 
 def is_small_talk_actions(actions):
@@ -123,6 +138,13 @@ def attitude_messages(question, previous=None):
     ]
 
 
+def help_messages(question, previous=None):
+    return [
+        {"role": "system", "content": HELP_SYSTEM_PROMPT},
+        {"role": "user", "content": with_context(question, previous)},
+    ]
+
+
 def normalize_label(reply):
     """The label without surrounding whitespace, punctuation or markdown marks, in upper case."""
     return reply.strip(string.punctuation + string.whitespace).upper()
@@ -138,12 +160,22 @@ def is_unclear_reaction(actions, attitude):
     return True
 
 
+def is_bare_help_request(question, chat, history=()):
+    previous = previous_turn(history)
+    reply = complete(chat, help_messages(question, previous))
+    return normalize_label(reply) == HELP_LABEL
+
+
 def small_talk_reply(question, chat, history, actions):
     previous = previous_turn(history)
     attitude = normalize_label(complete(chat, attitude_messages(question, previous)))
+    if attitude == QUESTION_LABEL and previous is not None:
+        attitude = normalize_label(complete(chat, attitude_messages(question)))
     if attitude == NEGATIVE_LABEL:
         return NEGATIVE_REPLY
     if is_unclear_reaction(actions, attitude):
+        if is_bare_help_request(question, chat, history):
+            return HELP_REPLY
         return UNCLEAR_REACTION_REPLY
     reply = complete(chat, small_talk_messages(question, previous))
     if not reply:
