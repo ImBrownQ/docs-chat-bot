@@ -32,7 +32,7 @@ docs-chat-bot/
 
 ## Trạng thái
 
-MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Giao diện v2 có ba trang Trợ lý / Tài liệu / Báo cáo: thư viện tài liệu (tìm, lọc loại, chọn nhiều), tóm tắt một tài liệu, báo cáo so sánh nhiều tài liệu kèm biểu đồ và tải file Word. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
+MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, XLSX) bằng CLI, hỏi trên giao diện chat Streamlit, bot trả lời tiếng Việt kèm trích dẫn file / trang / heading. Giao diện v2 có hai trang Trợ lý / Tài liệu: thư viện tài liệu (tìm, lọc loại), tóm tắt một tài liệu, biểu đồ trong chat vẽ từ bảng trong nguồn. Đọc tài liệu: `ingestion/README.md`. License: `ingestion/LICENSES.md`. Bản đồ tính năng: `docs/feature-map.md`.
 
 Đã có hội thoại nhiều lượt và lịch sử lưu bằng SQLite theo tài khoản demo được chọn thủ công. Chưa có: API (`api/`), đăng nhập/phân quyền thật.
 

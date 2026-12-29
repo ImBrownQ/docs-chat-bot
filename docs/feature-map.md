@@ -272,7 +272,7 @@ Bắt lỗi tên chưa định nghĩa, import thừa và lỗi kiểu cơ bản 
 | `.github/workflows/ci.yml` | CI: job `lint` (Ruff) và `test` (unittest + ty) |
 | `README.md`, `CLAUDE.md` | Lệnh lint và kiểm tra kiểu |
 
-Test: `tests/test_app.py` kiểm ba view của app dựng không lỗi; `tests/test_dependencies.py` kiểm lock pin đúng dependency khai báo.
+Test: `tests/test_app.py` kiểm hai view của app dựng không lỗi; `tests/test_dependencies.py` kiểm lock pin đúng dependency khai báo.
 
 ## Chưa có code
 

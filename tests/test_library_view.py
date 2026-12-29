@@ -175,7 +175,7 @@ class LibraryFilterTest(unittest.TestCase):
 
 
 class LibrarySelectionTest(unittest.TestCase):
-    def test_no_selection_disables_both_actions(self):
+    def test_no_selection_disables_summary(self):
         app = open_library()
 
         self.assertIn(SUMMARY_NONE, texts(app))
