@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def render_app_name():
-    """Shown on all three pages, before the services connect. style.css places it above the page menu."""
+    """Shown on both pages, before the services connect. style.css places it above the page menu."""
     with st.sidebar:
         st.markdown(f'<div class="app-brand">{APP_NAME}</div>', unsafe_allow_html=True)
 

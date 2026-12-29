@@ -3,10 +3,10 @@
 Gỡ trang Báo cáo, nút "Đưa vào báo cáo", xuất Word và package `generation/report/`. App còn hai trang: Trợ lý và Tài liệu. Hỏi đáp, tóm tắt, biểu đồ trong chat và lịch sử hội thoại giữ nguyên.
 
 ## Trạng thái
-Xong phần code, test và tài liệu. Chưa push, chưa mở PR, chưa merge, chưa đóng issue #8.
+Xong phần code, test và tài liệu. Đã push và mở PR #14, chưa merge. Issue #8 còn mở, sẽ tự đóng khi merge (`Closes #8`).
 
 ## Git
-Nhánh `refactor/remove-report`, tách từ `origin/main` (`359e593`), chỉ có trên máy:
+Nhánh `refactor/remove-report`, tách từ `origin/main` (`359e593`), đã push, PR #14:
 - `f5d091d` refactor(ui): move document selection out of report state
 - `77b99b5` refactor(ui): remove chart pinning
 - `6b02374` refactor(ui): remove report page and its entry points
@@ -51,7 +51,7 @@ E2E chạy trên `.venv` đang có sẵn `python-docx` (Docling vẫn cần, cò
 
 ## Việc tiếp theo
 - Báo nhóm dùng thử (sale bất động sản) trước khi merge.
-- Push, mở PR, merge, rồi đóng issue #8 với lý do tính năng đã gỡ.
+- Review và merge PR #14.
 
 ## File chỉ có trên máy
 - `docs/plans/2026-12-28-remove-report.md`: plan (gitignore).
