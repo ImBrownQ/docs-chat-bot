@@ -60,7 +60,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(excerpt, ("dòng một " + "chữ " * 100)[:120].strip())
 
     def test_small_talk_prints_reply_without_sources_or_warning(self):
-        chat = ScriptedChat(["CHAT", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
+        chat = ScriptedChat(["SOCIAL", "NEUTRAL", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
 
         exit_code, output = run_quietly(chat, question="hi")
 

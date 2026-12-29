@@ -127,142 +127,254 @@
   {
     "question": "sau đó thì sao?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "còn cái kia thì sao?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "ai duyệt?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "bao lâu?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "nói rõ hơn",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "tóm tắt lại giúp tôi",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "xin chào, quy trình nghỉ phép thế nào?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "cảm ơn, thế còn thực tập sinh?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "bạn có thể tóm tắt hợp đồng thuê không?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "bạn có những tài liệu nào?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "ok vậy phí phạt là bao nhiêu",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "giá vàng hôm nay?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "thủ đô nước Pháp là gì?",
     "label": "SEARCH",
-    "group": "nối tiếp"
+    "group": "nối tiếp",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "có",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "đúng rồi",
-    "label": "SEARCH",
-    "group": "dễ nhầm"
+    "label": "CHAT",
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "tiếp đi",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "ví dụ?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "tại sao?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "rồi sao nữa",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "câu trả lời sai rồi",
-    "label": "SEARCH",
-    "group": "dễ nhầm"
+    "label": "CHAT",
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "hi, tiền thuê căn A-1205 bao nhiêu?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "cảm ơn, ai ký hợp đồng?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "giúp tôi với",
-    "label": "SEARCH",
-    "group": "dễ nhầm"
+    "label": "CHAT",
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "viết cho tôi email xin nghỉ phép",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "2+2 bằng mấy",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "bạn đọc được file scan không?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "tài liệu nào mới nhất?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "chính sách bảo mật của bạn là gì?",
     "label": "SEARCH",
-    "group": "dễ nhầm"
+    "group": "dễ nhầm",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
   },
   {
     "question": "cảm ơn bạn, thời hạn bao lâu?",
@@ -313,5 +425,932 @@
     "question": "xin chào bạn, bạn biết ai quản lý kho không?",
     "label": "SEARCH",
     "group": "câu lai"
+  },
+  {
+    "question": "hay",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "cảm ơn",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "sai bét",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ngu quá",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "tuyệt vời",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "chán thế",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trả lời như không",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "dở tệ",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ờ",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ok hiểu rồi",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "chuẩn luôn",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "đỉnh của chóp",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "vớ vẩn",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "không đúng",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "haha",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "👍",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "😡",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "good job",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "wrong",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "thôi bỏ đi",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "bạn trả lời hay đấy",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "sao mà ngu thế",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "lại sai nữa rồi",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "mình thích câu trả lời này",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "xàm",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "uy tín",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "hữu ích lắm",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "chậm quá đi mất",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "khó hiểu quá",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "mất thời gian ghê",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "đúng cái mình cần",
+    "label": "CHAT",
+    "group": "thái độ",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "quá đã",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tệ hại",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "bó tay",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "cũng được",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "rồi rồi",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "phí công hỏi",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "bot gì mà dốt",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tin được không trời",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "chê",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "10 điểm",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "thật luôn?",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "nói linh tinh",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "ngon",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "ko ổn",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "sai bet",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "cam on nhieu nha",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "useless",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "that's perfect",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "lol",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "trả lời kiểu gì vậy",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "máy móc quá",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "thất vọng",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "ừ được đấy",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "vậy là tốt rồi",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "đồ ngốc",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "hết nói nổi",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "không giúp được gì cả",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "xịn đấy",
+    "label": "CHAT",
+    "group": "thái độ 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "sai rồi, phải là ba ngày chứ",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ngu quá, tôi hỏi phí phạt cơ mà",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "hay, thế còn phí gửi xe?",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "đọc lại tài liệu đi",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "kiểm tra lại giúp mình",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "không đúng, hợp đồng ghi 24 tháng mà",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "chưa đủ, còn điều kiện nào nữa",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "tìm kỹ lại xem",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ok, vậy thực tập sinh thì sao",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "đúng rồi, nhưng ai ký?",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ngắn gọn lại thôi",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "giải thích rõ hơn đi",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "tiếp đi",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "tuyệt, liệt kê các bước",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "thế à, bao lâu thì được duyệt",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "nghỉ ốm",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "phí phạt",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "sai, đang hỏi căn A-1205",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "ý là nhân viên mới ấy",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "nguồn đâu?",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trang mấy?",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "wrong, I asked about the deposit",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "vô lý, sao lại năm ngày?",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "còn gì nữa không",
+    "label": "SEARCH",
+    "group": "cần tra",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "nhầm rồi, 20 triệu mới đúng",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "dốt thế, hỏi tiền cọc mà",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "ngon, còn hợp đồng B-0803?",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tệ quá, tìm lại đi",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tiền cọc",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "thời hạn thuê",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "cũng được, nhưng ai chịu phí quản lý?",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "không phải căn đó, căn B-0803",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "xem lại số tiền đi",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "sao lại 18 triệu?",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "useless, what about the deposit?",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "thế thanh toán ngày nào",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "còn B-0803",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "viết lại thành gạch đầu dòng",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "chắc không?",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "ok thế tăng giá thì sao",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tra trong hợp đồng ấy",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "cảm ơn, gửi mình thông tin bên cho thuê",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "tien coc bao nhieu",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
+  },
+  {
+    "question": "phạt trễ hạn",
+    "label": "SEARCH",
+    "group": "cần tra 2",
+    "previous": {
+      "question": "Tiền thuê căn A-1205 là bao nhiêu?",
+      "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
+    }
   }
 ]

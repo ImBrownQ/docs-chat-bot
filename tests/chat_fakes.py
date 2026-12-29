@@ -3,14 +3,14 @@ from langchain_core.messages import AIMessage
 
 from generation.routing import ROUTE_SYSTEM_PROMPT
 
-SEARCH_REPLY = "SEARCH"
+ASK_REPLY = "ASK"
 
 
 def route_reply(messages):
-    """An AIMessage(SEARCH) when this is the classifier call; None for every other call."""
+    """An AIMessage(ASK) when this is the classifier call; None for every other call."""
     if not messages:
         return None
     system_message = messages[0]
     if not isinstance(system_message, dict) or system_message.get("content") != ROUTE_SYSTEM_PROMPT:
         return None
-    return AIMessage(content=SEARCH_REPLY)
+    return AIMessage(content=ASK_REPLY)

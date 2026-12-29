@@ -6,7 +6,7 @@ from generation.answer import answer_question
 from generation.history import HistoryTurn
 from generation.prompt import SYSTEM_PROMPT, build_messages
 from generation.rewrite import RewriteError
-from generation.routing import ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
+from generation.routing import ATTITUDE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
 from tests.chat_fakes import route_reply
 from tests.store_fakes import stored_table
 from tests.test_answer import FixedChat
@@ -135,18 +135,20 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(retriever.queries, [])
         self.assertEqual(len(chat.sent), 1)
 
-    def test_small_talk_with_history_does_not_rewrite_retrieve_or_use_history(self):
-        chat = ScriptedChat(["CHAT", "Chào bạn!"])
+    def test_small_talk_with_history_does_not_rewrite_or_retrieve_and_shows_previous_turn_to_all(self):
+        chat = ScriptedChat(["SOCIAL", "POSITIVE", "Chào bạn!"])
         retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
 
         answer = answer_question("hi", retriever, chat, history=HISTORY)
 
         self.assertEqual(retriever.queries, [])
-        self.assertEqual(len(chat.sent), 2)
-        self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
-        self.assertEqual(chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
-        self.assertEqual(chat.sent[1][1]["content"], "hi")
-        self.assertNotIn("Hợp đồng có thời hạn 24 tháng [1].", chat.sent[1][1]["content"])
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+        for _system_message, user_message in chat.sent:
+            self.assertIn("Lượt trước", user_message["content"])
+            self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: hi"))
         self.assertEqual(answer.rewritten_question, "")
         self.assertEqual(answer.text, "Chào bạn!")
         self.assertEqual(answer.chunks, ())

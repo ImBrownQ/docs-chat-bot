@@ -144,7 +144,7 @@ class AnswerTest(unittest.TestCase):
 class SmallTalkViewTest(unittest.TestCase):
     def test_small_talk_shows_reply_without_warning_sources_or_chart(self):
         reply_text = "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."
-        chat = ScriptedChat(["CHAT", reply_text])
+        chat = ScriptedChat(["SOCIAL", "NEUTRAL", reply_text])
         app = ask(open_page(chat), "hi")
 
         self.assertEqual(app.exception, [])

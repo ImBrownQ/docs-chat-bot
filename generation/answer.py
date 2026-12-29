@@ -49,10 +49,10 @@ def says_not_found(text):
 
 def answer_question(question, retriever, chat, history=()):
     """retriever is any LangChain retriever whose documents come from chunk_to_document."""
-    if is_small_talk(question, chat):
-        reply = small_talk_reply(question, chat)
-        return Answer(text=reply, citations=(), cited=True, not_found=False, chunks=())
     selected_history = select_history(history)
+    if is_small_talk(question, chat, selected_history):
+        reply = small_talk_reply(question, chat, selected_history)
+        return Answer(text=reply, citations=(), cited=True, not_found=False, chunks=())
     rewritten = ""
     if selected_history:
         rewritten = rewrite_question(question, selected_history, chat)

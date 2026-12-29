@@ -4,6 +4,7 @@ from unittest.mock import patch
 from conversations.errors import ConversationNotFound
 from conversations.models import now_text
 from generation.rewrite import REWRITE_SYSTEM_PROMPT
+from generation.routing import NEGATIVE_REPLY
 from ingestion.store import replace_source
 from tests.chat_fakes import route_reply
 from tests.conversation_fixtures import (
@@ -324,8 +325,8 @@ class SmallTalkHistoryTest(unittest.TestCase):
 
     def test_hello_then_document_question_does_not_rewrite(self):
         chat = ScriptedChat([
-            "CHAT", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu.",
-            "SEARCH", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].", "Trả lời dự phòng [1].",
+            "SOCIAL", "NEUTRAL", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu.",
+            "ASK", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].", "Trả lời dự phòng [1].",
         ])
         retriever = RecordingRetriever(self.table)
         api = make_api(self.table, chat, self.conversations, retriever=retriever, log_path=self.log_path)
@@ -337,20 +338,20 @@ class SmallTalkHistoryTest(unittest.TestCase):
         self.assertEqual(retriever.queries, ["Làm tại nhà mấy ngày?"])
         self.assertEqual(follow_up.rewritten_question, "")
         self.assertNotIn(REWRITE_SYSTEM_PROMPT, [messages[0]["content"] for messages in chat.sent])
-        self.assertEqual(len(chat.sent), 4)
-        self.assertNotIn("Ngữ cảnh hội thoại", chat.sent[3][1]["content"])
+        self.assertEqual(len(chat.sent), 5)
+        self.assertNotIn("Ngữ cảnh hội thoại", chat.sent[4][1]["content"])
 
     def test_thanks_between_questions_is_dropped_after_reading_history_from_sqlite(self):
         first_chat = ScriptedChat([
-            "SEARCH", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
-            "CHAT", "Không có gì!",
+            "ASK", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
+            "SOCIAL", "POSITIVE", "Không có gì!",
         ])
         api = make_api(self.table, first_chat, self.conversations, log_path=self.log_path)
         first = api.ask("Làm tại nhà mấy ngày?", user_id="user-a")
         thanks = api.ask("cảm ơn", user_id="user-a", conversation_id=first.conversation_id)
 
         reopened = make_conversation_client(self.path)
-        follow_chat = ScriptedChat(["SEARCH", "Làm tại nhà mấy ngày?", "Hai ngày mỗi tuần [1]."])
+        follow_chat = ScriptedChat(["ASK", "Làm tại nhà mấy ngày?", "Hai ngày mỗi tuần [1]."])
         follow_api = make_api(self.table, follow_chat, reopened, log_path=self.log_path)
         follow_up = follow_api.ask("Còn điều kiện gì?", user_id="user-a", conversation_id=first.conversation_id)
 
@@ -367,6 +368,47 @@ class SmallTalkHistoryTest(unittest.TestCase):
         loaded = reopened.load_conversation("user-a", first.conversation_id)
         self.assertEqual([exchange.question for exchange in loaded.exchanges],
                          ["Làm tại nhà mấy ngày?", "cảm ơn", "Còn điều kiện gì?"])
+
+    def test_reaction_after_document_question_is_not_searched_or_rewritten_and_follow_up_uses_document_question(self):
+        first_chat = ScriptedChat([
+            "ASK", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
+            "REACT", "NEGATIVE",
+        ])
+        retriever = RecordingRetriever(self.table)
+        api = make_api(self.table, first_chat, self.conversations, retriever=retriever, log_path=self.log_path)
+        first = api.ask("Làm tại nhà mấy ngày?", user_id="user-a")
+        reaction = api.ask("sai bét", user_id="user-a", conversation_id=first.conversation_id)
+
+        self.assertEqual(retriever.queries, ["Làm tại nhà mấy ngày?"])
+        self.assertEqual(reaction.rewritten_question, "")
+        self.assertTrue(reaction.answer.is_small_talk)
+        self.assertEqual(reaction.answer.text, NEGATIVE_REPLY)
+        self.assertEqual(len(first_chat.sent), 4)
+        self.assertIn("Nhân viên làm tại nhà hai ngày mỗi tuần [1].", first_chat.sent[2][1]["content"])
+        self.assertIn("Nhân viên làm tại nhà hai ngày mỗi tuần [1].", first_chat.sent[3][1]["content"])
+
+        reopened = make_conversation_client(self.path)
+        follow_chat = ScriptedChat(["ASK", "Điều kiện làm việc tại nhà là gì?", "Hai ngày mỗi tuần [1]."])
+        follow_retriever = RecordingRetriever(self.table)
+        follow_api = make_api(self.table, follow_chat, reopened, retriever=follow_retriever,
+                              log_path=self.log_path)
+        follow_up = follow_api.ask("Còn điều kiện gì?", user_id="user-a", conversation_id=first.conversation_id)
+
+        self.assertEqual(reaction.conversation_id, follow_up.conversation_id)
+        self.assertEqual(retriever.queries, ["Làm tại nhà mấy ngày?"])
+        self.assertEqual(follow_retriever.queries, ["Điều kiện làm việc tại nhà là gì?"])
+        self.assertEqual(follow_up.rewritten_question, "Điều kiện làm việc tại nhà là gì?")
+        rewrite_messages = [messages for messages in follow_chat.sent
+                            if messages[0]["content"] == REWRITE_SYSTEM_PROMPT]
+        self.assertEqual(len(rewrite_messages), 1)
+        prompt = rewrite_messages[0][1]["content"]
+        self.assertIn("Làm tại nhà mấy ngày?", prompt)
+        self.assertIn("Nhân viên làm tại nhà hai ngày mỗi tuần [1].", prompt)
+        self.assertNotIn("sai bét", prompt)
+        self.assertNotIn("Xin lỗi bạn", prompt)
+        loaded = reopened.load_conversation("user-a", first.conversation_id)
+        self.assertEqual([exchange.question for exchange in loaded.exchanges],
+                         ["Làm tại nhà mấy ngày?", "sai bét", "Còn điều kiện gì?"])
 
 
 class SummaryPersistenceTest(unittest.TestCase):

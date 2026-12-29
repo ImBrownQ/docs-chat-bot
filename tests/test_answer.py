@@ -5,7 +5,12 @@ from langchain_core.messages import AIMessage
 from generation.answer import answer_question, says_not_found
 from generation.history import HistoryTurn
 from generation.prompt import NOT_FOUND
-from generation.routing import ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
+from generation.routing import (
+    ATTITUDE_SYSTEM_PROMPT,
+    NEGATIVE_REPLY,
+    ROUTE_SYSTEM_PROMPT,
+    SMALL_TALK_SYSTEM_PROMPT,
+)
 from ingestion.ollama import OllamaError
 from retrieval.retriever import EmptyIndexError
 from tests.chat_fakes import route_reply
@@ -136,7 +141,7 @@ class AnswerQuestionTest(unittest.TestCase):
 
 class SmallTalkTest(unittest.TestCase):
     def test_small_talk_answers_without_searching(self):
-        chat = ScriptedChat(["CHAT", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
+        chat = ScriptedChat(["SOCIAL", "NEUTRAL", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
         retriever = RecordingRetriever()
 
         answer = answer_question("hi", retriever, chat)
@@ -147,23 +152,44 @@ class SmallTalkTest(unittest.TestCase):
         self.assertIs(answer.not_found, False)
         self.assertEqual(answer.chunks, ())
         self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+
+    def test_negative_gives_the_fixed_reply_with_exactly_two_calls_and_no_search(self):
+        chat = ScriptedChat(["REACT", "NEGATIVE"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("sai bét", retriever, chat)
+
+        self.assertEqual(answer.text, NEGATIVE_REPLY)
+        self.assertEqual(answer.citations, ())
+        self.assertIs(answer.cited, True)
+        self.assertIs(answer.not_found, False)
+        self.assertEqual(answer.chunks, ())
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 2)
+        self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+        self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+        self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: sai bét")
 
     def test_small_talk_is_not_rewritten_even_with_history(self):
         history = (HistoryTurn("Thời hạn hợp đồng A-1205?", "Hợp đồng có thời hạn 24 tháng [1]."),)
-        chat = ScriptedChat(["CHAT", "Chào bạn!"])
+        chat = ScriptedChat(["REACT", "POSITIVE", "Chào bạn!"])
         retriever = RecordingRetriever()
 
         answer = answer_question("hi", retriever, chat, history=history)
 
         self.assertEqual(retriever.queries, [])
         self.assertEqual(answer.rewritten_question, "")
-        self.assertEqual(len(chat.sent), 2)
-        self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
-        self.assertEqual(chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
-        self.assertEqual(chat.sent[1][1]["content"], "hi")
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+        for _system_message, user_message in chat.sent:
+            self.assertIn("Lượt trước", user_message["content"])
+            self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: hi"))
 
     def test_search_passes_the_original_question_to_the_retriever(self):
-        chat = ScriptedChat(["SEARCH", "Hai ngày mỗi tuần [1]."])
+        chat = ScriptedChat(["ASK", "Hai ngày mỗi tuần [1]."])
         retriever = RecordingRetriever()
 
         answer = answer_question("Hỏi gì?", retriever, chat)
@@ -175,7 +201,7 @@ class SmallTalkTest(unittest.TestCase):
 
     def test_search_with_history_passes_the_rewritten_question_to_the_retriever(self):
         history = (HistoryTurn("Hợp đồng thuê A-1205 có thời hạn bao lâu?", "Hai mươi bốn tháng [1]."),)
-        chat = ScriptedChat(["SEARCH", "Thời hạn hợp đồng A-1205 là bao lâu?", "Hai mươi bốn tháng [1]."])
+        chat = ScriptedChat(["ASK", "Thời hạn hợp đồng A-1205 là bao lâu?", "Hai mươi bốn tháng [1]."])
         retriever = RecordingRetriever()
 
         answer = answer_question("Bao lâu?", retriever, chat, history=history)
