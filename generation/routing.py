@@ -55,12 +55,12 @@ UNCLEAR_REACTION_REPLY = (
 )
 NEGATIVE_LABEL = "NEGATIVE"
 POSITIVE_LABEL = "POSITIVE"
+QUESTION_LABEL = "QUESTION"
 NEGATIVE_REPLY = (
     "Xin lỗi vì câu trả lời chưa làm bạn hài lòng. Tôi sẽ ghi nhận góp ý này để tối ưu cho những lần sau."
 )
 ACTION_LABELS = frozenset({"REACT", "SOCIAL", "ASK"})
 SMALL_TALK_ACTIONS = frozenset({"REACT", "SOCIAL"})
-PURE_REACTION_ACTIONS = frozenset({"REACT"})
 ROUTING_HISTORY_CHARS = 600
 
 
@@ -128,12 +128,22 @@ def normalize_label(reply):
     return reply.strip(string.punctuation + string.whitespace).upper()
 
 
+def is_unclear_reaction(actions, attitude):
+    if "REACT" not in actions:
+        return False
+    if attitude in (POSITIVE_LABEL, NEGATIVE_LABEL):
+        return False
+    if "SOCIAL" in actions and attitude == QUESTION_LABEL:
+        return False
+    return True
+
+
 def small_talk_reply(question, chat, history, actions):
     previous = previous_turn(history)
     attitude = normalize_label(complete(chat, attitude_messages(question, previous)))
     if attitude == NEGATIVE_LABEL:
         return NEGATIVE_REPLY
-    if actions == PURE_REACTION_ACTIONS and attitude != POSITIVE_LABEL:
+    if is_unclear_reaction(actions, attitude):
         return UNCLEAR_REACTION_REPLY
     reply = complete(chat, small_talk_messages(question, previous))
     if not reply:

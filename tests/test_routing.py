@@ -12,6 +12,7 @@ from generation.routing import (
     SMALL_TALK_SYSTEM_PROMPT,
     UNCLEAR_REACTION_REPLY,
     is_small_talk_actions,
+    is_unclear_reaction,
     normalize_label,
     route_actions,
     route_messages,
@@ -201,6 +202,31 @@ class SmallTalkReplyTest(unittest.TestCase):
                 self.assertEqual(chat.sent[0][0]["content"], ATTITUDE_SYSTEM_PROMPT)
                 self.assertEqual(chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
 
+    def test_unclear_reaction_table(self):
+        cases = (
+            ({"REACT"}, "POSITIVE", False),
+            ({"REACT"}, "NEGATIVE", False),
+            ({"REACT"}, "NEUTRAL", True),
+            ({"REACT"}, "QUESTION", True),
+            ({"REACT"}, "", True),
+            ({"REACT"}, "UNKNOWN", True),
+            ({"REACT", "SOCIAL"}, "POSITIVE", False),
+            ({"REACT", "SOCIAL"}, "NEGATIVE", False),
+            ({"REACT", "SOCIAL"}, "NEUTRAL", True),
+            ({"REACT", "SOCIAL"}, "QUESTION", False),
+            ({"REACT", "SOCIAL"}, "", True),
+            ({"REACT", "SOCIAL"}, "UNKNOWN", True),
+            ({"SOCIAL"}, "POSITIVE", False),
+            ({"SOCIAL"}, "NEGATIVE", False),
+            ({"SOCIAL"}, "NEUTRAL", False),
+            ({"SOCIAL"}, "QUESTION", False),
+            ({"SOCIAL"}, "", False),
+            ({"SOCIAL"}, "UNKNOWN", False),
+        )
+        for actions, attitude, expected in cases:
+            with self.subTest(actions=actions, attitude=attitude):
+                self.assertEqual(is_unclear_reaction(actions, attitude), expected)
+
     def test_unclear_pure_reaction_returns_fixed_reply_without_reply_call(self):
         for attitude in ("NEUTRAL", "QUESTION", "", "UNKNOWN", "**MAYBE**"):
             with self.subTest(attitude=attitude):
@@ -231,16 +257,27 @@ class SmallTalkReplyTest(unittest.TestCase):
         self.assertEqual(negative_reply, NEGATIVE_REPLY)
         self.assertEqual(len(negative_chat.sent), 1)
 
-    def test_social_or_reaction_and_social_with_neutral_reaches_the_reply_model(self):
-        for actions in ({"SOCIAL"}, {"REACT", "SOCIAL"}):
-            with self.subTest(actions=actions):
-                chat = RecordingChat(["NEUTRAL", "Chào bạn!"])
+    def test_social_and_reaction_social_follows_the_widened_rule(self):
+        social_chat = RecordingChat(["NEUTRAL", "Chào bạn!"])
 
-                reply = small_talk_reply("hi", chat, (), actions)
+        social_reply = small_talk_reply("hi", social_chat, (), {"SOCIAL"})
 
-                self.assertEqual(reply, "Chào bạn!")
-                self.assertEqual(len(chat.sent), 2)
-                self.assertEqual(chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
+        self.assertEqual(social_reply, "Chào bạn!")
+        self.assertEqual(len(social_chat.sent), 2)
+        self.assertEqual(social_chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
+        unclear_chat = RecordingChat(["NEUTRAL"])
+
+        unclear_reply = small_talk_reply("bot như cc", unclear_chat, (), {"REACT", "SOCIAL"})
+
+        self.assertEqual(unclear_reply, UNCLEAR_REACTION_REPLY)
+        self.assertEqual(len(unclear_chat.sent), 1)
+        question_chat = RecordingChat(["QUESTION", "Tôi làm được nhiều thứ."])
+
+        question_reply = small_talk_reply("ghê, bạn làm được gì vậy?", question_chat, (), {"REACT", "SOCIAL"})
+
+        self.assertEqual(question_reply, "Tôi làm được nhiều thứ.")
+        self.assertEqual(len(question_chat.sent), 2)
+        self.assertEqual(question_chat.sent[1][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
 
     def test_empty_small_talk_reply_returns_fixed_sentence_without_a_question(self):
         for attitude, reply_text in (("NEUTRAL", ""), ("", "   "), ("POSITIVE", "\n")):
@@ -262,7 +299,7 @@ class SmallTalkReplyTest(unittest.TestCase):
         )
         chat = RecordingChat(["NEUTRAL", "Xin chào!"])
 
-        reply = small_talk_reply("sai bét", chat, history, {"REACT", "SOCIAL"})
+        reply = small_talk_reply("cảm ơn", chat, history, {"SOCIAL"})
 
         clipped = clip_turn(HistoryTurn("Câu gần", long_answer), ROUTING_HISTORY_CHARS)
         self.assertEqual(reply, "Xin chào!")
@@ -276,7 +313,7 @@ class SmallTalkReplyTest(unittest.TestCase):
             self.assertNotIn("Câu cũ", user)
             self.assertNotIn("Đáp cũ", user)
             self.assertNotIn(long_answer, user)
-            self.assertTrue(user.endswith("Tin nhắn mới nhất: sai bét"))
+            self.assertTrue(user.endswith("Tin nhắn mới nhất: cảm ơn"))
 
     def test_ollama_down_raises_ollama_error(self):
         chat = FailingChat(ConnectionError("Failed to connect to Ollama."))
