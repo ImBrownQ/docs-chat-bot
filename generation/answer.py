@@ -3,6 +3,7 @@ import re
 from dataclasses import dataclass
 
 from generation.citations import CITATION_PATTERN, cited_chunks
+from generation.evidence import in_table_order
 from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
 from generation.rewrite import rewrite_question
@@ -17,7 +18,7 @@ class Answer:
     citations: tuple    # (n, Chunk) pairs, n as the model wrote it
     cited: bool         # has a valid citation, or says not found; False means warn the user
     not_found: bool
-    chunks: tuple       # every chunk the search found, cited or not, best first
+    chunks: tuple       # every chunk the search found, cited or not, best first (parts of one table in table order)
     rewritten_question: str = ""
 
     @property
@@ -59,9 +60,10 @@ def answer_question(question, retriever, chat, history=()):
         rewritten = rewrite_question(question, selected_history, chat)
     query = rewritten or question
     documents = retriever.invoke(query)
-    chunks = tuple(document_to_chunk(document) for document in documents)
+    found_chunks = tuple(document_to_chunk(document) for document in documents)
+    chunks = in_table_order(found_chunks)       # the numbers [n] follow this order
     with ollama_errors(chat.model):
-        text = chat.invoke(build_messages(question, chunks, selected_history)).content
+        text = chat.invoke(build_messages(question, chunks, selected_history, search_query=query)).content
     if says_not_found(text):
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
         return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks,

@@ -1,6 +1,8 @@
+import dataclasses
 import unittest
 
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
 
 from generation.answer import answer_question, says_not_found
 from generation.history import HistoryTurn
@@ -15,9 +17,10 @@ from generation.routing import (
     UNCLEAR_REACTION_REPLY,
 )
 from ingestion.ollama import OllamaError
-from retrieval.retriever import EmptyIndexError
+from retrieval.retriever import EmptyIndexError, chunk_to_document
 from tests.chat_fakes import route_reply
 from tests.store_fakes import memory_table, stored_table
+from tests.test_citations import labelled_chunk
 from tests.test_generation_rewrite import RecordingChat as ScriptedChat
 from tests.test_retriever import retriever_for
 
@@ -70,6 +73,18 @@ class AnswerQuestionTest(unittest.TestCase):
         self.assertEqual(number, 1)
         self.assertEqual(chunk.chunk_id, "data/a.pdf#0")
 
+    def test_table_parts_are_numbered_in_reading_order(self):
+        first = dataclasses.replace(labelled_chunk(index=3, text="đầu bảng"), table_id="a#table-1", table_part=0)
+        last = dataclasses.replace(labelled_chunk(index=4, text="cuối bảng"), table_id="a#table-1", table_part=1)
+        found = [chunk_to_document(last), chunk_to_document(first)]
+        chat = FixedChat("Cuối bảng [2].")
+
+        answer = answer_question("Hỏi gì?", RunnableLambda(lambda question: found), chat)
+
+        self.assertEqual(answer.chunks, (first, last))
+        self.assertEqual(answer.citations, ((2, last),))
+        self.assertIn("đầu bảng\n\n[2]", chat.sent[0][3]["content"])
+
     def test_answer_without_citation_is_flagged(self):
         answer = ask("Nhân viên làm tại nhà hai ngày.")
 
@@ -111,7 +126,7 @@ class AnswerQuestionTest(unittest.TestCase):
 
         answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
-        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", chat.sent[0][1]["content"])
+        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", chat.sent[0][3]["content"])
 
     def test_answer_keeps_every_found_chunk(self):
         answer = ask("Nhân viên làm tại nhà hai ngày [1].")
