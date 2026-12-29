@@ -15,8 +15,6 @@ from ui.views.library import (
     KIND_KEY,
     NO_DOCUMENTS,
     NO_MATCH,
-    REPORT_BUTTON,
-    REPORT_KEY,
     SEARCH_KEY,
     SUMMARY_BUTTON,
     SUMMARY_KEY,
@@ -47,10 +45,7 @@ def page(api):
     def open_chat():
         st.session_state["action"] = ("chat",)
 
-    def on_report():
-        st.session_state["action"] = ("report",)
-
-    render_library(api, open_chat, on_report)
+    render_library(api, open_chat)
 
 
 def make_document(source, title, kind, status="ok", indexed_at="2026-12-12T10:00:00+07:00", in_store=True,
@@ -118,7 +113,6 @@ class LibraryTableTest(unittest.TestCase):
         app = open_library(ApiClient(table=memory_table(), files_table=memory_files_table()))
 
         self.assertIn(NO_DOCUMENTS, [info.value for info in app.info])
-        self.assertTrue(app.button(key=REPORT_KEY).disabled)
         self.assertTrue(app.button(key=ADD_BUTTON_KEY).label == "Thêm tài liệu")
 
     def test_qdrant_down_shows_no_technical_word(self):
@@ -186,7 +180,6 @@ class LibrarySelectionTest(unittest.TestCase):
 
         self.assertIn(SUMMARY_NONE, texts(app))
         self.assertTrue(app.button(key=SUMMARY_KEY).disabled)
-        self.assertTrue(app.button(key=REPORT_KEY).disabled)
 
     def test_one_selected_document_can_be_summarized(self):
         app = open_library()
@@ -195,7 +188,6 @@ class LibrarySelectionTest(unittest.TestCase):
 
         self.assertEqual(app.button(key=SUMMARY_KEY).label, SUMMARY_BUTTON)
         self.assertFalse(app.button(key=SUMMARY_KEY).disabled)
-        self.assertTrue(app.button(key=REPORT_KEY).disabled)
         app.button(key=SUMMARY_KEY).click().run()
 
         self.assertEqual(app.session_state["action"], ("chat",))
@@ -203,7 +195,7 @@ class LibrarySelectionTest(unittest.TestCase):
         self.assertEqual(exchange.answer.text, "Nội dung chính [1].")
         self.assertEqual(exchange.question, "Tóm tắt tài liệu “Hợp đồng thuê căn A-1205”")
 
-    def test_two_selected_documents_can_make_a_report(self):
+    def test_two_selected_documents_cannot_be_summarized(self):
         app = open_library()
 
         app.checkbox(key=f"pick-{CONTRACT_SOURCE}").check().run()
@@ -211,8 +203,6 @@ class LibrarySelectionTest(unittest.TestCase):
 
         self.assertIn("Đã chọn 2 tài liệu", texts(app))
         self.assertTrue(app.button(key=SUMMARY_KEY).disabled)
-        app.button(key=REPORT_KEY).click().run()
-        self.assertEqual(app.session_state["action"], ("report",))
 
     def test_selection_survives_filtering(self):
         app = open_library()
@@ -222,11 +212,6 @@ class LibrarySelectionTest(unittest.TestCase):
 
         self.assertIn("Đã chọn 1 tài liệu", texts(app))
         self.assertFalse(app.button(key=SUMMARY_KEY).disabled)
-
-    def test_report_button_is_named_as_in_the_design(self):
-        app = open_library()
-
-        self.assertEqual(app.button(key=REPORT_KEY).label, REPORT_BUTTON)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""The document library: search, filter, pick files, then summarize one or compare several."""
+"""The document library: search, filter, pick a file, then summarize it."""
 import logging
 from datetime import datetime
 
@@ -27,7 +27,7 @@ from ui.state.session import (
 )
 
 TITLE = "Tài liệu"
-SUBTITLE = "Chọn một file để tóm tắt, hoặc nhiều file để lập báo cáo."
+SUBTITLE = "Chọn một file để tóm tắt."
 ADD_BUTTON = "Thêm tài liệu"
 ADD_BUTTON_KEY = "add-documents"
 SEARCH_LABEL = "Tìm theo tên"
@@ -39,12 +39,10 @@ ALL_KINDS = "Tất cả loại"
 TABLE_KEY = "library-table"
 SELECTION_BAR_KEY = "library-selection"
 SUMMARY_KEY = "library-summarize"
-REPORT_KEY = "library-report"
 PICK_KEY_PREFIX = "pick-"
 SUMMARY_NONE = "Chưa chọn tài liệu nào"
 SUMMARY_SPINNER = "Đang tóm tắt tài liệu…"
 SUMMARY_BUTTON = "Tóm tắt tài liệu này"
-REPORT_BUTTON = "Lập báo cáo so sánh"
 NO_DOCUMENTS = "Chưa có tài liệu nào. Bấm Thêm tài liệu để bắt đầu."
 NO_MATCH = "Không tìm thấy tài liệu phù hợp."
 COLUMN_TITLES = ("Chọn", "Tên tài liệu", "Loại", "Ngày thêm", "Tình trạng")
@@ -187,18 +185,14 @@ def summarize_into_history(api, source, open_chat):
     open_chat()
 
 
-def render_selection_bar(selected, api, open_chat, on_report):
+def render_selection_bar(selected, api, open_chat):
     with st.container(border=True, key=SELECTION_BAR_KEY):
-        summary, summarize_column, report_column = st.columns([3, 1.5, 1.5], vertical_alignment="center")
+        summary, summarize_column = st.columns([3, 1.5], vertical_alignment="center")
         summary.markdown(f"**{selection_summary(len(selected))}**")
         summarize = summarize_column.button(SUMMARY_BUTTON, key=SUMMARY_KEY, disabled=len(selected) != 1,
                                             width="stretch")
-        report = report_column.button(REPORT_BUTTON, key=REPORT_KEY, disabled=len(selected) < 2, type="primary",
-                                      width="stretch")
     if summarize:
         summarize_into_history(api, selected[0], open_chat)
-    if report:
-        on_report()
 
 
 def render_table(entries, query, kind):
@@ -213,7 +207,7 @@ def render_table(entries, query, kind):
             render_row(name, row, selected)
 
 
-def render_library(api, open_chat, on_report):
+def render_library(api, open_chat):
     reset_upload_dialog_open()
     current_generation = load_generation()
     pending = list(answered_box())
@@ -232,11 +226,11 @@ def render_library(api, open_chat, on_report):
     retain_known({row.source for _name, row in entries})
     if not entries:
         st.info(NO_DOCUMENTS)
-        render_selection_bar(selected_sources(), api, open_chat, on_report)
+        render_selection_bar(selected_sources(), api, open_chat)
         watch_pending_answers()
         return
     render_files_to_check(api, entries)
     query, kind = render_filters()
     render_table(entries, query, kind)
-    render_selection_bar(selected_sources(), api, open_chat, on_report)
+    render_selection_bar(selected_sources(), api, open_chat)
     watch_pending_answers()

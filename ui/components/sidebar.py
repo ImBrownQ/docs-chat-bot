@@ -34,7 +34,7 @@ def render_documents_alert(api):
 
 
 def render_page_sidebar(api):
-    """The sidebar of the library and report pages."""
+    """The sidebar of the library page."""
     render_account_menu(account_slot(), demo_users_of(api))
 
 

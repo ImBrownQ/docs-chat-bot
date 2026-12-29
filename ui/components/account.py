@@ -14,8 +14,7 @@ GUIDE_KEY = "guide-button"
 GUIDE_OPEN_KEY = "guide-open"
 GUIDE_TEXT = (
     "- Gõ câu hỏi ở trang **Trợ lý**; câu trả lời kèm nguồn để bạn kiểm tra.\n"
-    "- Mở **Tài liệu** để thêm file, tóm tắt một tài liệu hoặc chọn nhiều tài liệu để lập báo cáo.\n"
-    "- Mở **Báo cáo** để xem, chỉnh báo cáo so sánh và tải file Word.\n"
+    "- Mở **Tài liệu** để thêm file hoặc tóm tắt một tài liệu.\n"
     "- Bấm **Cuộc trò chuyện mới** khi muốn bắt đầu hỏi lại từ đầu."
 )
 # style.css targets these.
