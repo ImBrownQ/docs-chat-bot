@@ -50,7 +50,8 @@ ATTITUDE_SYSTEM_PROMPT = (
 )
 SMALL_TALK_FALLBACK = "Tôi có thể giúp bạn tra cứu thông tin trong tài liệu nội bộ."
 UNCLEAR_REACTION_REPLY = (
-    "Xin lỗi nếu câu trả lời chưa làm bạn hài lòng. Tôi sẽ ghi nhận góp ý này để tối ưu cho những lần sau."
+    "Cảm ơn bạn đã phản hồi, xin lỗi nếu câu trả lời chưa như bạn mong muốn. "
+    "Tôi sẽ ghi nhận để tối ưu cho những lần sau."
 )
 NEGATIVE_LABEL = "NEGATIVE"
 POSITIVE_LABEL = "POSITIVE"
@@ -108,10 +109,6 @@ def is_small_talk_actions(actions):
     return bool(actions) and actions <= SMALL_TALK_ACTIONS
 
 
-def is_small_talk(question, chat, history=()):
-    return is_small_talk_actions(route_actions(question, chat, history))
-
-
 def small_talk_messages(question, previous=None):
     return [
         {"role": "system", "content": SMALL_TALK_SYSTEM_PROMPT},
@@ -131,7 +128,7 @@ def normalize_label(reply):
     return reply.strip(string.punctuation + string.whitespace).upper()
 
 
-def small_talk_reply(question, chat, history=(), actions=None):
+def small_talk_reply(question, chat, history, actions):
     previous = previous_turn(history)
     attitude = normalize_label(complete(chat, attitude_messages(question, previous)))
     if attitude == NEGATIVE_LABEL:

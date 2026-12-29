@@ -11,7 +11,7 @@ from generation.routing import (
     SMALL_TALK_LABEL,
     SMALL_TALK_SYSTEM_PROMPT,
     UNCLEAR_REACTION_REPLY,
-    is_small_talk,
+    is_small_talk_actions,
     normalize_label,
     route_actions,
     route_messages,
@@ -24,7 +24,8 @@ from tests.test_generation_rewrite import RecordingChat
 
 class IsSmallTalkTest(unittest.TestCase):
     def assert_small_talk(self, reply, expected):
-        self.assertEqual(is_small_talk("hi", RecordingChat([reply])), expected, reply)
+        actions = route_actions("hi", RecordingChat([reply]))
+        self.assertEqual(is_small_talk_actions(actions), expected, reply)
 
     def test_route_actions_returns_the_action_set(self):
         self.assertEqual(route_actions("hi", RecordingChat(["REACT, SOCIAL"])),
@@ -65,7 +66,7 @@ class IsSmallTalkTest(unittest.TestCase):
     def test_prompt_has_action_rules_and_no_history_message_has_only_the_message(self):
         chat = RecordingChat(["SOCIAL"])
 
-        is_small_talk("bạn là ai?", chat)
+        route_actions("bạn là ai?", chat)
 
         system_message, user_message = chat.sent[0]
         self.assertEqual(system_message["role"], "system")
@@ -96,7 +97,7 @@ class IsSmallTalkTest(unittest.TestCase):
         )
         chat = RecordingChat(["ASK"])
 
-        is_small_talk("sai bét", chat, history)
+        route_actions("sai bét", chat, history)
 
         user = chat.sent[0][1]["content"]
         clipped = clip_turn(HistoryTurn("Câu gần", long_answer), ROUTING_HISTORY_CHARS)
@@ -113,7 +114,7 @@ class IsSmallTalkTest(unittest.TestCase):
         chat = FailingChat(ConnectionError("Failed to connect to Ollama."))
 
         with self.assertRaises(OllamaError) as caught:
-            is_small_talk("hi", chat)
+            route_actions("hi", chat)
 
         self.assertEqual(caught.exception.hint, "ollama serve")
 
@@ -122,7 +123,7 @@ class SmallTalkReplyTest(unittest.TestCase):
     def test_attitude_then_small_talk_prompt_without_history(self):
         chat = RecordingChat(["NEUTRAL", "  Chào bạn!  "])
 
-        reply = small_talk_reply("hi", chat, actions={"SOCIAL"})
+        reply = small_talk_reply("hi", chat, (), {"SOCIAL"})
 
         self.assertEqual(reply, "Chào bạn!")
         self.assertEqual(len(chat.sent), 2)
@@ -150,7 +151,7 @@ class SmallTalkReplyTest(unittest.TestCase):
         history = (HistoryTurn("Câu trước?", "Đáp trước."),)
         chat = RecordingChat(["NEGATIVE"])
 
-        reply = small_talk_reply("sai bét", chat, history, actions={"REACT"})
+        reply = small_talk_reply("sai bét", chat, history, {"REACT"})
 
         self.assertEqual(reply, NEGATIVE_REPLY)
         self.assertEqual(
@@ -182,7 +183,7 @@ class SmallTalkReplyTest(unittest.TestCase):
             with self.subTest(label=label):
                 chat = RecordingChat([label])
 
-                reply = small_talk_reply("sai bét", chat, actions={"REACT"})
+                reply = small_talk_reply("sai bét", chat, (), {"REACT"})
 
                 self.assertEqual(reply, NEGATIVE_REPLY)
                 self.assertEqual(len(chat.sent), 1)
@@ -193,7 +194,7 @@ class SmallTalkReplyTest(unittest.TestCase):
             with self.subTest(label=label):
                 chat = RecordingChat([label, "  Câu trả lời bình thường.  "])
 
-                reply = small_talk_reply("cảm ơn", chat, actions={"SOCIAL"})
+                reply = small_talk_reply("cảm ơn", chat, (), {"SOCIAL"})
 
                 self.assertEqual(reply, "Câu trả lời bình thường.")
                 self.assertEqual(len(chat.sent), 2)
@@ -205,13 +206,13 @@ class SmallTalkReplyTest(unittest.TestCase):
             with self.subTest(attitude=attitude):
                 chat = RecordingChat([attitude])
 
-                reply = small_talk_reply("bot như cc", chat, actions={"REACT"})
+                reply = small_talk_reply("bot như cc", chat, (), {"REACT"})
 
                 self.assertEqual(reply, UNCLEAR_REACTION_REPLY)
                 self.assertEqual(
                     UNCLEAR_REACTION_REPLY,
-                    "Xin lỗi nếu câu trả lời chưa làm bạn hài lòng. Tôi sẽ ghi nhận góp ý này để tối ưu cho "
-                    "những lần sau.",
+                    "Cảm ơn bạn đã phản hồi, xin lỗi nếu câu trả lời chưa như bạn mong muốn. "
+                    "Tôi sẽ ghi nhận để tối ưu cho những lần sau.",
                 )
                 self.assertNotIn("?", reply)
                 self.assertEqual(len(chat.sent), 1)
@@ -219,13 +220,13 @@ class SmallTalkReplyTest(unittest.TestCase):
     def test_pure_reaction_positive_or_negative_keeps_existing_behaviour(self):
         positive_chat = RecordingChat(["POSITIVE", "Hay quá!"])
 
-        positive_reply = small_talk_reply("hay phết", positive_chat, actions={"REACT"})
+        positive_reply = small_talk_reply("hay phết", positive_chat, (), {"REACT"})
 
         self.assertEqual(positive_reply, "Hay quá!")
         self.assertEqual(len(positive_chat.sent), 2)
         negative_chat = RecordingChat(["NEGATIVE"])
 
-        negative_reply = small_talk_reply("sai bét", negative_chat, actions={"REACT"})
+        negative_reply = small_talk_reply("sai bét", negative_chat, (), {"REACT"})
 
         self.assertEqual(negative_reply, NEGATIVE_REPLY)
         self.assertEqual(len(negative_chat.sent), 1)
@@ -235,7 +236,7 @@ class SmallTalkReplyTest(unittest.TestCase):
             with self.subTest(actions=actions):
                 chat = RecordingChat(["NEUTRAL", "Chào bạn!"])
 
-                reply = small_talk_reply("hi", chat, actions=actions)
+                reply = small_talk_reply("hi", chat, (), actions)
 
                 self.assertEqual(reply, "Chào bạn!")
                 self.assertEqual(len(chat.sent), 2)
@@ -246,7 +247,7 @@ class SmallTalkReplyTest(unittest.TestCase):
             with self.subTest(attitude=attitude, reply_text=reply_text):
                 chat = RecordingChat([attitude, reply_text])
 
-                reply = small_talk_reply("hi", chat, actions={"SOCIAL"})
+                reply = small_talk_reply("hi", chat, (), {"SOCIAL"})
 
                 self.assertEqual(reply, SMALL_TALK_FALLBACK)
                 self.assertIn("tài liệu", reply)
@@ -261,7 +262,7 @@ class SmallTalkReplyTest(unittest.TestCase):
         )
         chat = RecordingChat(["NEUTRAL", "Xin chào!"])
 
-        reply = small_talk_reply("sai bét", chat, history, actions={"REACT", "SOCIAL"})
+        reply = small_talk_reply("sai bét", chat, history, {"REACT", "SOCIAL"})
 
         clipped = clip_turn(HistoryTurn("Câu gần", long_answer), ROUTING_HISTORY_CHARS)
         self.assertEqual(reply, "Xin chào!")
@@ -281,7 +282,7 @@ class SmallTalkReplyTest(unittest.TestCase):
         chat = FailingChat(ConnectionError("Failed to connect to Ollama."))
 
         with self.assertRaises(OllamaError) as caught:
-            small_talk_reply("hi", chat, actions={"SOCIAL"})
+            small_talk_reply("hi", chat, (), {"SOCIAL"})
 
         self.assertEqual(caught.exception.hint, "ollama serve")
 
