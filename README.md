@@ -86,7 +86,7 @@ RUN_E2E=1 python -m unittest tests.test_e2e tests.test_e2e_upload -v    # E2E: a
 RUN_E2E=1 python -m unittest tests.test_e2e_conversations -v            # E2E hội thoại: hai browser context, restart, snapshot/rating/chart; DB/log/upload tạm
 python -m eval.answers --limit 20                 # đo chất lượng trả lời (bỏ --limit: 231 câu, ~30 phút); cần Ollama và kho đã nạp
 python -m eval.retrieval                          # chỉ đo tìm kiếm (220 câu, vài phút, không gọi model chat); --compare <file> để so lần trước
-python -m eval.routing                            # đo phân loại phản hồi/xã giao: 166 câu tự soạn + 248 câu eval (~2–4 phút); cần Ollama; exit 1 nếu không đạt ngưỡng
+python -m eval.routing                            # đo phân loại phản hồi/xã giao: 196 câu tự soạn + 248 câu eval (~2–4 phút); cần Ollama; exit 1 nếu không đạt ngưỡng
 python -m eval.rescore eval/reports/answers-<…>.jsonl --judge   # chấm lại báo cáo cũ; --judge: qwen3.8:27b-mlx chấm câu note/summary
 ```
 

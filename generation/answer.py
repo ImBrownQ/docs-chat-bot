@@ -6,7 +6,7 @@ from generation.citations import CITATION_PATTERN, cited_chunks
 from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
 from generation.rewrite import rewrite_question
-from generation.routing import is_small_talk, small_talk_reply
+from generation.routing import is_small_talk_actions, route_actions, small_talk_reply
 from ingestion.ollama import ollama_errors
 from retrieval.retriever import document_to_chunk
 
@@ -50,8 +50,9 @@ def says_not_found(text):
 def answer_question(question, retriever, chat, history=()):
     """retriever is any LangChain retriever whose documents come from chunk_to_document."""
     selected_history = select_history(history)
-    if is_small_talk(question, chat, selected_history):
-        reply = small_talk_reply(question, chat, selected_history)
+    actions = route_actions(question, chat, selected_history)
+    if is_small_talk_actions(actions):
+        reply = small_talk_reply(question, chat, selected_history, actions)
         return Answer(text=reply, citations=(), cited=True, not_found=False, chunks=())
     rewritten = ""
     if selected_history:

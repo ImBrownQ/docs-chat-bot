@@ -10,6 +10,7 @@ from generation.routing import (
     NEGATIVE_REPLY,
     ROUTE_SYSTEM_PROMPT,
     SMALL_TALK_SYSTEM_PROMPT,
+    UNCLEAR_REACTION_REPLY,
 )
 from ingestion.ollama import OllamaError
 from retrieval.retriever import EmptyIndexError
@@ -170,6 +171,34 @@ class SmallTalkTest(unittest.TestCase):
         self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
         self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
         self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: sai bét")
+
+    def test_unclear_pure_reaction_returns_fixed_reply_with_two_calls_and_no_search(self):
+        for attitude in ("NEUTRAL", "QUESTION", "", "UNKNOWN"):
+            with self.subTest(attitude=attitude):
+                chat = ScriptedChat(["REACT", attitude])
+                retriever = RecordingRetriever()
+
+                answer = answer_question("bot như cc", retriever, chat)
+
+                self.assertEqual(answer.text, UNCLEAR_REACTION_REPLY)
+                self.assertNotIn("?", answer.text)
+                self.assertTrue(answer.is_small_talk)
+                self.assertEqual(answer.citations, ())
+                self.assertEqual(answer.rewritten_question, "")
+                self.assertEqual(retriever.queries, [])
+                self.assertEqual(len(chat.sent), 2)
+                self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+
+    def test_pure_reaction_positive_gets_the_model_reply_with_three_calls(self):
+        chat = ScriptedChat(["REACT", "POSITIVE", "Hay quá!"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("hay phết", retriever, chat)
+
+        self.assertEqual(answer.text, "Hay quá!")
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(chat.sent[2][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
 
     def test_small_talk_is_not_rewritten_even_with_history(self):
         history = (HistoryTurn("Thời hạn hợp đồng A-1205?", "Hợp đồng có thời hạn 24 tháng [1]."),)

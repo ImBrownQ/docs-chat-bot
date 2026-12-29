@@ -107,14 +107,15 @@ class LoadTest(unittest.TestCase):
         counts = {}
         for question in questions:
             counts[question.group] = counts.get(question.group, 0) + 1
-        self.assertEqual(len(questions), 166)
+        self.assertEqual(len(questions), 196)
         self.assertEqual(counts, {
             "xã giao": 25, "nối tiếp": 13, "dễ nhầm": 15, "câu lai": 10,
             "thái độ": 31, "thái độ 2": 28, "cần tra": 24, "cần tra 2": 20,
+            "chức danh": 14, "về trợ lý": 4, "chức danh 2": 12,
         })
         reactions = {"đúng rồi", "câu trả lời sai rồi", "giúp tôi với"}
         for question in questions:
-            if question.group in ("xã giao", "thái độ", "thái độ 2"):
+            if question.group in ("xã giao", "thái độ", "thái độ 2", "về trợ lý"):
                 expected = "CHAT"
             elif question.group == "dễ nhầm":
                 expected = "CHAT" if question.question in reactions else "SEARCH"
@@ -126,6 +127,24 @@ class LoadTest(unittest.TestCase):
         for question in questions:
             if question.group in ("nối tiếp", "dễ nhầm", "thái độ", "thái độ 2", "cần tra", "cần tra 2"):
                 self.assertIsNotNone(question.previous, question.question)
+        job_titles = [question for question in questions if question.group == "chức danh"]
+        self.assertGreaterEqual(len(job_titles), 12)
+        self.assertTrue(all("trợ lý" in question.question for question in job_titles))
+        self.assertTrue(any(question.previous is None for question in job_titles))
+        self.assertTrue(any(question.previous is not None for question in job_titles))
+        bot_questions = [question for question in questions if question.group == "về trợ lý"]
+        self.assertEqual(len(bot_questions), 4)
+        self.assertTrue(all(question.label == "CHAT" for question in bot_questions))
+        extra_job_titles = [question for question in questions if question.group == "chức danh 2"]
+        self.assertEqual(len(extra_job_titles), 12)
+        self.assertTrue(all(question.label == "SEARCH" for question in extra_job_titles))
+        self.assertTrue(all(question.previous is None for question in extra_job_titles))
+        extra_questions = {question.question for question in extra_job_titles}
+        self.assertIn("trợ lý bán hàng là ai?", extra_questions)
+        self.assertIn("trợ lý dự án tên là gì?", extra_questions)
+        self.assertIn("trợ lý dự án tên gì vậy?", extra_questions)
+        self.assertIn("còn trợ lý kho?", extra_questions)
+        self.assertIn("trợ lý AI của công ty do ai phụ trách?", extra_questions)
 
     def test_committed_eval_sets_have_248_questions(self):
         questions = load_eval_questions()

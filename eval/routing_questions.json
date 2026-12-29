@@ -1352,5 +1352,183 @@
       "question": "Tiền thuê căn A-1205 là bao nhiêu?",
       "answer": "Tiền thuê căn hộ là 18.000.000 đồng/tháng [1]."
     }
+  },
+  {
+    "question": "trợ lý giám đốc là ai?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "trợ lý giám đốc làm những việc gì?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "trợ lý tổng giám đốc tên gì?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "trợ lý hành chính có nhiệm vụ gì?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "mô tả công việc của trợ lý điều hành",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "chức danh trợ lý kế toán thuộc phòng nào?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "phần mềm trợ lý số của công ty có chức năng gì?",
+    "label": "SEARCH",
+    "group": "chức danh"
+  },
+  {
+    "question": "trợ lý giám đốc là ai?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trợ lý giám đốc làm những việc gì?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trợ lý tổng giám đốc tên gì?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "còn trợ lý điều hành thì sao?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trợ lý nhân sự báo cáo cho ai?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "phòng trợ lý giám đốc có bao nhiêu người?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "sản phẩm trợ lý ảo được triển khai khi nào?",
+    "label": "SEARCH",
+    "group": "chức danh",
+    "previous": {
+      "question": "làm sao để được làm việc từ xa ?",
+      "answer": "Nhân viên phải hoàn thành thử việc, có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+    }
+  },
+  {
+    "question": "trợ lý này giúp được những gì?",
+    "label": "CHAT",
+    "group": "về trợ lý"
+  },
+  {
+    "question": "bạn là trợ lý gì?",
+    "label": "CHAT",
+    "group": "về trợ lý"
+  },
+  {
+    "question": "hướng dẫn tôi cách dùng trợ lý này",
+    "label": "CHAT",
+    "group": "về trợ lý"
+  },
+  {
+    "question": "bạn tên là gì?",
+    "label": "CHAT",
+    "group": "về trợ lý"
+  },
+  {
+    "question": "trợ lý bán hàng là ai?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "trợ lý dự án tên là gì?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "trợ lý dự án tên gì vậy?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "còn trợ lý kho?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "trợ lý AI của công ty do ai phụ trách?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "trợ lý nhân sự tên là j?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "tro ly du an ten gi?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "tru ly giam doc lam gi?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "phòng trợ lý giám đốc có bao nhiêu người?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "phần mềm trợ lý số có chức năng gì?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "giám đốc nhân sự là ai?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
+  },
+  {
+    "question": "phần mềm ERP của công ty do ai quản lý?",
+    "label": "SEARCH",
+    "group": "chức danh 2"
   }
 ]

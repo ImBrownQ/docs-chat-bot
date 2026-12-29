@@ -15,7 +15,7 @@ from eval.question import GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, load_questions
 from eval.summary import table_header, table_row
 from generation.history import HistoryTurn
 from generation.ollama_chat import build_chat
-from generation.routing import SMALL_TALK_LABEL, is_small_talk
+from generation.routing import SMALL_TALK_LABEL, is_small_talk_actions, route_actions
 from ingestion.errors import ServiceError
 
 ROUTING_QUESTIONS = "eval/routing_questions.json"
@@ -87,7 +87,8 @@ def item_history(item):
 
 
 def classify(item, chat):
-    if is_small_talk(item.question, chat, item_history(item)):
+    actions = route_actions(item.question, chat, item_history(item))
+    if is_small_talk_actions(actions):
         return SMALL_TALK_LABEL
     return SEARCH_LABEL
 

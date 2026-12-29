@@ -4,7 +4,7 @@ from unittest.mock import patch
 from conversations.errors import ConversationNotFound
 from conversations.models import now_text
 from generation.rewrite import REWRITE_SYSTEM_PROMPT
-from generation.routing import NEGATIVE_REPLY
+from generation.routing import ATTITUDE_SYSTEM_PROMPT, NEGATIVE_REPLY, UNCLEAR_REACTION_REPLY
 from ingestion.store import replace_source
 from tests.chat_fakes import route_reply
 from tests.conversation_fixtures import (
@@ -369,6 +369,48 @@ class SmallTalkHistoryTest(unittest.TestCase):
         self.assertEqual([exchange.question for exchange in loaded.exchanges],
                          ["Làm tại nhà mấy ngày?", "cảm ơn", "Còn điều kiện gì?"])
 
+    def test_unclear_reaction_is_left_out_of_memory_after_reloading_sqlite(self):
+        first_chat = ScriptedChat([
+            "ASK", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
+            "REACT", "NEUTRAL",
+        ])
+        retriever = RecordingRetriever(self.table)
+        api = make_api(self.table, first_chat, self.conversations, retriever=retriever, log_path=self.log_path)
+        first = api.ask("Làm tại nhà mấy ngày?", user_id="user-a")
+        reaction = api.ask("bot như cc", user_id="user-a", conversation_id=first.conversation_id)
+
+        self.assertEqual(reaction.answer.text, UNCLEAR_REACTION_REPLY)
+        self.assertTrue(reaction.answer.is_small_talk)
+        self.assertEqual(reaction.rewritten_question, "")
+        self.assertEqual(retriever.queries, ["Làm tại nhà mấy ngày?"])
+        self.assertEqual(len(first_chat.sent), 4)
+        self.assertEqual(first_chat.sent[3][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+        self.assertEqual(first_chat.sent[3][1]["content"],
+                         "Lượt trước\nNgười dùng: Làm tại nhà mấy ngày?\n"
+                         "Chatbot: Nhân viên làm tại nhà hai ngày mỗi tuần [1].\n\n"
+                         "Tin nhắn mới nhất: bot như cc")
+
+        reopened = make_conversation_client(self.path)
+        follow_chat = ScriptedChat(["ASK", "Làm tại nhà mấy ngày?", "Hai ngày mỗi tuần [1]."])
+        follow_retriever = RecordingRetriever(self.table)
+        follow_api = make_api(self.table, follow_chat, reopened, retriever=follow_retriever,
+                              log_path=self.log_path)
+        follow_up = follow_api.ask("Còn điều kiện gì?", user_id="user-a", conversation_id=first.conversation_id)
+
+        self.assertEqual(follow_up.rewritten_question, "Làm tại nhà mấy ngày?")
+        rewrite_messages = [messages for messages in follow_chat.sent
+                            if messages[0]["content"] == REWRITE_SYSTEM_PROMPT]
+        self.assertEqual(len(rewrite_messages), 1)
+        prompt = rewrite_messages[0][1]["content"]
+        self.assertIn("Làm tại nhà mấy ngày?", prompt)
+        self.assertIn("Nhân viên làm tại nhà hai ngày mỗi tuần [1].", prompt)
+        self.assertNotIn("bot như cc", prompt)
+        self.assertNotIn(UNCLEAR_REACTION_REPLY, prompt)
+        loaded = reopened.load_conversation("user-a", first.conversation_id)
+        self.assertEqual([exchange.question for exchange in loaded.exchanges],
+                         ["Làm tại nhà mấy ngày?", "bot như cc", "Còn điều kiện gì?"])
+        self.assertEqual(loaded.exchanges[1].answer.text, UNCLEAR_REACTION_REPLY)
+
     def test_reaction_after_document_question_is_not_searched_or_rewritten_and_follow_up_uses_document_question(self):
         first_chat = ScriptedChat([
             "ASK", "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
@@ -405,7 +447,7 @@ class SmallTalkHistoryTest(unittest.TestCase):
         self.assertIn("Làm tại nhà mấy ngày?", prompt)
         self.assertIn("Nhân viên làm tại nhà hai ngày mỗi tuần [1].", prompt)
         self.assertNotIn("sai bét", prompt)
-        self.assertNotIn("Xin lỗi bạn", prompt)
+        self.assertNotIn(NEGATIVE_REPLY, prompt)
         loaded = reopened.load_conversation("user-a", first.conversation_id)
         self.assertEqual([exchange.question for exchange in loaded.exchanges],
                          ["Làm tại nhà mấy ngày?", "sai bét", "Còn điều kiện gì?"])
