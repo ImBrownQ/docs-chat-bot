@@ -164,7 +164,7 @@ Test: `tests/conversation_fixtures.py` (DB tạm và client dùng chung), `tests
 Hai trang "Trợ lý", "Tài liệu" gọi thẳng pipeline (không qua API): màn hình bắt đầu có một ô hỏi và câu hỏi mẫu, hỏi đáp có card nguồn (xem đoạn gốc, tải file gốc), Sao chép cạnh Hữu ích/Chưa đúng, vẽ biểu đồ từ bảng trong nguồn (tải hình PNG), thư viện chọn tài liệu, tóm tắt một tài liệu. Giao diện dùng font Be Vietnam Pro local (`ui/static/fonts/`, khai báo `[[theme.fontFaces]]`), layout rộng với nội dung ~920px, sidebar có tên app + ghi chú + hướng dẫn ở cả hai trang. Người dùng không thấy từ kỹ thuật. Trạng thái: xong theo thiết kế v2 và đã sửa review PR #1. Handoff: `docs/handoff/2026-12-22-friendly-ui.md`.
 
 - Điểm vào: `streamlit run ui/app.py` (cổng mặc định 8501); `render_chat(api, open_library)`, `render_library(api, open_chat)` cho test; callback chuyển trang là bắt buộc (không có mặc định `None`), test truyền hàm giả; `api` là `ApiClient`.
-- Cấu trúc `ui/`: `views/` (mỗi file một màn hình) → `components/` (mảnh giao diện) → `state/` (session); lớp dưới không import lớp trên. Chỉ `services/` gọi backend; chỗ khác chỉ được import hằng số và `generation.citations`, `generation.report.table` (định dạng chữ, không gọi backend). `tests/test_ui_layers.py` kiểm hai luật này. `api/` còn trống nên `ApiClient` gọi thẳng pipeline trong cùng tiến trình; khi có API thì đổi ruột `ui/services/` và thêm `API_URL`, timeout vào `ui/config.py`. Màn hình mới: thêm `views/<tên>.py` có `render_<tên>(api, ...)`, khai báo trong `ui/app.py`; `PAGES` trong app giữ `st.Page` để gọi `st.switch_page` qua các callback `open_chat`, `open_library`.
+- Cấu trúc `ui/`: `views/` (mỗi file một màn hình) → `components/` (mảnh giao diện) → `state/` (session); lớp dưới không import lớp trên. Chỉ `services/` gọi backend; chỗ khác chỉ được import hằng số và `generation.citations` (định dạng chữ, không gọi backend). `tests/test_ui_layers.py` kiểm hai luật này. `api/` còn trống nên `ApiClient` gọi thẳng pipeline trong cùng tiến trình; khi có API thì đổi ruột `ui/services/` và thêm `API_URL`, timeout vào `ui/config.py`. Màn hình mới: thêm `views/<tên>.py` có `render_<tên>(api, ...)`, khai báo trong `ui/app.py`; `PAGES` trong app giữ `st.Page` để gọi `st.switch_page` qua các callback `open_chat`, `open_library`.
 - Hợp đồng chung: `ui/app.py` chỉ nối; tài nguyên dùng chung nằm ở `ui/services/connection.py`. SQLite là kho hội thoại; session chỉ giữ tài khoản/hội thoại đang chọn, câu hỏi chờ, widget state và exchange chưa lưu được. `Exchange` có thêm `conversation_id`, `exchange_id`, rating, chart snapshots và rewritten query nội bộ. "Cuộc trò chuyện mới" bỏ chọn hội thoại hiện tại nhưng giữ dữ liệu cũ, không tạo hội thoại rỗng. Câu trả lời mới được thêm vào lịch sử ngay sau `ApiClient.ask`, trước mọi lệnh `st` khác, để bấm nút lúc đang trả lời không làm mất. `chat_input(submit_mode="disable")`. Câu hỏi từ nút bấm đi qua `queue_question` → `take_question` ở lần chạy sau, chỉ hỏi một lần.
 - Lỗi: mọi lỗi dịch vụ hoặc lỗi bất ngờ hiện `SERVICE_ERROR`; lỗi rewrite hiện `SAFE_REWRITE_ERROR` ("Đã có lỗi xảy ra, vui lòng thử lại sau."); lý do kỹ thuật chỉ vào terminal và trường `error` của log hỏi đáp. `EmptyIndexError` hoặc kho rỗng → `st.info(EMPTY_INDEX_MESSAGE)`, ô hỏi khoá.
 - Tên tài liệu: UI dùng `display_names` (title nếu riêng cho một file và khác tên file, không thì tên file bỏ `_`); prompt vẫn dùng `source_label`. Tên file thật có trong dialog "Xem đoạn gốc".
@@ -178,10 +178,10 @@ Hai trang "Trợ lý", "Tài liệu" gọi thẳng pipeline (không qua API): m�
 
 | File | Việc |
 |---|---|
-| `ui/app.py` | Entry point: cấu hình trang (`layout="wide"`), nạp `ui/style.css`, vẽ phần sidebar chung ở cả ba view, `st.navigation` ba màn hình (`/tai-lieu`, `/bao-cao`), `PAGES` và callback chuyển trang |
+| `ui/app.py` | Entry point: cấu hình trang (`layout="wide"`), nạp `ui/style.css`, vẽ phần sidebar chung ở cả hai view, `st.navigation` hai màn hình (`/tai-lieu`), `PAGES` và callback chuyển trang |
 | `ui/config.py` | Tên app, giới hạn tải lên, `SERVICE_ERROR` |
 | `ui/views/chat.py` | `render_chat`: màn hình hỏi đáp; màn bắt đầu chỉ có ô hero, sau câu đầu mới render `st.bottom.chat_input` (`bottom_question`); xử lý LookupError giữ câu đang gõ/pending vào hero hoặc queue lại; gọi watcher dùng chung `watch_pending_answers` |
-| `ui/services/api_client.py` | `ApiClient` (`ask`, `summarize`, `rate`, `document_titles`, `documents`, `documents_to_check`, `document_chunks`, `source_file`, `report_versions`, `save_files`, `index_files`, `build_report`, `shorten_report`, `add_penalty_points`, `report_word`…); bắt lỗi, ghi log hỏi đáp |
+| `ui/services/api_client.py` | `ApiClient` (`ask`, `summarize`, `rate`, `document_titles`, `documents`, `documents_to_check`, `document_chunks`, `source_file`, `save_files`, `index_files`…); bắt lỗi, ghi log hỏi đáp |
 | `ui/services/api_types.py` | Kiểu dữ liệu của lớp dịch vụ: `Exchange`, `DocumentRow` (kèm `content_hash`), `UploadBusyError` |
 | `ui/services/connection.py` | `connect`: dựng `ApiClient` và conversation store (best-effort, DB lỗi thì trả `None` không cache); client, model, bảng, khoá dùng chung bằng `st.cache_resource` |
 | `ui/services/conversation_service.py` | `ConversationClient`: adapter giữa `ConversationService` và kiểu UI |
@@ -209,6 +209,8 @@ Hai trang "Trợ lý", "Tài liệu" gọi thẳng pipeline (không qua API): m�
 | `ui/components/charts/storage.py` | Chuyển đổi và persist chart snapshot qua `ReplyContext` (không tạo row trùng); khôi phục dữ liệu không đọc Qdrant |
 | `.streamlit/config.toml` | Màu, font Be Vietnam Pro local (`font`, `[[theme.fontFaces]]`, `server.enableStaticServing`), ẩn menu nhà phát triển và traceback, tắt gửi thống kê, chạy headless |
 
+E2E: `tests/test_e2e_upload.py` (`RUN_E2E=1`): app thật trên kho tạm rỗng, tải một DOCX, hỏi về nó ở trang chat, nguồn đúng file.
+
 Test: `tests/test_app.py` (dựng `library_view`, `chat_view` của `ui/app.py` bằng `AppTest`, bắt lỗi tên chưa định nghĩa), `tests/test_chat_view.py` (`AppTest`, chat/embedder giả, Qdrant trong RAM), `tests/test_charts.py`, `tests/test_table_data.py`, `tests/test_document_names.py`, `tests/test_file_warnings.py`, `tests/test_source_files.py`, `tests/test_library_view.py`, `tests/test_documents_view.py` (dialog thêm tài liệu), `tests/test_ui_layers.py` (ranh giới giữa các lớp, cấm UI import trực tiếp backend), `tests/conversation_ui_helpers.py` (helper AppTest dùng chung), `tests/test_conversation_sidebar_ui.py` (tài khoản, CRUD/search), `tests/test_conversation_restore_ui.py` (snapshot/rating/restore), `tests/test_conversation_chart_ui.py` (biểu đồ đã lưu), `tests/test_conversation_memory_ui.py` (memory, lỗi lưu, câu hỏi bị gián đoạn/xoá hội thoại/tóm tắt).
 
 E2E: `tests/test_e2e.py` (Playwright + Chromium, app thật trên cổng trống, Qdrant (kho thật đã nạp) và Ollama thật; chỉ chạy khi `RUN_E2E=1`, gói `playwright` khai báo ở extra `e2e` của `pyproject.toml`, có sẵn trong `requirements.lock`; tải trình duyệt bằng `python -m playwright install chromium`). Kiểm happy case: câu hỏi có nguồn đúng file, câu thứ hai giữ câu trước và ra "không tìm thấy", bấm nút Hữu ích ghi dòng `rating`, "Xem đoạn gốc" mở dialog có tên file nguồn (app chạy với `QA_LOG_PATH` tạm, không ghi vào `logs/`). `tests/test_e2e_conversations.py` chứng minh đồng bộ hai browser context sau refresh/thao tác và restart app khôi phục hội thoại/snapshot/rating/chart sau khi xoá file gốc và collection tạm. Bố cục màn bắt đầu: `tests/test_start_screen_layout.py` (`RUN_E2E=1`, chỉ cần Chromium, không cần Ollama/Qdrant): ba thẻ cùng hàng bằng chiều cao, nút cùng hàng và căn trái, xếp 1 cột khi sidebar mở làm hẹp nội dung, mobile không tràn ngang.
@@ -235,35 +237,11 @@ Nút "Tóm tắt tài liệu này" ở thư viện (chọn đúng 1 tài liệu)
 
 | File | Việc |
 |---|---|
-| `generation/model_call.py` | `complete(chat, messages)`: một lượt gọi chat, lỗi Ollama thành `OllamaError` (dùng chung cho tóm tắt và báo cáo) |
+| `generation/model_call.py` | `complete(chat, messages)`: một lượt gọi chat, lỗi Ollama thành `OllamaError` (dùng chung cho tóm tắt và viết lại câu hỏi) |
 | `generation/summary.py` | `summary_batches`, `numbered_batches`, `split_note`, `note_batches`, `reduce_notes`, `summarize_document` (reduce nhiều tầng, giới hạn ký tự mỗi prompt) |
 | `ui/services/api_client.py` | `summarize` |
 
 Test: `tests/test_document_summary.py` (lô, trích dẫn, câu "không tìm thấy", Ollama lỗi, `ApiClient.summarize` ghi log).
-
-## Báo cáo so sánh nhiều tài liệu
-
-Chọn từ hai tài liệu ở thư viện, bấm "Lập báo cáo so sánh" → trang Báo cáo: bản nháp gồm điểm cần chú ý, bảng so sánh và biểu đồ, tải file Word; chỉnh "Ngắn hơn", "Thêm điều khoản phạt", "Thêm tài liệu", "Đổi tài liệu". Trạng thái: xong.
-
-- Hợp đồng: `ReportField`/`FIELDS` (4 mục mặc định: Tiền thuê/tháng, Đặt cọc, Hết hạn, Phí quản lý — đổi danh sách trường không phải sửa view), `ReportDocument(source, title, chunks)`, `ReportRow(number, source, title, cells)`, `ReportCell(value, pages, found)`, `ReportHighlight(text, sources)`, `Report(fields, rows, highlights, documents)`. Mỗi tài liệu một lượt trích (chỉ các chunk chứa từ khoá gợi ý của trường, tối đa 10.000 ký tự; không có chunk thì bỏ qua không gọi model); giá trị không có trích dẫn hợp lệ hoặc câu "không thấy" → `NOT_IN_DOCUMENT`, `found=False`. Điểm cần chú ý: 2–4 gạch đầu dòng từ bảng đã trích, mỗi dòng có nguồn phải trích `[n]` trong khoảng số tài liệu, dòng sai bị bỏ; dòng thiếu dữ liệu không có nguồn (`Không tài liệu nào ghi …`) được giữ nguyên khi rút gọn. "Ngắn hơn": viết lại highlights có nguồn, giữ nguyên highlights không nguồn và rows. "Thêm điều khoản phạt": chỉ đọc các chunk có từ khoá phạt/bồi thường/chậm thanh toán, thêm highlight mới (không trùng chữ). `build_report_docx(report, names, chart_images)`: python-docx, gồm tiêu đề, danh sách tài liệu, cảnh báo bản nháp, điểm cần chú ý, bảng có cột Nguồn, ảnh biểu đồ PNG (rộng 6 inch). `ApiClient.build_report(sources)`, `shorten_report(report)`, `add_penalty_points(report)`, `report_word(report, names, chart_images)`. Màn Báo cáo lưu bản nháp theo `selected_sources` (`ui.state.report`), chỉ dựng lại khi danh sách tài liệu đổi; biểu đồ gồm biểu đồ đã ghim từ chat + tối đa 3 bảng số liệu trong tài liệu được chọn; lỗi dịch vụ hiện `SERVICE_ERROR`.
-
-| File | Việc |
-|---|---|
-| `generation/report/models.py` | `FIELDS`, `Report*`, `row_pages`, `row_source_text`, hằng chữ dùng chung cho trang và Word (`DRAFT_NOTE`, `HIGHLIGHTS_HEADING`, `TABLE_HEADING`, `NO_HIGHLIGHTS`) |
-| `generation/report/table.py` | `table_headers`, `table_rows`, `row_name`: hàng bảng báo cáo dùng chung cho trang (markdown) và Word |
-| `generation/report/extract.py` | `context_chunks` (ngân sách theo từng trường), `extract_messages` (câu hỏi riêng mỗi trường), `field_line`/`parse_cell` (nhận `[1, 2]`, nhãn markdown/đánh số, chỉ coi cả giá trị phủ định là "không thấy"), `extract_cells` |
-| `generation/report/facts.py` | `fact_highlights`: điểm cần chú ý tính thẳng từ bảng đã trích (trường còn thiếu, giá trị cao nhất/sớm nhất), không gọi model; xuất lại `Amount`, `parse_amount`, `parse_amount_detail`, `parse_date` từ `generation/report/amounts.py` và `generation/report/dates.py` |
-| `generation/report/periods.py` | Hằng số/regex kỳ hạn dùng chung (số bằng chữ `NUMBER_WORDS`, `mỗi/hàng/theo …`, `/quý`, `(3 tháng)`, `(ba tháng)`, `(tính theo quý)`, kỳ hạn đầu/cuối ô, số kỳ sau khoản tiền), `normalized_period`, `has_bracketed_period`, `unparsed_period`: bỏ so khi khoản tiền chưa có kỳ hạn riêng mà trước số/trong ngoặc/sau số có kỳ hạn chưa khớp, bỏ qua cụm thời lượng dạng `2 tháng tiền thuê`; khoản tiền đã có kỳ hạn riêng thì bỏ qua lịch thanh toán phía sau |
-| `generation/report/amounts.py` | `Amount`, `parse_amount_detail`/`parse_amount`: nhận loại tiền trước hoặc sau số (`$`, `USD`, `đồng`…), `triệu`/`nghìn` không ghi loại tiền coi là VND, mã tiền 3 chữ lạ sát khoản tiền thì bỏ so, thiếu kỳ hạn thì dùng kỳ hạn của tên trường, `1 tháng`/`01 tháng` chuẩn hoá thành `tháng`, chỉ gọi `unparsed_period` khi khoản tiền chưa có kỳ hạn gắn riêng (`/tháng`, `mỗi tháng`) |
-| `generation/report/dates.py` | `parse_date`: ngày nhiều mốc thì lấy ngày kết thúc (muộn nhất); ngày duy nhất thì giữ nếu đứng sau `đến`/`đến hết`/`hết hạn`/`kết thúc`/`chấm dứt` (kể cả `:`, `vào`, `ngày`, có thời lượng), bỏ nếu đứng sau `từ`/`kể từ`/`bắt đầu`/`hiệu lực`/`ngày ký`/`ký ngày` (kể cả `:`) hoặc có thời hạn bằng số/chữ ngoài phạm vi ngày (`24 tháng`, `một năm`, `mười hai tháng`, trừ cụm `báo trước 30 ngày`) |
-| `generation/report/highlights.py` | `parse_highlights`, `shorten_highlights` (giữ đủ số dòng hiện có và giữ nguyên highlight không có nguồn), `add_penalty_points` (ngân sách ký tự riêng từng tài liệu) |
-| `generation/report/build.py` | `build_report` |
-| `generation/report/word.py` | `build_report_docx` |
-| `generation/report/__init__.py` | Xuất các tên công khai của báo cáo |
-
-Test: `tests/test_report.py` (trích có trích dẫn, thiếu/k sai trích dẫn, chọn chunk theo gợi ý, highlights, chỉnh báo cáo, Ollama lỗi), `tests/test_word_export.py` (đọc lại DOCX).
-
-E2E: `tests/test_e2e_upload.py` (`RUN_E2E=1`): app thật trên kho tạm rỗng, tải một DOCX, hỏi về nó ở trang chat, nguồn đúng file.
 
 ## Dùng chung
 
@@ -282,7 +260,7 @@ E2E: `tests/test_e2e_upload.py` (`RUN_E2E=1`): app thật trên kho tạm rỗng
 
 ## Lint, kiểm tra kiểu và CI
 
-Bắt lỗi tên chưa định nghĩa, import thừa và lỗi kiểu cơ bản trước khi merge. Trạng thái: cấu hình, sửa lỗi cũ và CI xong; hai job `lint` và `test` cần repo admin bật required trong branch protection. Handoff: `docs/handoff/2026-12-24-static-analysis.md`. Cùng đợt dọn developer experience: callback chuyển trang bắt buộc, hằng chữ/hàng bảng báo cáo dùng chung (`generation/report/table.py`), bỏ code thừa, gom tham số nạp (`IndexJob`/`FileRecord`), tách `ingestion/indexing.py` và `ui/services/api_types.py`, gom quy ước về `CLAUDE.md`, cập nhật README và lọc cảnh báo `ScriptRunContext` trong `tests/__init__.py`.
+Bắt lỗi tên chưa định nghĩa, import thừa và lỗi kiểu cơ bản trước khi merge. Trạng thái: cấu hình, sửa lỗi cũ và CI xong; hai job `lint` và `test` cần repo admin bật required trong branch protection. Handoff: `docs/handoff/2026-12-24-static-analysis.md`. Cùng đợt dọn developer experience: callback chuyển trang bắt buộc, bỏ code thừa, gom tham số nạp (`IndexJob`/`FileRecord`), tách `ingestion/indexing.py` và `ui/services/api_types.py`, gom quy ước về `CLAUDE.md`, cập nhật README và lọc cảnh báo `ScriptRunContext` trong `tests/__init__.py`.
 
 - Điểm vào: `ruff check .`, `ty check ingestion retrieval generation ui conversations`, `python -m unittest discover -s tests`; CI ở `.github/workflows/ci.yml` chạy `lint` (chỉ cài Ruff) và `test` (cài `requirements.lock`, chạy unittest rồi ty) trên mọi pull request và push vào `main`.
 - Hợp đồng: cấu hình Ruff nằm trong `[tool.ruff]` của `pyproject.toml` (`target-version = "py313"`, `line-length = 120`, `select = ["F", "E", "W", "I", "B", "UP", "C90", "PLE"]`); `ruff==0.17.8` và `ty==1.5.0` khai báo ở extra `dev` và pin trong `requirements.lock`. `docling-core` và `pydantic` được import trực tiếp nên khai báo trong `[project] dependencies`. `ty` kiểm bốn gói `ingestion`, `retrieval`, `generation`, `ui`; `eval/` chưa nằm trong phạm vi vì phụ thuộc tuỳ chọn.

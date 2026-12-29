@@ -7,9 +7,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from generation.report import ReportDocument, build_report_docx, shorten_highlights
-from generation.report import add_penalty_points as add_penalty_highlights
-from generation.report import build_report as build_comparison
 from ingestion.document_kind import guess_kind
 from ingestion.errors import ServiceError
 from ingestion.file_status import files_to_check, load_statuses
@@ -72,18 +69,6 @@ class ApiClient:
                                     content_hash=status.content_hash if status is not None else ""))
         return rows
 
-    def report_versions(self, sources):
-        """Fingerprint of each source in the store, so a changed file invalidates an old draft."""
-        statuses = {status.source: status for status in load_statuses(self.files_table)}
-        versions = []
-        for source in sources:
-            status = statuses.get(source)
-            if status is None:
-                versions.append("")
-            else:
-                versions.append(f"{status.content_hash}:{status.indexed_at}:{status.pipeline_key}")
-        return tuple(versions)
-
     def document_chunks(self, source):
         """Every chunk of a document, in reading order; empty when the store cannot be read."""
         try:
@@ -99,25 +84,6 @@ class ApiClient:
     def source_file_exists(self, source):
         """Whether the original file is on disk, checked without reading its bytes."""
         return source_exists(source)
-
-    def report_document(self, source):
-        chunks = tuple(list_source_chunks(self.table, source))
-        title = chunks[0].title if chunks else ""
-        return ReportDocument(source=source, title=title, chunks=chunks)
-
-    def build_report(self, sources):
-        documents = tuple(self.report_document(source) for source in sources)
-        return build_comparison(documents, self.chat)
-
-    def shorten_report(self, report):
-        return shorten_highlights(report, self.chat)
-
-    def add_penalty_points(self, report):
-        documents = report.documents or tuple(self.report_document(row.source) for row in report.rows)
-        return add_penalty_highlights(report, documents, self.chat)
-
-    def report_word(self, report, names, chart_images=()):
-        return build_report_docx(report, names, chart_images)
 
     def ask(self, question, user_id="", conversation_id="", unsaved=()):
         return ask_flow(self, question, user_id=user_id, conversation_id=conversation_id, unsaved=unsaved)
