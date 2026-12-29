@@ -15,7 +15,7 @@
 
 ## Cách chạy
 
-`ollama pull gemma4:12b-mlx` (7,7 GB), còn lại như `README.md`. Quay về model cũ: `CHAT_MODEL=qwen3.5:9b-mlx`.
+Ollama từ bản 0.31.0, `ollama pull gemma4:12b-mlx` (7,7 GB), còn lại như `README.md`. Quay về model cũ: `CHAT_MODEL=qwen3.5:9b-mlx`.
 
 Đo lại (kho đã nạp, thêm bộ hợp đồng):
 
