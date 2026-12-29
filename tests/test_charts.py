@@ -159,18 +159,10 @@ class ChartCardTest(unittest.TestCase):
         chart = build_chart(data, list(data.columns), BAR, {"Thu": "#257de0"})
         self.assertTrue(chart_png(chart).startswith(b"\x89PNG"))
 
-    def test_pinned_chart_is_kept_for_the_report(self):
-        from ui.components.charts.maker import PIN_BUTTON
-        from ui.state.report import CHARTS_KEY
+    def test_chart_has_no_report_button(self):
         app = self.open(table_chunk(0, TARGETS))
 
-        [pin] = [button for button in app.button if button.label == PIN_BUTTON]
-        pin.click().run()
-
-        self.assertEqual(app.exception, [])
-        [entry] = app.session_state[CHARTS_KEY]
-        self.assertEqual((entry["kind"], entry["columns"]), (BAR, ("Mục tiêu",)))
-        self.assertIn("Đã đưa vào báo cáo.", [caption.value for caption in app.caption])
+        self.assertEqual([button.label for button in app.button], [])
 
 
 class ChartScaleTest(unittest.TestCase):

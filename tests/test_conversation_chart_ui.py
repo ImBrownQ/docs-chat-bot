@@ -24,7 +24,6 @@ from ui.services.api_types import (
     ChartDraft,
     ChartTable,
 )
-from ui.state.report import CHARTS_KEY
 
 
 class ChartPersistenceUiTest(unittest.TestCase):
@@ -102,10 +101,6 @@ class ChartPersistenceUiTest(unittest.TestCase):
 
         downloads = [b for b in fresh.get("download_button") if b.label == "Tải hình"]
         self.assertTrue(downloads)
-        [pin] = [b for b in fresh.button if b.label == "Đưa vào báo cáo"]
-        pin.click().run()
-        self.assertEqual(fresh.exception, [])
-        self.assertTrue(fresh.session_state[CHARTS_KEY])
         self.assertEqual(len(self.env.api.exchange_charts("user-a", exchange_id)), 1)
 
 
