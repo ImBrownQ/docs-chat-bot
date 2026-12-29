@@ -13,7 +13,7 @@ from ui.components.file_warnings import render_file_warnings
 from ui.components.upload import open_upload_dialog
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
-from ui.state.report import selected_sources, toggle_source
+from ui.state.selection import selected_sources, toggle_source
 from ui.state.session import (
     AnsweredExchange,
     answered_box,

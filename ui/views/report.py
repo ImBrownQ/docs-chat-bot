@@ -8,7 +8,8 @@ from ui.components.report.charts import chart_images, render_report_charts, repo
 from ui.components.report.table import report_names, table_markdown
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ServiceError
-from ui.state.report import draft_versions, pinned_charts, report_draft, selected_sources, set_report_draft
+from ui.state.report import draft_versions, pinned_charts, report_draft, set_report_draft
+from ui.state.selection import selected_sources
 
 TITLE = "Báo cáo"
 TITLE_PATTERN = "So sánh {count} tài liệu"

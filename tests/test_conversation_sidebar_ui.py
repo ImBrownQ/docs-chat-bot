@@ -39,7 +39,8 @@ from ui.services.api_client import ApiClient
 from ui.services.api_types import (
     InvalidTitleError,
 )
-from ui.state.report import CHARTS_KEY, DRAFT_KEY, SELECTED_KEY, VERSIONS_KEY
+from ui.state.report import CHARTS_KEY, DRAFT_KEY, VERSIONS_KEY
+from ui.state.selection import SELECTED_KEY
 
 
 class DemoAccountTest(unittest.TestCase):

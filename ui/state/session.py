@@ -9,6 +9,7 @@ from typing import Any
 import streamlit as st
 
 from ui.state.report import clear_report_state
+from ui.state.selection import clear_selection
 
 HISTORY_KEY = "history"
 PENDING_KEY = "pending_question"
@@ -154,6 +155,7 @@ def switch_account(user_id):
     st.session_state[SEARCH_KEY] = ""
     _drop_prefixed(RATING_PREFIX)
     clear_report_state()
+    clear_selection()
     st.session_state.pop(ANSWERED_KEY, None)
     st.session_state.pop(WAITING_KEY, None)
     st.session_state.pop(STARTING_KEY, None)

@@ -187,7 +187,8 @@ Ba trang "Trợ lý", "Tài liệu", "Báo cáo" gọi thẳng pipeline (không 
 | `ui/services/conversation_service.py` | `ConversationClient`: adapter giữa `ConversationService` và kiểu UI |
 | `ui/services/exchange_flow.py` | Ask/summarize, history, QA log và lưu exchange best-effort |
 | `ui/state/session.py` | Tài khoản/hội thoại đang chọn, câu hỏi chờ, exchange tạm, `AnsweredExchange` (`from_library`)/`answered_box`/`settle_answered`, `waiting_questions`/`WaitingHandle`/`begin_waiting`/`end_waiting`, `upload_dialog_open`/`mark_upload_dialog_open`; SQLite là kho chính |
-| `ui/state/report.py` | Lựa chọn tài liệu (`selected_sources`, `toggle_source`), biểu đồ đã ghim (`pinned_charts`, `pin_chart`, `unpin_chart`), bản nháp báo cáo và phiên bản nguồn (`report_draft`, `draft_versions`, `set_report_draft`) trong `st.session_state` |
+| `ui/state/selection.py` | Tài liệu đang chọn ở thư viện (`selected_sources`, `toggle_source`, `clear_selection`) |
+| `ui/state/report.py` | Biểu đồ đã ghim (`pinned_charts`, `pin_chart`, `unpin_chart`), bản nháp báo cáo và phiên bản nguồn (`report_draft`, `draft_versions`, `set_report_draft`) trong `st.session_state` |
 | `ui/components/start_screen.py` | Màn hình bắt đầu: ô hỏi đầu trang, 3 thẻ hành động (mẫu / chọn tài liệu / lập báo cáo), câu hỏi mẫu; màn hình khi kho rỗng |
 | `ui/components/account.py` | Menu tài khoản ở đáy sidebar cả ba trang: tài khoản demo, dialog hướng dẫn |
 | `ui/components/sidebar.py` | Tên app, chấm cảnh báo trên menu, `render_page_sidebar` (Tài liệu, Báo cáo) và `render_sidebar` (Trợ lý) |

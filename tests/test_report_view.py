@@ -12,7 +12,8 @@ from tests.store_fakes import make_chunk, memory_files_table, memory_table, vect
 from tests.test_ask import temporary_log_path
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
-from ui.state.report import CHARTS_KEY, SELECTED_KEY
+from ui.state.report import CHARTS_KEY
+from ui.state.selection import SELECTED_KEY
 from ui.views.report import (
     ADD_BUTTON,
     CHANGE_BUTTON,
