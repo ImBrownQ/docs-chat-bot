@@ -4,6 +4,7 @@ from unittest.mock import patch
 from conversations.errors import ConversationNotFound
 from conversations.models import now_text
 from ingestion.store import replace_source
+from tests.chat_fakes import BoundError, Search
 from tests.conversation_fixtures import (
     RecordingChat,
     RecordingRetriever,
@@ -27,11 +28,11 @@ class DeletingChat(RecordingChat):
         self.conversation_id = conversation_id
         self.deleted = False
 
-    def invoke(self, messages):
+    def bound_reply(self, messages):
         if not self.deleted:
             self.deleted = True
             self.conversations.service.delete_conversation(self.user_id, self.conversation_id)
-        return super().invoke(messages)
+        return super().bound_reply(messages)
 
 
 class AskPersistenceTest(unittest.TestCase):
@@ -62,10 +63,10 @@ class AskPersistenceTest(unittest.TestCase):
         self.assertEqual(stored.question, "Làm tại nhà mấy ngày?")
         self.assertEqual(stored.answer, exchange.answer)
 
-    def test_follow_up_rewrites_retrieves_answers_and_appends(self):
+    def test_follow_up_uses_search_query_retrieves_answers_and_appends(self):
         chat = RecordingChat([
             "Nhân viên làm tại nhà hai ngày mỗi tuần [1].",
-            "Điều khoản phạt trong hợp đồng thuê nhà là gì?",
+            Search("Điều khoản phạt trong hợp đồng thuê nhà là gì?"),
             "Điều khoản phạt là 5 triệu đồng mỗi ngày [2].",
         ])
         retriever = RecordingRetriever(self.table)
@@ -79,7 +80,7 @@ class AskPersistenceTest(unittest.TestCase):
             "Làm tại nhà mấy ngày?",
             "Điều khoản phạt trong hợp đồng thuê nhà là gì?",
         ])
-        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(len(chat.plain_sent), 2)
         self.assertEqual(second.conversation_id, first.conversation_id)
         self.assertEqual(second.rewritten_question, "Điều khoản phạt trong hợp đồng thuê nhà là gì?")
         loaded = self.conversations.load_conversation("user-a", first.conversation_id)
@@ -119,7 +120,6 @@ class AskPersistenceTest(unittest.TestCase):
         chat = RecordingChat([
             "Đáp A [1].",
             "Đáp B [1].",
-            "Câu B độc lập?",
             "Tiếp B [2].",
         ])
         api = make_api(self.table, chat, self.conversations, log_path=self.log_path)
@@ -128,15 +128,15 @@ class AskPersistenceTest(unittest.TestCase):
 
         api.ask("Hỏi tiếp B", user_id="user-a", conversation_id=second.conversation_id)
 
-        rewrite_prompt = chat.sent[2][1]["content"]
-        self.assertIn("Câu B", rewrite_prompt)
-        self.assertIn("Đáp B [1].", rewrite_prompt)
-        self.assertNotIn("Câu A", rewrite_prompt)
-        self.assertNotIn("Đáp A [1].", rewrite_prompt)
+        follow_up_prompt = chat.bound_sent[2][1]["content"]
+        self.assertIn("Câu B", follow_up_prompt)
+        self.assertIn("Đáp B [1].", follow_up_prompt)
+        self.assertNotIn("Câu A", follow_up_prompt)
+        self.assertNotIn("Đáp A [1].", follow_up_prompt)
         self.assertEqual(len(self.conversations.load_conversation("user-a", first.conversation_id).exchanges), 1)
 
-    def test_rewrite_failure_logs_technical_error_returns_safe_message_and_persists_error_exchange(self):
-        chat = RecordingChat(["Đáp đầu [1].", "   "])
+    def test_follow_up_model_failure_shows_service_message_and_persists_error_exchange(self):
+        chat = RecordingChat(["Đáp đầu [1].", BoundError(ConnectionError("refused"))])
         retriever = RecordingRetriever(self.table)
         api = make_api(self.table, chat, self.conversations, retriever=retriever, log_path=self.log_path)
         first = api.ask("Câu đầu", user_id="user-a")
@@ -146,24 +146,25 @@ class AskPersistenceTest(unittest.TestCase):
             exchange = api.ask("Câu tiếp", user_id="user-a", conversation_id=first.conversation_id)
 
         self.assertIsNone(exchange.answer)
-        self.assertEqual(exchange.error, SAFE_REWRITE_ERROR)
+        self.assertEqual(exchange.error, "Không kết nối được Ollama.")
         self.assertEqual(exchange.notice, "")
         self.assertEqual(exchange.conversation_id, first.conversation_id)
         self.assertEqual(retriever.queries, queries_after_first)
-        self.assertEqual(len(chat.sent), 2)
-        self.assertTrue(any("RewriteError" in line or "viết lại" in line for line in logs.output))
+        self.assertEqual(len(chat.bound_sent), 2)
+        self.assertEqual(len(chat.plain_sent), 1)
+        self.assertTrue(any("Answering failed" in line for line in logs.output))
         records = read_lines(self.log_path)
         self.assertEqual(len(records), 2)
-        self.assertEqual(records[1]["error"], SAFE_REWRITE_ERROR)
+        self.assertEqual(records[1]["error"], "Không kết nối được Ollama.")
         self.assertEqual(records[1]["id"], exchange.record_id)
         loaded = self.conversations.load_conversation("user-a", first.conversation_id)
         self.assertEqual(len(loaded.exchanges), 2)
         error_exchange = loaded.exchanges[1]
         self.assertEqual(error_exchange.exchange_id, exchange.exchange_id)
-        self.assertEqual(error_exchange.error, SAFE_REWRITE_ERROR)
+        self.assertEqual(error_exchange.error, "Không kết nối được Ollama.")
         self.assertIsNone(error_exchange.answer)
 
-    def test_rewrite_llm_error_also_prevents_retrieval_and_is_persisted(self):
+    def test_second_model_call_error_is_persisted_with_service_message(self):
         chat = RecordingChat(["Đáp đầu [1].", ConnectionError("refused")])
         retriever = RecordingRetriever(self.table)
         api = make_api(self.table, chat, self.conversations, retriever=retriever, log_path=self.log_path)
@@ -174,13 +175,13 @@ class AskPersistenceTest(unittest.TestCase):
             exchange = api.ask("Câu tiếp", user_id="user-a", conversation_id=first.conversation_id)
 
         self.assertIsNone(exchange.answer)
-        self.assertEqual(exchange.error, SAFE_REWRITE_ERROR)
-        self.assertEqual(retriever.queries, queries)
+        self.assertEqual(exchange.error, "Không kết nối được Ollama.")
+        self.assertEqual(retriever.queries, queries + ["Câu tiếp"])
         loaded = self.conversations.load_conversation("user-a", first.conversation_id)
-        self.assertEqual(loaded.exchanges[1].error, SAFE_REWRITE_ERROR)
+        self.assertEqual(loaded.exchanges[1].error, "Không kết nối được Ollama.")
 
-    def test_history_read_failure_stops_before_rewrite_retrieval_and_answer(self):
-        chat = RecordingChat(["Đáp đầu [1].", "Câu viết lại?", "Đáp hai [1]."])
+    def test_history_read_failure_stops_before_retrieval_and_answer(self):
+        chat = RecordingChat(["Đáp đầu [1]."])
         retriever = RecordingRetriever(self.table)
         api = make_api(self.table, chat, self.conversations, retriever=retriever, log_path=self.log_path)
         first = api.ask("Câu đầu", user_id="user-a")
@@ -192,7 +193,9 @@ class AskPersistenceTest(unittest.TestCase):
                 failed = api.ask("Câu tiếp", user_id="user-a", conversation_id=first.conversation_id)
 
         self.assertIsNone(failed.answer)
+        self.assertEqual(SAFE_REWRITE_ERROR, "Đã có lỗi xảy ra, vui lòng thử lại sau.")
         self.assertEqual(failed.error, SAFE_REWRITE_ERROR)
+        self.assertEqual(failed.error, "Đã có lỗi xảy ra, vui lòng thử lại sau.")
         self.assertEqual(failed.notice, "")
         self.assertEqual(chat.sent, sent_before)
         self.assertEqual(retriever.queries, queries_before)
@@ -203,14 +206,14 @@ class AskPersistenceTest(unittest.TestCase):
         self.assertEqual(len(loaded), 2)
         self.assertEqual(loaded[1].error, SAFE_REWRITE_ERROR)
 
-    def test_unsaved_exchange_from_failed_save_is_used_by_follow_up_rewrite(self):
+    def test_unsaved_exchange_from_failed_save_is_used_by_follow_up_prompt(self):
         from conversations.store import ConversationStore
         with ConversationStore(self.path).connection() as connection:
             connection.execute(
                 "CREATE TRIGGER fail_question BEFORE INSERT ON exchanges "
                 "WHEN NEW.question = 'Câu 1' "
                 "BEGIN SELECT RAISE(ABORT, 'save failed'); END")
-        chat = RecordingChat(["Đáp 1 [1].", "Câu 2 độc lập?", "Đáp 2 [1]."])
+        chat = RecordingChat(["Đáp 1 [1].", "Đáp 2 [1]."])
         api = make_api(self.table, chat, self.conversations, log_path=self.log_path)
 
         with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
@@ -219,13 +222,10 @@ class AskPersistenceTest(unittest.TestCase):
 
         self.assertEqual(first.exchange_id, "")
         self.assertEqual(second.answer.text, "Đáp 2 [1].")
-        rewrite_prompt = next(
-            messages[1]["content"] for messages in chat.sent
-            if "Lịch sử hội thoại" in messages[1]["content"]
-        )
-        self.assertIn("Câu 1", rewrite_prompt)
-        self.assertIn("Đáp 1 [1].", rewrite_prompt)
-        self.assertIn("Câu 2", rewrite_prompt)
+        follow_up_prompt = chat.bound_sent[1][1]["content"]
+        self.assertIn("Câu 1", follow_up_prompt)
+        self.assertIn("Đáp 1 [1].", follow_up_prompt)
+        self.assertIn("Câu 2", follow_up_prompt)
 
     def test_error_and_notice_transients_are_not_sent_as_history(self):
         chat = RecordingChat(["Đáp [1]."])
@@ -238,18 +238,17 @@ class AskPersistenceTest(unittest.TestCase):
         api.ask("Câu mới", user_id="user-a", conversation_id="",
                 unsaved=(error_exchange, notice_exchange))
 
-        self.assertEqual(len(chat.sent), 1)
-        prompt = chat.sent[0][1]["content"]
-        self.assertNotIn("Câu lỗi cũ", prompt)
-        self.assertNotIn("Câu notice cũ", prompt)
-        self.assertNotIn("Lịch sử hội thoại", prompt)
+        self.assertEqual(len(chat.bound_sent), 1)
+        self.assertEqual(len(chat.plain_sent), 1)
+        for messages in chat.sent:
+            self.assertEqual(messages[1]["content"], "Câu hỏi: Câu mới")
 
     def test_conversation_deleted_while_answering_saves_answer_in_new_conversation(self):
         first_api = make_api(self.table, RecordingChat(["Đáp đầu [1]."]), self.conversations,
                              log_path=self.log_path)
         first = first_api.ask("Câu đầu", user_id="user-a")
         deleting_chat = DeletingChat(
-            ["Câu viết lại?", "Đáp mới [1]."], self.conversations, "user-a", first.conversation_id)
+            ["Đáp mới [1]."], self.conversations, "user-a", first.conversation_id)
         api = make_api(self.table, deleting_chat, self.conversations, log_path=self.log_path)
 
         with self.assertLogs("ui.services.exchange_flow", level="INFO") as logs:
@@ -292,7 +291,7 @@ class AskPersistenceTest(unittest.TestCase):
         self.assertEqual(record["answer"], "Hai ngày mỗi tuần [1].")
 
     def test_sqlite_save_failure_keeps_existing_conversation_selected(self):
-        chat = RecordingChat(["Đáp một [1].", "Câu hai độc lập?", "Đáp hai [1]."])
+        chat = RecordingChat(["Đáp một [1].", "Đáp hai [1]."])
         api = make_api(self.table, chat, self.conversations, log_path=self.log_path)
         first = api.ask("Câu một", user_id="user-a")
         from conversations.store import ConversationStore
@@ -410,13 +409,12 @@ class AccountWrapperTest(unittest.TestCase):
         api.delete_conversation("user-a", conversation_id)
         self.assertEqual(api.list_conversations("user-a"), ())
 
-    def test_bad_history_exchanges_are_not_sent_to_follow_up_rewrite(self):
+    def test_bad_history_exchanges_are_not_sent_to_follow_up_prompt(self):
         conversations = make_conversation_client(temporary_db_path())
         table = stored_table_with_texts()
         chat = RecordingChat([
             "Trả lời một [1].",
-            "   ",
-            "Câu hỏi độc lập?",
+            BoundError(ConnectionError("refused")),
             "Trả lời ba [1].",
         ])
         api = make_api(table, chat, conversations, log_path=temporary_log_path())
@@ -426,11 +424,11 @@ class AccountWrapperTest(unittest.TestCase):
 
         api.ask("Câu hỏi ba", user_id="user-a", conversation_id=first.conversation_id)
 
-        rewrite_prompt = chat.sent[2][1]["content"]
-        self.assertIn("Câu hỏi một", rewrite_prompt)
-        self.assertIn("Trả lời một [1].", rewrite_prompt)
-        self.assertNotIn("Câu hỏi lỗi", rewrite_prompt)
-        self.assertNotIn(failed.error, rewrite_prompt)
+        follow_up_prompt = chat.bound_sent[2][1]["content"]
+        self.assertIn("Câu hỏi một", follow_up_prompt)
+        self.assertIn("Trả lời một [1].", follow_up_prompt)
+        self.assertNotIn("Câu hỏi lỗi", follow_up_prompt)
+        self.assertNotIn(failed.error, follow_up_prompt)
         self.assertEqual(failed.status, "error")
 
     def test_snapshot_does_not_change_when_source_is_reindexed(self):

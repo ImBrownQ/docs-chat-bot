@@ -2,12 +2,13 @@
 import re
 from dataclasses import dataclass
 
+from langchain_core.messages import AIMessage, ToolMessage
+
 from generation.citations import CITATION_PATTERN, cited_chunks
+from generation.document_search import SEARCH_TOOL, SEARCH_TOOL_NAME, run_tool_calls
 from generation.history import select_history
-from generation.prompt import NOT_FOUND, build_messages
-from generation.rewrite import rewrite_question
+from generation.prompt import NOT_FOUND, build_messages, build_tool_result
 from ingestion.ollama import ollama_errors
-from retrieval.retriever import document_to_chunk
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,9 @@ class Answer:
 NOT_FOUND_SENTENCE = NOT_FOUND.rstrip(".").casefold()
 SENTENCE_END = (".", "!", "\n")
 ENDED_SENTENCE = re.compile(r"[.!?](\s|$)")
+DIRECT_REPLY_NOTE = "Trả lời trực tiếp, không tra cứu tài liệu."
+FORCED_CALL_ID = "forced-search"
+REPEATED_RESULT_NOTE = "Kết quả tìm kiếm giống như kết quả ở lời gọi công cụ trước."
 
 
 def says_not_found(text):
@@ -41,17 +45,26 @@ def says_not_found(text):
     return rest.strip() == "" or rest.startswith(SENTENCE_END)
 
 
-def answer_question(question, retriever, chat, history=()):
-    """retriever is any LangChain retriever whose documents come from chunk_to_document."""
-    selected_history = select_history(history)
-    rewritten = ""
-    if selected_history:
-        rewritten = rewrite_question(question, selected_history, chat)
-    query = rewritten or question
-    documents = retriever.invoke(query)
-    chunks = tuple(document_to_chunk(document) for document in documents)
-    with ollama_errors(chat.model):
-        text = chat.invoke(build_messages(question, chunks, selected_history)).content
+def forced_tool_call(question):
+    return {"name": SEARCH_TOOL_NAME, "args": {"query": question}, "id": FORCED_CALL_ID}
+
+
+def tool_result_messages(tool_calls, full_result):
+    messages = []
+    for index, tool_call in enumerate(tool_calls):
+        content = full_result if index == 0 else REPEATED_RESULT_NOTE
+        messages.append(ToolMessage(content=content, tool_call_id=tool_call["id"], name=tool_call["name"]))
+    return messages
+
+
+def rewritten_question(question, queries):
+    search_label = " | ".join(queries)
+    if search_label == question:
+        return ""
+    return search_label
+
+
+def answered(text, chunks, rewritten):
     if says_not_found(text):
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
         return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks,
@@ -59,3 +72,31 @@ def answer_question(question, retriever, chat, history=()):
     citations = tuple(cited_chunks(text, chunks))
     return Answer(text=text, citations=citations, cited=bool(citations), not_found=False, chunks=chunks,
                   rewritten_question=rewritten)
+
+
+def answer_question(question, retriever, chat, history=()):
+    """retriever is any LangChain retriever whose documents come from chunk_to_document."""
+    selected_history = select_history(history)
+    messages = build_messages(question, selected_history)
+    with ollama_errors(chat.model):
+        first = chat.bind_tools([SEARCH_TOOL]).invoke(messages)
+    text = first.content
+    tool_calls = list(first.tool_calls or [])
+    if not tool_calls:
+        direct_reply = (
+            isinstance(text, str)
+            and text.strip()
+            and NOT_FOUND_SENTENCE not in text.casefold()
+        )
+        if direct_reply:
+            return Answer(text=text.strip(), citations=(), cited=False, not_found=False, chunks=())
+        tool_calls = [forced_tool_call(question)]
+        first = AIMessage(content="", tool_calls=tool_calls)
+    chunks, queries = run_tool_calls(tool_calls, question, retriever)
+    full_result = build_tool_result(question, chunks, selected_history)
+    conversation = list(messages)
+    conversation.append(first)
+    conversation.extend(tool_result_messages(tool_calls, full_result))
+    with ollama_errors(chat.model):
+        reply = chat.invoke(conversation)
+    return answered(reply.content, chunks, rewritten_question(question, queries))

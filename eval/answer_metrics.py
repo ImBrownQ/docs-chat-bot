@@ -40,7 +40,8 @@ def base_row(question, seconds):
     return {"id": question.id, "question": question.question, "kind": question.kind,
             "requires": question.requires, "seconds": seconds, "error": "", "answer": "",
             "cited": None, "not_found": None, "retrieved": None, "answer_evidence": None,
-            "answer_correct": None, "judge_correct": None, "cited_right_source": None}
+            "answer_correct": None, "judge_correct": None, "cited_right_source": None,
+            "searched": None, "search_query": ""}
 
 
 def without_echo(question_text, text):
@@ -64,6 +65,10 @@ def measure(question, answer, seconds):
     row["answer"] = answer.text
     row["cited"] = None if answer.not_found else answer.cited      # "not found" has nothing to cite
     row["not_found"] = answer.not_found
+    searched = bool(answer.chunks)
+    row["searched"] = searched
+    if searched:
+        row["search_query"] = answer.rewritten_question or question.question
     if question.kind == OUT_OF_SCOPE:
         row["answer_correct"] = answer.not_found
         return row

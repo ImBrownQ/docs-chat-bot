@@ -79,6 +79,33 @@ class MeasureTest(unittest.TestCase):
 
         self.assertFalse(measure(make_question(["hai ngày"]), answer, 1.0)["cited_right_source"])
 
+    def test_searched_and_search_query_fields(self):
+        answer = make_answer("Hai ngày [1].")
+        row = measure(make_question(["hai ngày"]), answer, 1.0)
+
+        self.assertTrue(row["searched"])
+        self.assertEqual(row["search_query"], "Làm tại nhà mấy ngày?")
+
+        rewritten = dataclasses.replace(answer, rewritten_question="Chính sách làm tại nhà mấy ngày?")
+        row = measure(make_question(["hai ngày"]), rewritten, 1.0)
+
+        self.assertTrue(row["searched"])
+        self.assertEqual(row["search_query"], "Chính sách làm tại nhà mấy ngày?")
+
+    def test_direct_reply_without_chunks_is_not_searched(self):
+        answer = Answer(text="Chào bạn!", citations=(), cited=False, not_found=False, chunks=())
+
+        row = measure(make_question([]), answer, 1.0)
+
+        self.assertFalse(row["searched"])
+        self.assertEqual(row["search_query"], "")
+
+    def test_not_found_answer_marks_searched(self):
+        row = measure(make_question(["hai ngày"]), make_answer(NOT_FOUND), 1.0)
+
+        self.assertTrue(row["searched"])
+        self.assertEqual(row["search_query"], "Làm tại nhà mấy ngày?")
+
     def test_evidence_missing_from_found_chunks_is_not_retrieved(self):
         row = measure(make_question(["ba ngày"]), make_answer("Ba ngày [1]."), 1.0)
 
@@ -177,6 +204,8 @@ class FailedRowTest(unittest.TestCase):
         self.assertIsNone(row["answer_correct"])
         self.assertIsNone(row["judge_correct"])     # only eval.rescore --judge fills it
         self.assertIsNone(row["retrieved"])
+        self.assertIsNone(row["searched"])
+        self.assertEqual(row["search_query"], "")
 
 
 if __name__ == "__main__":

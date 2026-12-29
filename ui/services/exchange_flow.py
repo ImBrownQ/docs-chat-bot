@@ -14,7 +14,6 @@ from conversations.models import now_text
 from generation.answer import answer_question
 from generation.history import turns_from_exchanges
 from generation.qa_log import answer_record, append_record, rating_record
-from generation.rewrite import RewriteError
 from generation.summary import summarize_document
 from ingestion.errors import ServiceError
 from ingestion.store import list_source_chunks
@@ -89,9 +88,6 @@ def answer_or_failure(api, question, history=()):
         return answer, "", ""
     except EmptyIndexError as empty:
         return None, "", str(empty)          # store emptied after the page opened
-    except RewriteError:
-        logger.exception("Rewriting follow-up question %r failed", question)
-        return None, SAFE_REWRITE_ERROR, ""
     except ServiceError as failure:
         logger.error("Answering failed: %s %s", failure, failure.hint)
         return None, str(failure), ""

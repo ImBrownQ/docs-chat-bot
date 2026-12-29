@@ -1,7 +1,7 @@
 """Ask one question from the command line: python -m generation.ask "câu hỏi" """
 import sys
 
-from generation.answer import answer_question
+from generation.answer import DIRECT_REPLY_NOTE, answer_question
 from generation.citations import excerpt, source_label
 from generation.ollama_chat import build_chat
 from generation.qa_log import answer_record, append_record
@@ -34,7 +34,10 @@ def print_answer(answer):
         print(f"{EXCERPT_INDENT}{excerpt(chunk.text, EXCERPT_CHARS)}")
     if not answer.cited:
         print()
-        print(NO_CITATION_WARNING)
+        if not answer.not_found and not answer.chunks:
+            print(DIRECT_REPLY_NOTE)
+        else:
+            print(NO_CITATION_WARNING)
 
 
 def run(question, retriever, chat, log_path):

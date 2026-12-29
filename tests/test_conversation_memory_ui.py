@@ -4,6 +4,7 @@ import unittest
 from streamlit.testing.v1 import AppTest
 
 from generation.answer import Answer
+from tests.chat_fakes import BoundError, Search
 from tests.conversation_fixtures import RecordingChat, RecordingRetriever, make_api
 from tests.conversation_ui_helpers import (
     CONVERSATION_KEY,
@@ -40,6 +41,7 @@ from tests.conversation_ui_helpers import (
     user_questions,
 )
 from ui.components.conversations import NEW_CHAT_KEY
+from ui.config import SERVICE_ERROR
 from ui.services.api_client import SAFE_REWRITE_ERROR
 from ui.services.api_types import (
     Exchange,
@@ -355,9 +357,7 @@ class DeletedConversationQuestionTest(unittest.TestCase):
         self.assertEqual(len(env.conversations.list_conversations("user-a")), 1)
 
     def test_typed_question_with_remaining_transient_is_asked_once_in_normal_flow(self):
-        env = build_env(replies=[
-            "Đáp đầu [1].", "Câu lỗi viết lại?", "Đáp lỗi [1].", "Câu gõ mới viết lại?", "Đáp gõ mới [1].",
-        ])
+        env = build_env(replies=["Đáp đầu [1].", "Đáp lỗi [1].", "Đáp gõ mới [1]."])
         first = env.api.ask("Câu đầu", user_id="user-a")
         app = open_chat_app(env.api)
         select_conversation(app, first.conversation_id)
@@ -378,9 +378,7 @@ class DeletedConversationQuestionTest(unittest.TestCase):
                                      env.conversations.list_conversations("user-a")])
 
     def test_pending_question_with_remaining_transient_is_requeued_and_asked_once(self):
-        env = build_env(replies=[
-            "Đáp đầu [1].", "Câu lỗi viết lại?", "Đáp lỗi [1].", "Câu gợi ý viết lại?", "Đáp gợi ý [1].",
-        ])
+        env = build_env(replies=["Đáp đầu [1].", "Đáp lỗi [1].", "Đáp gợi ý [1]."])
         first = env.api.ask("Câu đầu", user_id="user-a")
         app = open_chat_app(env.api)
         select_conversation(app, first.conversation_id)
@@ -406,7 +404,7 @@ class DeletedConversationQuestionTest(unittest.TestCase):
 
 class UnsavedOrderTest(unittest.TestCase):
     def test_first_save_failure_then_saved_second_keeps_both_in_time_order(self):
-        env = build_env(replies=["Đáp 1 [1].", "Câu 2 viết lại?", "Đáp 2 [1]."])
+        env = build_env(replies=["Đáp 1 [1].", "Đáp 2 [1]."])
         fail_question_inserts(env.db_path, "Câu 1")
         app = open_chat_app(env.api)
 
@@ -420,9 +418,7 @@ class UnsavedOrderTest(unittest.TestCase):
         self.assertEqual(len(env.conversations.list_conversations("user-a")), 1)
 
     def test_middle_save_failure_keeps_123_order(self):
-        env = build_env(replies=[
-            "Đáp 1 [1].", "Câu 2 viết lại?", "Đáp 2 [1].", "Câu 3 viết lại?", "Đáp 3 [1].",
-        ])
+        env = build_env(replies=["Đáp 1 [1].", "Đáp 2 [1].", "Đáp 3 [1]."])
         fail_question_inserts(env.db_path, "Câu 2")
         app = open_chat_app(env.api)
 
@@ -436,12 +432,7 @@ class UnsavedOrderTest(unittest.TestCase):
         self.assertEqual(user_questions(app), ["Câu 1", "Câu 2", "Câu 3"])
 
     def test_fourth_question_sees_stored_and_unsaved_history_in_123_order(self):
-        env = build_env(replies=[
-            "Đáp 1 [1].",
-            "Câu 2 viết lại?", "Đáp 2 [1].",
-            "Câu 3 viết lại?", "Đáp 3 [1].",
-            "Câu 4 viết lại?", "Đáp 4 [1].",
-        ])
+        env = build_env(replies=["Đáp 1 [1].", "Đáp 2 [1].", "Đáp 3 [1].", "Đáp 4 [1]."])
         fail_question_inserts(env.db_path, "Câu 2")
         app = open_chat_app(env.api)
 
@@ -453,11 +444,11 @@ class UnsavedOrderTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         self.assertEqual(user_questions(app), ["Câu 1", "Câu 2", "Câu 3", "Câu 4"])
-        rewrite_prompts = [
-            messages[1]["content"] for messages in env.chat.sent
-            if "Lịch sử hội thoại" in messages[1]["content"]
+        history_prompts = [
+            messages[1]["content"] for messages in env.chat.bound_sent
+            if "Ngữ cảnh hội thoại" in messages[1]["content"]
         ]
-        fourth_prompt = next(prompt for prompt in rewrite_prompts if "Câu 4" in prompt)
+        fourth_prompt = next(prompt for prompt in history_prompts if "Câu 4" in prompt)
         positions = [fourth_prompt.index(question) for question in ("Câu 1", "Câu 2", "Câu 3")]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("Đáp 1 [1].", fourth_prompt)
@@ -485,7 +476,7 @@ class MemoryAndFailureUiTest(unittest.TestCase):
     def test_follow_up_uses_history_of_selected_conversation_only_and_hides_rewritten_query(self):
         rewritten = "Làm tại nhà mấy ngày theo chính sách công ty?"
         chat = RecordingChat([
-            "Đáp của hội thoại B [1].", "Đáp A [1].", rewritten, "Kết quả follow-up [1].",
+            "Đáp của hội thoại B [1].", "Đáp A [1].", Search(rewritten), "Kết quả follow-up [1].",
         ])
         env = build_env(replies=[])
         env.chat = chat
@@ -501,37 +492,58 @@ class MemoryAndFailureUiTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         self.assertEqual(env.retriever.queries[-1], rewritten)
-        rewrite_messages = [m for m in chat.sent if "Lịch sử hội thoại" in m[1]["content"]]
-        self.assertTrue(rewrite_messages)
-        rewrite_prompt = rewrite_messages[-1][1]["content"]
-        self.assertIn("Chính sách làm tại nhà", rewrite_prompt)
-        self.assertIn("Đáp A [1].", rewrite_prompt)
-        self.assertNotIn("Chủ đề bí mật hội thoại B", rewrite_prompt)
-        self.assertNotIn("Đáp của hội thoại B [1].", rewrite_prompt)
+        history_messages = [m for m in chat.sent if "Ngữ cảnh hội thoại" in m[1]["content"]]
+        self.assertTrue(history_messages)
+        history_prompt = history_messages[-1][1]["content"]
+        self.assertIn("Chính sách làm tại nhà", history_prompt)
+        self.assertIn("Đáp A [1].", history_prompt)
+        self.assertIn("Vậy điều kiện phạt ra sao?", history_prompt)
+        self.assertNotIn("Chủ đề bí mật hội thoại B", history_prompt)
+        self.assertNotIn("Đáp của hội thoại B [1].", history_prompt)
         self.assertIn("Vậy điều kiện phạt ra sao?", user_questions(app))
         main_markdown = [m.value for message in app.chat_message for m in message.markdown]
         self.assertNotIn(rewritten, main_markdown)
 
-    def test_rewrite_failure_shows_exact_safe_message_and_persists_question(self):
-        env = build_env(replies=["Đáp đầu [1].", "   "])
+    def test_follow_up_model_failure_shows_service_error_and_persists_question(self):
+        env = build_env(replies=["Đáp đầu [1].", BoundError(ConnectionError("refused"))])
         first = env.api.ask("Câu đầu tiên", user_id="user-a")
         queries_before = list(env.retriever.queries)
         app = open_chat_app(env.api)
         select_conversation(app, first.conversation_id)
 
         with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
-            ask(app, "Câu tiếp lỗi rewrite")
+            ask(app, "Câu tiếp lỗi model")
 
         self.assertEqual(app.exception, [])
-        self.assertIn(SAFE_REWRITE_ERROR, [element.value for element in app.error])
-        self.assertEqual(SAFE_REWRITE_ERROR, "Đã có lỗi xảy ra, vui lòng thử lại sau.")
-        self.assertIn("Câu tiếp lỗi rewrite", user_questions(app))
+        self.assertIn(SERVICE_ERROR, [element.value for element in app.error])
+        self.assertNotIn(SAFE_REWRITE_ERROR, [element.value for element in app.error])
+        self.assertIn("Câu tiếp lỗi model", user_questions(app))
         self.assertEqual(env.retriever.queries, queries_before)
 
         reopened = open_chat_app(reopen_api(env))
         select_conversation(reopened, first.conversation_id)
-        self.assertIn(SAFE_REWRITE_ERROR, [element.value for element in reopened.error])
-        self.assertIn("Câu tiếp lỗi rewrite", user_questions(reopened))
+        self.assertIn(SERVICE_ERROR, [element.value for element in reopened.error])
+        self.assertIn("Câu tiếp lỗi model", user_questions(reopened))
+
+    def test_history_read_failure_shows_exact_safe_message(self):
+        from unittest.mock import patch
+        env = build_env(replies=["Đáp đầu [1]."])
+        first = env.api.ask("Câu đầu tiên", user_id="user-a")
+        app = open_chat_app(env.api)
+        select_conversation(app, first.conversation_id)
+        queries_before = list(env.retriever.queries)
+
+        with patch.object(env.conversations, "history_exchanges", side_effect=RuntimeError("history boom")):
+            with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
+                ask(app, "Câu tiếp lỗi đọc lịch sử")
+
+        self.assertEqual(app.exception, [])
+        self.assertIn(
+            "Đã có lỗi xảy ra, vui lòng thử lại sau.",
+            [element.value for element in app.error],
+        )
+        self.assertEqual(env.retriever.queries, queries_before)
+        self.assertIn("Câu tiếp lỗi đọc lịch sử", user_questions(app))
 
     def test_sqlite_save_failure_keeps_transient_answer_until_new_session(self):
         env = build_env(replies=["Đáp đầu [1]."])
@@ -540,7 +552,7 @@ class MemoryAndFailureUiTest(unittest.TestCase):
 
         app = open_chat_app(env.api)
         select_conversation(app, first.conversation_id)
-        env.chat.replies.extend(["Câu hỏi viết lại độc lập?", "Đáp tạm khi DB lỗi [1]."])
+        env.chat.replies.extend(["Đáp tạm khi DB lỗi [1]."])
 
         with self.assertLogs("ui.services.exchange_flow", level="ERROR"):
             ask(app, "Câu follow-up lưu lỗi")

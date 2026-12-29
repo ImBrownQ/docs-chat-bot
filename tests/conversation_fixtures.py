@@ -1,11 +1,10 @@
 import tempfile
 from pathlib import Path
 
-from langchain_core.messages import AIMessage
-
 from conversations.service import ConversationService
 from conversations.settings import DemoUser
 from conversations.store import ConversationStore
+from tests.chat_fakes import RecordingChat as RecordingChat
 from tests.store_fakes import make_chunk, memory_files_table, vector_at_rank
 from tests.test_ask import temporary_log_path
 from tests.test_retriever import retriever_for
@@ -22,21 +21,6 @@ def temporary_db_path():
 def make_conversation_client(path=None):
     service = ConversationService(ConversationStore(path or temporary_db_path()), USERS)
     return ConversationClient(service)
-
-
-class RecordingChat:
-    model = "fake-chat"
-
-    def __init__(self, replies):
-        self.replies = list(replies)
-        self.sent = []
-
-    def invoke(self, messages):
-        self.sent.append(messages)
-        reply = self.replies.pop(0)
-        if isinstance(reply, Exception):
-            raise reply
-        return AIMessage(content=reply)
 
 
 class RecordingRetriever:

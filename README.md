@@ -38,7 +38,7 @@ MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, 
 
 ## Chạy
 
-Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull qwen3.5:9b-mlx`.
+Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull gemma4:12b-mlx`.
 
 Cần Qdrant (kho vector) chạy bằng Docker: `docker compose up -d qdrant` (file `docker-compose.yml`; chỉ mở cổng `127.0.0.1:6333` cho máy này, dữ liệu ở `.qdrant/`, tắt gửi thống kê). Lần nạp đầu tải model BM25 `Qdrant/bm25` (vài MB) về `.venvs/fastembed/`, sau đó chạy không cần mạng. Biến môi trường: `QDRANT_URL` (mặc định `http://localhost:6333`), `COLLECTION_PREFIX` (mặc định rỗng: collection `chunks` và `files`).
 
@@ -62,7 +62,7 @@ Lịch sử hội thoại lưu trong `logs/conversations.sqlite3` (gitignore; đ
 export CONVERSATION_DEMO_USERS='[{"user_id":"demo-an","display_name":"Nguyễn Văn An"},{"user_id":"demo-binh","display_name":"Trần Thị Bình"}]'
 ```
 
-Câu hỏi tiếp theo được viết lại theo tối đa 5 lượt gần nhất trước khi tìm tài liệu; chỉ các chunk tìm được ở lượt hiện tại được dùng làm nguồn trả lời.
+Model tự trả lời trực tiếp các câu chào hỏi, cảm ơn hoặc hỏi về chính nó (không tra cứu tài liệu); mọi câu hỏi khác đều gọi công cụ `search_documents` để tìm tài liệu trước khi trả lời, dùng tối đa 5 lượt hội thoại gần nhất làm ngữ cảnh để tạo query tìm kiếm cho câu hỏi tiếp theo. Chỉ các chunk tìm được ở lượt hiện tại được dùng làm nguồn trả lời. Câu trả lời trực tiếp không có chunk và không hiện cảnh báo thiếu nguồn.
 
 Embedding và chat gọi Ollama qua LangChain (`langchain-ollama`); tìm kiếm là một retriever LangChain (`retrieval/retriever.py`) dùng `QdrantVectorStore` (`langchain-qdrant`) tìm hybrid: vector ngữ nghĩa + từ khoá BM25 (giữ dấu tiếng Việt), trộn bằng RRF. LangChain chỉ gửi trace lên LangSmith khi đặt một trong các biến `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` thành `true`; dự án không đặt biến nào, nên không có dữ liệu nào rời máy.
 

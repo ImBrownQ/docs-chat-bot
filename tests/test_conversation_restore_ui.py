@@ -8,6 +8,7 @@ from conversations.models import ExchangeDraft
 from conversations.service import ConversationService
 from conversations.store import ConversationStore
 from ingestion.store import replace_source
+from tests.chat_fakes import DirectReply
 from tests.conversation_fixtures import make_api
 from tests.conversation_ui_helpers import (
     USERS,
@@ -24,6 +25,7 @@ from tests.conversation_ui_helpers import (
 )
 from tests.store_fakes import make_chunk, memory_table, vector_at_rank
 from tests.test_qa_log import read_lines
+from ui.components.answer import DIRECT_REPLY_NOTE, NO_CITATION_WARNING
 from ui.components.sources import DOWNLOAD_BUTTON, FILE_MISSING_NOTE, FULL_TEXT_BUTTON
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import SAFE_REWRITE_ERROR
@@ -159,6 +161,22 @@ class SnapshotRestoreTest(unittest.TestCase):
         self.assertNotIn("rewritten secret query", text)
         self.assertEqual([b for b in app.button if b.label in ("Hữu ích", "Chưa đúng")], [])
 
+
+    def test_direct_reply_line_survives_reopening_the_conversation(self):
+        env = build_env(replies=[DirectReply("Chào bạn!")])
+        exchange = env.api.ask("Chào bạn", user_id="user-a")
+        self.assertEqual(exchange.answer.chunks, ())
+
+        app = open_chat_app(reopen_api(env))
+        select_conversation(app, exchange.conversation_id)
+
+        self.assertEqual(app.exception, [])
+        reply = assistant_replies(app)[0]
+        self.assertIn("Chào bạn!", [markdown.value for markdown in reply.markdown])
+        self.assertIn(DIRECT_REPLY_NOTE, [caption.value for caption in reply.caption])
+        self.assertEqual(DIRECT_REPLY_NOTE, "Trả lời trực tiếp, không tra cứu tài liệu.")
+        self.assertEqual([warning.value for warning in reply.warning], [])
+        self.assertNotIn(NO_CITATION_WARNING, [caption.value for caption in reply.caption])
 
     def test_duplicate_library_titles_stay_disambiguated_for_a_cited_snapshot(self):
         source_a = "data/hop_dong_a.pdf"

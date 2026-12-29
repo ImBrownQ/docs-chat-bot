@@ -1,6 +1,7 @@
 """Draw one answer: its text, sources, charts from the source tables, and a way on when nothing was found."""
 import streamlit as st
 
+from generation.answer import DIRECT_REPLY_NOTE
 from ui.components.charts.maker import render_chart_maker
 from ui.components.document_names import display_name
 from ui.components.reply_context import ReplyContext
@@ -86,5 +87,8 @@ def render_answer(question, answer, record_id, names, table_chunks, context: Rep
         if answer.citations:
             render_sources(answer.citations, record_id, names, load_file, file_exists)
         if not answer.cited:
-            st.warning(NO_CITATION_WARNING)
+            if not answer.chunks:
+                st.caption(DIRECT_REPLY_NOTE)
+            else:
+                st.warning(NO_CITATION_WARNING)
     render_charts(question, answer, record_id, names, table_chunks, context)

@@ -2,7 +2,6 @@ import base64
 import dataclasses
 import unittest
 
-from langchain_core.messages import AIMessage
 from streamlit.testing.v1 import AppTest
 
 from generation.prompt import NOT_FOUND
@@ -10,6 +9,7 @@ from ingestion.file_status import save_status
 from ingestion.ollama import OllamaError
 from ingestion.store import replace_source
 from retrieval.retriever import EMPTY_INDEX_MESSAGE, EmptyIndexError
+from tests.chat_fakes import DirectReply, RecordingChat
 from tests.store_fakes import (
     make_chunk,
     memory_files_table,
@@ -23,7 +23,7 @@ from tests.test_ask import FailingChat, temporary_log_path
 from tests.test_file_status import make_status
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-from ui.components.answer import NO_CITATION_WARNING
+from ui.components.answer import DIRECT_REPLY_NOTE, NO_CITATION_WARNING
 from ui.components.conversations import NEW_CHAT_KEY
 from ui.components.sources import FULL_TEXT_BUTTON
 from ui.config import SERVICE_ERROR
@@ -73,18 +73,11 @@ def assistant_messages(app):
     return [message for message in app.chat_message if message.name == "assistant"]
 
 
-class AnswerThenFail:
+class AnswerThenFail(RecordingChat):
     """Answers the first question; Ollama is down for the next one."""
-    model = "fake-chat"
 
     def __init__(self):
-        self.calls = 0
-
-    def invoke(self, messages):
-        self.calls += 1
-        if self.calls > 1:
-            raise OllamaError("Không kết nối được Ollama.")
-        return AIMessage(content="Hai ngày [1].")
+        super().__init__(["Hai ngày [1].", OllamaError("Không kết nối được Ollama.")])
 
 
 class AnswerTest(unittest.TestCase):
@@ -129,6 +122,19 @@ class AnswerTest(unittest.TestCase):
         reply = assistant_messages(app)[0]
         self.assertEqual([warning.value for warning in reply.warning], [NO_CITATION_WARNING])
         self.assertNotIn("**Nguồn (1)**", [markdown.value for markdown in reply.markdown])
+
+    def test_direct_reply_shows_quiet_line_and_no_missing_citation_warning(self):
+        app = ask(open_page(RecordingChat([DirectReply("Chào bạn!")])))
+
+        self.assertEqual(app.exception, [])
+        reply = assistant_messages(app)[0]
+        values = [markdown.value for markdown in reply.markdown]
+        self.assertIn("Chào bạn!", values)
+        self.assertNotIn("**Nguồn (1)**", values)
+        self.assertEqual([warning.value for warning in reply.warning], [])
+        self.assertIn(DIRECT_REPLY_NOTE, [caption.value for caption in reply.caption])
+        self.assertEqual(DIRECT_REPLY_NOTE, "Trả lời trực tiếp, không tra cứu tài liệu.")
+        self.assertNotIn(NO_CITATION_WARNING, [caption.value for caption in reply.caption])
 
     def test_input_is_locked_while_answering(self):
         app = ask(open_page(FixedChat("Hai ngày [1].")))
@@ -391,6 +397,14 @@ class NextStepTest(unittest.TestCase):
 
         self.assertEqual(len(app.get("vega_lite_chart")), 1)
 
+    def test_direct_reply_with_chart_request_has_no_chunks_and_no_chart(self):
+        app = ask(open_page(RecordingChat([DirectReply("Chào bạn!")]), table=table_store()),
+                  "vẽ biểu đồ giá theo căn")
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.get("vega_lite_chart")), 0)
+        self.assertIn("Chào bạn!", [markdown.value for markdown in assistant_messages(app)[0].markdown])
+
     def test_chart_loads_every_part_of_the_table_from_the_document(self):
         header = "| Tháng | Thu |\n|---|---|\n"
         first = dataclasses.replace(make_chunk(0, header + "\n".join(
@@ -442,7 +456,8 @@ class InterfaceTest(unittest.TestCase):
         submit.run()
 
         self.assertEqual(app.exception, [])
-        self.assertEqual(len(chat.sent), 1)
+        self.assertEqual(len(chat.bound_sent), 1)
+        self.assertEqual(len(chat.plain_sent), 1)
         self.assertEqual(len(assistant_messages(app)), 1)
 
     def test_summary_card_opens_the_library(self):

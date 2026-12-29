@@ -1,4 +1,4 @@
-"""Bounded recent conversation turns used by follow-up rewriting and the answer prompt."""
+"""Bounded recent conversation turns used as context for the answer prompt and tool search."""
 from dataclasses import dataclass
 
 MAX_HISTORY_TURNS = 5

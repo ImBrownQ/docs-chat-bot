@@ -14,11 +14,30 @@ def comparable(text):
     return clean_text(text).casefold()
 
 
+def quoted_matches(text):
+    """Each quoted span as (the whole quoted text with its marks, the text inside them)."""
+    matches = []
+    for match in QUOTED.finditer(text):
+        inner = ""
+        for group in match.groups():
+            if group:
+                inner = group
+                break
+        matches.append((match.group(0), inner))
+    return matches
+
+
+def quoted_spans(text):
+    spans = []
+    for match in QUOTED.finditer(text):
+        spans.append(match.span())
+    return spans
+
+
 def quoted_phrases(question):
     phrases = []
-    for groups in QUOTED.findall(question):
-        phrase = "".join(groups)         # only the group of the quote style that matched is not empty
-        phrases.append(comparable(phrase))
+    for _quoted, inner in quoted_matches(question):
+        phrases.append(comparable(inner))
     return phrases
 
 

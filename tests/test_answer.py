@@ -1,31 +1,37 @@
 import unittest
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from generation.answer import answer_question, says_not_found
+from generation.document_search import SEARCH_TOOL, SEARCH_TOOL_NAME
 from generation.prompt import NOT_FOUND
+from ingestion.errors import ServiceError
 from ingestion.ollama import OllamaError
 from retrieval.retriever import EmptyIndexError
+from tests.chat_fakes import BoundError, DirectReply, FixedChat, RecordingChat, Search, ToolCalls
 from tests.store_fakes import memory_table, stored_table
 from tests.test_retriever import retriever_for
 
 
-class FixedChat:
-    """Answers every question with the same text and keeps the messages it was sent."""
-    model = "fake-chat"
+class QueriesRetriever:
+    """Returns fixed documents and records every query it was asked."""
 
-    def __init__(self, text):
-        self.text = text
-        self.sent = []
+    def __init__(self, documents):
+        self.documents = list(documents)
+        self.queries = []
 
-    def invoke(self, messages):
-        self.sent.append(messages)
-        return AIMessage(content=self.text)
+    def invoke(self, query):
+        self.queries.append(query)
+        return list(self.documents)
 
 
 def refuse_connection(messages):
     """What the ollama library raises when the server is down."""
     raise ConnectionError("Failed to connect to Ollama.")
+
+
+def tool_messages(messages):
+    return [message for message in messages if isinstance(message, ToolMessage)]
 
 
 def ask(text):
@@ -84,7 +90,8 @@ class AnswerQuestionTest(unittest.TestCase):
 
         answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
-        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", chat.sent[0][1]["content"])
+        [tool_message] = tool_messages(chat.plain_sent[0])
+        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", tool_message.content)
 
     def test_answer_keeps_every_found_chunk(self):
         answer = ask("Nhân viên làm tại nhà hai ngày [1].")
@@ -95,14 +102,190 @@ class AnswerQuestionTest(unittest.TestCase):
     def test_not_found_keeps_found_chunks(self):
         self.assertEqual(len(ask(NOT_FOUND).chunks), 5)
 
-    def test_empty_index_propagates_without_calling_chat(self):
+    def test_direct_reply_skips_search(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([DirectReply("  Chào bạn!  ")])
+
+        answer = answer_question("Chào bạn", retriever, chat)
+
+        self.assertEqual(answer.text, "Chào bạn!")
+        self.assertEqual(answer.citations, ())
+        self.assertIs(answer.cited, False)
+        self.assertIs(answer.not_found, False)
+        self.assertEqual(answer.chunks, ())
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 1)
+        self.assertEqual(chat.plain_sent, [])
+        self.assertEqual(chat.bound_tools, [[SEARCH_TOOL]])
+
+    def test_tool_call_then_answer_uses_the_search_result(self):
+        retriever = retriever_for(stored_table())
+        chat = RecordingChat(["Hai ngày mỗi tuần [1]."])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        self.assertTrue(answer.cited)
+        self.assertEqual(answer.chunks[0].chunk_id, "data/a.pdf#0")
+        self.assertEqual(len(answer.chunks), 5)
+        self.assertEqual(len(chat.bound_sent), 1)
+        self.assertEqual(len(chat.plain_sent), 1)
+        serialized = str(chat.plain_sent[0])
+        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", serialized)
+        self.assertIn("Câu hỏi: Hỏi gì?", serialized)
+
+    def test_first_model_call_error_raises_ollama_error_before_search(self):
+        retriever = QueriesRetriever([])
+        chat = RecordingChat([BoundError(ConnectionError("refused"))])
+
+        with self.assertRaises(OllamaError) as caught:
+            answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(caught.exception.hint, "ollama serve")
+        self.assertEqual(retriever.queries, [])
+
+    def test_second_model_call_error_raises_ollama_error_after_search(self):
+        retriever = QueriesRetriever([])
+        chat = RecordingChat([ConnectionError("refused")])
+
+        with self.assertRaises(OllamaError) as caught:
+            answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(caught.exception.hint, "ollama serve")
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+
+    def test_retriever_error_is_not_wrapped_into_chat_ollama_error(self):
+        class BrokenRetriever:
+            def invoke(self, query):
+                raise ConnectionError("search backend down")
+
+        chat = RecordingChat(["ok [1]."])
+
+        with self.assertRaises(ConnectionError):
+            answer_question("Hỏi gì?", BrokenRetriever(), chat)
+
+    def test_retriever_service_error_propagates_unchanged(self):
+        class BrokenRetriever:
+            def invoke(self, query):
+                raise ServiceError("embedder failed", hint="fix embedder")
+
+        chat = RecordingChat(["ok [1]."])
+
+        with self.assertRaises(ServiceError) as caught:
+            answer_question("Hỏi gì?", BrokenRetriever(), chat)
+
+        self.assertEqual(str(caught.exception), "embedder failed")
+        self.assertEqual(caught.exception.hint, "fix embedder")
+
+    def test_not_found_without_search_forces_one_search_and_answers(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([DirectReply(NOT_FOUND), "Hai ngày mỗi tuần [1]."])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        self.assertFalse(answer.not_found)
+        self.assertEqual(answer.rewritten_question, "")
+        messages = chat.plain_sent[0]
+        assistant = messages[2]
+        self.assertIsInstance(assistant, AIMessage)
+        self.assertEqual(len(assistant.tool_calls), 1)
+        self.assertEqual(assistant.tool_calls[0]["name"], SEARCH_TOOL_NAME)
+        self.assertEqual(assistant.tool_calls[0]["args"], {"query": "Hỏi gì?"})
+        [tool_message] = tool_messages(messages)
+        self.assertEqual(tool_message.tool_call_id, assistant.tool_calls[0]["id"])
+        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", tool_message.content)
+
+    def test_not_found_sentence_after_apology_without_search_forces_search(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([
+            DirectReply("Xin lỗi. Không tìm thấy thông tin này trong tài liệu."),
+            "Hai ngày mỗi tuần [1].",
+        ])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        assistant = chat.plain_sent[0][2]
+        self.assertIsInstance(assistant, AIMessage)
+        self.assertEqual(assistant.tool_calls[0]["args"], {"query": "Hỏi gì?"})
+
+    def test_not_found_sentence_with_citation_lead_in_without_search_forces_search(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([
+            DirectReply("[1] KHÔNG TÌM THẤY THÔNG TIN NÀY TRONG TÀI LIỆU."),
+            "Hai ngày mỗi tuần [1].",
+        ])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        assistant = chat.plain_sent[0][2]
+        self.assertIsInstance(assistant, AIMessage)
+        self.assertEqual(assistant.tool_calls[0]["args"], {"query": "Hỏi gì?"})
+
+    def test_blank_without_search_forces_one_search_and_answers(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([DirectReply("   "), "Hai ngày mỗi tuần [1]."])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        messages = chat.plain_sent[0]
+        assistant = messages[2]
+        self.assertEqual(len(assistant.tool_calls), 1)
+        self.assertEqual(assistant.tool_calls[0]["args"], {"query": "Hỏi gì?"})
+        [tool_message] = tool_messages(messages)
+        self.assertEqual(tool_message.tool_call_id, assistant.tool_calls[0]["id"])
+
+    def test_every_tool_call_id_gets_a_tool_message(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        calls = [
+            {"name": SEARCH_TOOL_NAME, "args": {"query": "câu một"}, "id": "call-one"},
+            {"name": SEARCH_TOOL_NAME, "args": {"query": "câu hai"}, "id": "call-two"},
+        ]
+        chat = RecordingChat([ToolCalls(calls), "Đáp [1]."])
+
+        answer_question("Hỏi gì?", retriever, chat)
+
+        messages = chat.plain_sent[0]
+        [assistant] = [message for message in messages if isinstance(message, AIMessage)]
+        self.assertEqual([call["id"] for call in assistant.tool_calls], ["call-one", "call-two"])
+        replied = tool_messages(messages)
+        self.assertEqual([message.tool_call_id for message in replied], ["call-one", "call-two"])
+        self.assertIn("[1] (a.pdf · trang 1 · Chương 1)", replied[0].content)
+        self.assertNotIn("[1] (a.pdf · trang 1 · Chương 1)", replied[1].content)
+        self.assertTrue(replied[1].content.strip())
+
+    def test_rewritten_question_is_the_search_query_when_it_differs(self):
+        documents = retriever_for(stored_table()).invoke("x")
+        retriever = QueriesRetriever(documents)
+        chat = RecordingChat([Search("Câu độc lập?"), "Đáp [1]."])
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Câu độc lập?"])
+        self.assertEqual(answer.rewritten_question, "Câu độc lập?")
+
+    def test_empty_index_propagates_from_search_before_plain_reply(self):
         chat = FixedChat("ok")
         table = memory_table()
 
         with self.assertRaises(EmptyIndexError):
             answer_question("Hỏi gì?", retriever_for(table), chat)
 
-        self.assertEqual(chat.sent, [])
+        self.assertEqual(chat.plain_sent, [])
 
     def test_ollama_down_while_answering_raises_ollama_error(self):
         chat = FixedChat("ok")

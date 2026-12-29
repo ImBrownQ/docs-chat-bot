@@ -5,11 +5,10 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from langchain_core.messages import AIMessage
-
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
+from tests.chat_fakes import RecordingChat
 from tests.store_fakes import memory_table, stored_table
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
@@ -22,18 +21,9 @@ def make_question(identifier):
                     evidence=["hai ngày"], kind="note", requires="text")
 
 
-class FailOnSecond:
+def fail_on_second():
     """Times out on the second question only."""
-    model = "fake-chat"
-
-    def __init__(self):
-        self.calls = 0
-
-    def invoke(self, messages):
-        self.calls += 1
-        if self.calls == 2:
-            raise TimeoutError("read timed out")
-        return AIMessage(content="Hai ngày [1].")
+    return RecordingChat(["Hai ngày [1].", TimeoutError("read timed out"), "Hai ngày [1]."])
 
 
 def store_and_retriever(table):
@@ -70,7 +60,7 @@ class AnswerAllTest(unittest.TestCase):
 
         with self.assertLogs("eval.answers", level="ERROR"):
             rows, _output = quietly(answer_all, questions, retriever_for(stored_table()),
-                                    FailOnSecond(), report_path)
+                                    fail_on_second(), report_path)
 
         self.assertEqual([row["error"] for row in rows], ["", "read timed out", ""])
 

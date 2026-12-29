@@ -4,24 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generation.ask import main, run
+from generation.ask import DIRECT_REPLY_NOTE, NO_CITATION_WARNING, main, run
 from generation.prompt import NOT_FOUND
 from ingestion.ollama import OllamaError
 from ingestion.store import replace_source
+from tests.chat_fakes import DirectReply, FailingChat, FixedChat, RecordingChat
 from tests.store_fakes import make_chunk, memory_table, stored_table, vector_at_rank
-from tests.test_answer import FixedChat
 from tests.test_qa_log import read_lines
 from tests.test_retriever import retriever_for
-
-
-class FailingChat:
-    model = "fake-chat"
-
-    def __init__(self, error):
-        self.error = error
-
-    def invoke(self, messages):
-        raise self.error
 
 
 def temporary_log_path():
@@ -63,6 +53,16 @@ class RunTest(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         self.assertIn("⚠ Câu trả lời không có trích dẫn.", output)
+
+    def test_direct_reply_prints_quiet_line_instead_of_citation_warning(self):
+        exit_code, output = run_quietly(RecordingChat([DirectReply("Chào bạn!")]))
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Chào bạn!", output)
+        self.assertIn(DIRECT_REPLY_NOTE, output)
+        self.assertEqual(DIRECT_REPLY_NOTE, "Trả lời trực tiếp, không tra cứu tài liệu.")
+        self.assertNotIn(NO_CITATION_WARNING, output)
+        self.assertNotIn("⚠", output)
 
     def test_not_found_prints_only_the_sentence(self):
         exit_code, output = run_quietly(FixedChat(f"{NOT_FOUND} Lưu ý: đoạn [1]."))
