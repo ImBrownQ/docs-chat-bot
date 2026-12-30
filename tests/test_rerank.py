@@ -7,7 +7,13 @@ from langchain_core.retrievers import BaseRetriever
 from ingestion.chunking import embedding_text
 from ingestion.errors import ServiceError
 from ingestion.models import Chunk
-from retrieval.rerank import RerankError, RerankRetriever, build_retriever, load_reranker
+from retrieval.rerank import (
+    RERANK_BATCH_SIZE,
+    RerankError,
+    RerankRetriever,
+    build_retriever,
+    load_reranker,
+)
 from retrieval.retriever import ChunkRetriever, chunk_to_document, document_to_chunk
 from tests.store_fakes import QuestionEmbedder, stored_table
 
@@ -18,6 +24,10 @@ REAL_MODEL = "BAAI/bge-reranker-v2-m3-int8"
 def make_chunk(number, title="Quy chế", heading=("Chương 1",), text=None):
     return Chunk(chunk_id=f"data/a.pdf#{number}", source="data/a.pdf", title=title, heading_path=heading,
                  text=text or f"đoạn {number}", pages=(1,), element_kinds=("paragraph",))
+
+
+def scored_document(number, score):
+    return chunk_to_document(make_chunk(number, text=f"đoạn {score}"))
 
 
 class FixedRetriever(BaseRetriever):
@@ -31,9 +41,11 @@ class RecordingScorer:
     """Scores a passage by the number at its end; keeps the passages it was given."""
     def __init__(self):
         self.passages = []
+        self.batch_size = None
 
-    def rerank(self, query, passages):
+    def rerank(self, query, passages, batch_size=None):
         self.passages = list(passages)
+        self.batch_size = batch_size
         return [float(passage.rsplit(" ", 1)[-1]) for passage in self.passages]
 
 
@@ -65,6 +77,111 @@ class RerankRetrieverTest(unittest.TestCase):
         [document] = retriever.invoke("câu hỏi")
 
         self.assertEqual(document_to_chunk(document), chunk)
+
+    def test_far_below_best_and_below_good_score_is_dropped(self):
+        documents = [scored_document(1, 10), scored_document(2, -2.1)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1"])
+
+    def test_good_score_keeps_chunk_far_below_the_best(self):
+        documents = [scored_document(1, -0.1), scored_document(2, 7.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1", "data/a.pdf#2"])
+
+    def test_exactly_at_good_score_is_kept(self):
+        documents = [scored_document(1, -2.0), scored_document(2, 7.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1", "data/a.pdf#2"])
+
+    def test_below_good_score_is_dropped(self):
+        documents = [scored_document(1, -2.1), scored_document(2, 7.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#2"])
+
+    def test_exactly_at_margin_from_a_moderate_best_is_kept(self):
+        documents = [scored_document(1, -5.0), scored_document(2, 0.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1", "data/a.pdf#2"])
+
+    def test_below_margin_from_a_moderate_best_is_dropped(self):
+        documents = [scored_document(1, -5.1), scored_document(2, 0.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#2"])
+
+    def test_exactly_at_floor_from_a_low_best_is_kept(self):
+        documents = [scored_document(1, -7.0), scored_document(2, -3.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1", "data/a.pdf#2"])
+
+    def test_below_floor_from_a_low_best_is_dropped(self):
+        documents = [scored_document(1, -7.1), scored_document(2, -3.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#2"])
+
+    def test_scores_one_passage_at_a_time(self):
+        scorer = RecordingScorer()
+        documents = [scored_document(1, 1.0)]
+
+        RerankRetriever(base=FixedRetriever(documents=documents), scorer=scorer).invoke("câu hỏi")
+
+        self.assertEqual(RERANK_BATCH_SIZE, 1)
+        self.assertEqual(scorer.batch_size, RERANK_BATCH_SIZE)
+
+    def test_below_floor_is_dropped_although_inside_margin(self):
+        documents = [scored_document(1, -7.5), scored_document(2, -5)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#2"])
+
+    def test_exactly_at_floor_is_kept(self):
+        documents = [scored_document(1, -7.0), scored_document(2, -2.0)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1", "data/a.pdf#2"])
+
+    def test_best_chunk_is_kept_below_the_floor(self):
+        documents = [scored_document(1, -10), scored_document(2, -10.5)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=2)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#1"])
+
+    def test_search_order_is_preserved_after_dropping(self):
+        documents = [scored_document(3, 8), scored_document(9, -2.1), scored_document(1, 10), scored_document(7, 9)]
+        retriever = RerankRetriever(base=FixedRetriever(documents=documents), scorer=RecordingScorer(), top_k=4)
+
+        found = [document_to_chunk(document).chunk_id for document in retriever.invoke("câu hỏi")]
+
+        self.assertEqual(found, ["data/a.pdf#3", "data/a.pdf#1", "data/a.pdf#7"])
 
     def test_no_candidates_gives_no_documents(self):
         retriever = RerankRetriever(base=FixedRetriever(documents=[]), scorer=RecordingScorer())

@@ -14,6 +14,30 @@ from ingestion.settings import RERANK_CANDIDATES, RERANK_MODEL, SPARSE_CACHE
 from retrieval.retriever import TOP_K, ChunkRetriever, document_to_chunk
 
 TURN_OFF_HINT = "Cần mạng ở lần chạy đầu để tải model re-rank; hoặc tắt re-rank: RERANK_MODEL="
+SCORE_MARGIN = 5.0
+GOOD_SCORE = -2.0
+SCORE_FLOOR = -7.0
+RERANK_BATCH_SIZE = 1
+
+
+def select_documents(candidates, scores, top_k):
+    best_first = sorted(range(len(candidates)), key=scores.__getitem__, reverse=True)
+    # The best top_k, given in the search (RRF) order: in score order the model lost exact-value answers.
+    picked = best_first[:top_k]
+    if not picked:
+        return []
+    # Reading the prompt is most of the answer time: measured 30/12/2026, this keeps the evidence of
+    # 216 of 216 eval questions and 47 of 47 unseen questions that had it, with about a third less chunk
+    # text; thresholds fit the default RERANK_MODEL scale, measure again when changing the model.
+    best_index = picked[0]
+    best_score = scores[best_index]
+    threshold = max(min(best_score - SCORE_MARGIN, GOOD_SCORE), SCORE_FLOOR)
+    kept = []
+    for index in picked:
+        if index == best_index or scores[index] >= threshold:
+            kept.append(index)
+    kept.sort()
+    return [candidates[index] for index in kept]
 
 
 class RerankError(ServiceError):
@@ -31,7 +55,7 @@ def load_reranker(model_name, cache_dir=SPARSE_CACHE, local_files_only=False):
 
 class RerankRetriever(BaseRetriever):
     base: Any               # gives the candidates, e.g. a ChunkRetriever with more than top_k results
-    scorer: Any = None      # has rerank(question, passages) -> scores; None loads model_name on the first question
+    scorer: Any = None      # has rerank(question, passages, batch_size=...) -> scores
     model_name: str = RERANK_MODEL
     top_k: int = TOP_K
 
@@ -41,11 +65,10 @@ class RerankRetriever(BaseRetriever):
             return []
         scorer = self.scorer or load_reranker(self.model_name)
         passages = [embedding_text(document_to_chunk(document)) for document in candidates]
-        scores = list(scorer.rerank(query, passages))
-        best_first = sorted(range(len(candidates)), key=scores.__getitem__, reverse=True)
-        # The best top_k, given in the search (RRF) order: in score order the model lost exact-value answers.
-        kept = sorted(best_first[:self.top_k])
-        return [candidates[index] for index in kept]
+        # A batch is padded to its longest passage: one at a time takes 0.75 s instead of 1.15 s for 10
+        # passages, and with this int8 model a score no longer depends on the other passages.
+        scores = list(scorer.rerank(query, passages, batch_size=RERANK_BATCH_SIZE))
+        return select_documents(candidates, scores, self.top_k)
 
 
 def build_retriever(table, embedder, rerank_model=RERANK_MODEL, candidates=RERANK_CANDIDATES):
