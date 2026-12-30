@@ -33,6 +33,8 @@ class Answer:
 
 
 NOT_FOUND_SENTENCE = NOT_FOUND.rstrip(".").casefold()
+# Heuristic: a pointer to a source is shorter than an answer.
+MIN_ANSWER_WORDS = 5
 SENTENCE_END = (".", "!", "\n")
 ENDED_SENTENCE = re.compile(r"[.!?](\s|$)")
 
@@ -63,7 +65,8 @@ def says_not_found(text):
 
 def answers_after_not_found(text, citations):
     """A challenge reply may mention the earlier not-found sentence and then answer:
-    there is a lead-in before it, and words with a valid [n] after it."""
+    there is a lead-in before it, and at least MIN_ANSWER_WORDS words with a valid [n] after it.
+    A reply that opens with the not-found sentence has no lead-in and is reduced as in a normal turn."""
     parts = not_found_parts(text)
     if parts is None:
         return False
@@ -73,7 +76,7 @@ def answers_after_not_found(text, citations):
     if not set(cited_numbers(after)) & {number for number, _chunk in citations}:
         return False
     without_citations = CITATION_PATTERN.sub("", after)
-    return bool(re.search(r"\w", without_citations))
+    return len(re.findall(r"\w+", without_citations)) >= MIN_ANSWER_WORDS
 
 
 def answer_question(question, retriever, chat, history=()):
