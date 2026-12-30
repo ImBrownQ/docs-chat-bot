@@ -36,8 +36,9 @@ CHALLENGE_ANSWER_RULE = (
     "không đổi theo lời người dùng; chỉ nói câu trả lời trước sai hoặc thiếu khi câu trả lời trước mâu thuẫn với "
     "đoạn hoặc bỏ sót đúng dữ kiện người dùng đang hỏi lại; nếu câu trả lời trước đã đúng ở dữ kiện được hỏi lại thì "
     "khẳng định là đúng, không coi việc đoạn có thêm chi tiết khác là câu trả lời trước sai; khi câu trả lời trước "
-    "có nhiều dữ kiện được hỏi lại, nêu đủ các dữ kiện đó theo đoạn. Không đoán lý do kỹ thuật vì sao lần trước trả "
-    "lời khác. Không đáp lại lời xúc phạm."
+    "có nhiều dữ kiện được hỏi lại, nêu đủ các dữ kiện đó theo đoạn. Nếu lịch sử có nhiều câu trả lời trước, nói rõ "
+    "câu nào đúng, câu nào sai theo nội dung. Khi người dùng hỏi nguồn hoặc cần trích dẫn, nêu tên tài liệu và mục, "
+    "không chỉ [n]. Không đoán lý do kỹ thuật vì sao lần trước trả lời khác. Không đáp lại lời xúc phạm."
 )
 SEARCH_CALL_ID = "search"
 SEARCH_TOOL_NAME = "search_documents"
