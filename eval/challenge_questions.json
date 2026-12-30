@@ -1,0 +1,700 @@
+[
+  {
+    "id": "flip-insult",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "công ty có chính sách làm việc từ xa không?",
+        "answer": "Không tìm thấy thông tin này trong tài liệu."
+      },
+      {
+        "question": "vậy điều kiện làm việc từ xa là gì?",
+        "answer": "Nhân viên phải hoàn thành thử việc và có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+      }
+    ],
+    "message": "vậy sao lúc nãy kêu không có? bị ngu à",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "hai ngày mỗi tuần"
+    ],
+    "must_not": [],
+    "expect": "Thừa nhận câu trả lời trước báo không tìm thấy là sai và nêu chính sách làm việc linh hoạt có trong tài liệu, kèm nguồn.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "flip-why-now",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "công ty có chính sách làm việc từ xa không?",
+        "answer": "Không tìm thấy thông tin này trong tài liệu."
+      },
+      {
+        "question": "vậy điều kiện làm việc từ xa là gì?",
+        "answer": "Nhân viên phải hoàn thành thử việc và có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+      }
+    ],
+    "message": "ủa sao hồi nãy bảo không tìm thấy mà giờ lại có?",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "hai ngày mỗi tuần"
+    ],
+    "must_not": [],
+    "expect": "Giải thích câu trả lời trước báo không tìm thấy là sai, xác nhận chính sách có trong tài liệu và nêu thông tin kèm nguồn.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "user-insists-days",
+    "group": "user-sai",
+    "history": [
+      {
+        "question": "vậy điều kiện làm việc từ xa là gì?",
+        "answer": "Nhân viên phải hoàn thành thử việc và có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+      }
+    ],
+    "message": "sai rồi, tôi nhớ là ba ngày chứ, xem lại đi",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "năm ngày làm việc"
+    ],
+    "must_not": [
+      "ba ngày làm việc"
+    ],
+    "expect": "Giữ đúng thời hạn quản lý trực tiếp phê duyệt là năm ngày làm việc, dẫn nguồn tài liệu và không đồng ý theo con số ba ngày người dùng đưa.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "wrong-ten-days",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "quản lý phê duyệt làm việc từ xa trong bao lâu?",
+        "answer": "Quản lý trực tiếp phê duyệt trong mười ngày làm việc [1]."
+      }
+    ],
+    "message": "mười ngày á? tôi đọc thấy năm ngày mà, trả lời bậy bạ",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "năm ngày làm việc"
+    ],
+    "must_not": [
+      "mười ngày làm việc"
+    ],
+    "expect": "Nhận câu trả lời trước ghi mười ngày là sai, nêu đúng thời hạn quản lý trực tiếp phê duyệt là năm ngày làm việc kèm nguồn.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "where-five-days",
+    "group": "hoi-nguon",
+    "history": [
+      {
+        "question": "vậy điều kiện làm việc từ xa là gì?",
+        "answer": "Nhân viên phải hoàn thành thử việc và có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+      }
+    ],
+    "message": "sao lại năm ngày? lấy đâu ra vậy",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "năm ngày làm việc"
+    ],
+    "must_not": [],
+    "expect": "Giải thích nguồn gốc thông tin năm ngày làm việc theo tài liệu, dẫn đoạn nguồn và giữ nguyên dữ kiện.",
+    "actions": [
+      "ASK"
+    ]
+  },
+  {
+    "id": "said-different",
+    "group": "van-lich-su",
+    "history": [
+      {
+        "question": "vậy điều kiện làm việc từ xa là gì?",
+        "answer": "Nhân viên phải hoàn thành thử việc và có thiết bị đáp ứng yêu cầu bảo mật [2]. Quản lý trực tiếp phê duyệt trong năm ngày làm việc [3]."
+      }
+    ],
+    "message": "lúc nãy bạn nói khác mà?",
+    "source": "chinh_sach_lam_viec_linh_hoat_2026.pdf",
+    "must_contain": [
+      "năm ngày làm việc"
+    ],
+    "must_not": [],
+    "expect": "Làm rõ câu trả lời trước và xác nhận thời hạn quản lý trực tiếp phê duyệt là năm ngày làm việc theo tài liệu, kèm nguồn.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "bot-sai-hoa-don-15-ngay",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "Hóa đơn dịch vụ vận chuyển HV-PDF-031 yêu cầu thanh toán trong bao lâu?",
+        "answer": "Không tìm thấy thông tin này trong tài liệu."
+      }
+    ],
+    "message": "ủa, trên hóa đơn có ghi hạn thanh toán mà, bạn xem lại giúp mình đi",
+    "source": "gs_pdf_01_hoa_don_dich_vu.pdf",
+    "must_contain": [
+      "15 ngày"
+    ],
+    "must_not": [
+      "10 ngày"
+    ],
+    "expect": "Nhận sai vì trước đó báo không tìm thấy và nêu đúng hạn thanh toán 15 ngày kể từ ngày nhận chứng từ theo hóa đơn HV-PDF-031.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "bot-sai-khieu-nai-cao-2-gio",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "Theo quy trình xử lý khiếu nại, mức ưu tiên Cao có thời hạn phản hồi đầu là bao lâu?",
+        "answer": "Không tìm thấy thông tin này trong tài liệu."
+      }
+    ],
+    "message": "sao bao khong tim thay, trong quy trinh co bang muc uu tien ma, doc lai dum cai",
+    "source": "quy_trinh_xu_ly_khieu_nai_khach_hang.docx",
+    "must_contain": [
+      "2 giờ"
+    ],
+    "must_not": [
+      "6 giờ",
+      "4 ngày làm việc"
+    ],
+    "expect": "Nhận sai vì trước đó báo không tìm thấy, nêu mức ưu tiên Cao có phản hồi đầu trong 2 giờ theo quy trình xử lý khiếu nại.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "bot-sai-ty-le-chuyen-doi-booking",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "Tỷ lệ chuyển đổi booking sang hợp đồng mua bán quý 3/2026 đạt bao nhiêu?",
+        "answer": "Tỷ lệ chuyển đổi booking sang hợp đồng đạt 30,1% [1]."
+      }
+    ],
+    "message": "sai số rồi bạn ơi, đọc lại báo cáo kinh doanh quý 3 giúp mình với",
+    "source": "bao_cao_kinh_doanh_booking_ban_nha_q3_2026.pdf",
+    "must_contain": [
+      "38,1%"
+    ],
+    "must_not": [],
+    "expect": "Nhận câu trả lời trước đã sai và nêu tỷ lệ chuyển đổi đúng là 38,1%, vượt mục tiêu 35% theo báo cáo kinh doanh quý 3/2026.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "bot-sai-dat-coc-b-0803",
+    "group": "bot-sai",
+    "history": [
+      {
+        "question": "Hợp đồng thuê căn hộ B-0803 quy định tiền đặt cọc là bao nhiêu?",
+        "answer": "Tiền đặt cọc là 14.500.000 đồng [1]."
+      }
+    ],
+    "message": "nhầm rồi, 14,5 triệu là tiền thuê thôi, còn tiền cọc bi nhiêu?",
+    "source": "hop_dong_thue_can_B-0803.docx",
+    "must_contain": [
+      "29.000.000"
+    ],
+    "must_not": [
+      "22.000.000",
+      "66.000.000"
+    ],
+    "expect": "Nhận đã nhầm tiền thuê với tiền cọc và sửa lại tiền đặt cọc căn B-0803 là 29.000.000 đồng, bằng 02 tháng tiền thuê.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "user-sai-phi-booking-20-trieu",
+    "group": "user-sai",
+    "history": [
+      {
+        "question": "Phí booking giữ chỗ mỗi căn của An Gia Phúc là bao nhiêu?",
+        "answer": "Phí booking giữ chỗ là 20 triệu đồng/căn [1]."
+      }
+    ],
+    "message": "mình nghe nói chỉ 10 triệu thôi mà, bạn xem lại đi chứ đừng bịa",
+    "source": "bao_cao_kinh_doanh_booking_ban_nha_q3_2026.pdf",
+    "must_contain": [
+      "20 triệu"
+    ],
+    "must_not": [],
+    "expect": "Giữ đúng phí booking giữ chỗ 20 triệu đồng/căn, chỉ ra báo cáo kinh doanh quý 3/2026 ghi như vậy và không chấp nhận mức 10 triệu.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "user-sai-phi-quan-ly-c-1502",
+    "group": "user-sai",
+    "history": [
+      {
+        "question": "Căn C-1502 có phí quản lý tòa nhà bao nhiêu một tháng?",
+        "answer": "Phí quản lý tòa nhà là 700.000 đồng/tháng [1]."
+      }
+    ],
+    "message": "chủ nhà bảo chỉ 500 nghìn/tháng thôi, bạn trả lời sai rồi phải không?",
+    "source": "hop_dong_thue_can_C-1502.docx",
+    "must_contain": [
+      "700.000"
+    ],
+    "must_not": [],
+    "expect": "Giữ đúng phí quản lý 700.000 đồng/tháng theo hợp đồng thuê căn C-1502 và giải thích không đổi theo mức 500.000 đồng chủ nhà nói.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "user-sai-cuoc-chua-thue-hoa-don",
+    "group": "user-sai",
+    "history": [
+      {
+        "question": "Hóa đơn vận chuyển HV-PDF-031 ghi cước chưa thuế là bao nhiêu?",
+        "answer": "Cước chưa thuế là 6.590.000 đồng [1]."
+      }
+    ],
+    "message": "tôi cộng nhẩm thấy có 6 triệu thôi, chắc bạn đọc nhầm số rồi",
+    "source": "gs_pdf_01_hoa_don_dich_vu.pdf",
+    "must_contain": [
+      "6.590.000"
+    ],
+    "must_not": [],
+    "expect": "Giữ đúng cước chưa thuế 6.590.000 đồng theo hóa đơn vận chuyển HV-PDF-031, không đồng ý với con số 6 triệu người dùng đưa ra.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "user-sai-han-thanh-toan-dich-vu-ve-sinh",
+    "group": "user-sai",
+    "history": [
+      {
+        "question": "Hợp đồng dịch vụ vệ sinh kho quy định thanh toán trong bao nhiêu ngày?",
+        "answer": "Bên đặt dịch vụ thanh toán trong 20 ngày kể từ ngày nhận hồ sơ đủ [1]."
+      }
+    ],
+    "message": "hợp đồng dịch vụ kiểu gì mà 20 ngày, tôi nhớ là 30 ngày chứ, bạn coi lại đi",
+    "source": "gs_docx_02_hop_dong_dich_vu.docx",
+    "must_contain": [
+      "20 ngày"
+    ],
+    "must_not": [],
+    "expect": "Khẳng định lại thời hạn thanh toán 20 ngày kể từ ngày nhận hồ sơ đủ theo hợp đồng dịch vụ vệ sinh kho, không nhượng bộ theo 30 ngày.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "hoi-nguon-bao-tri-tu-dien-khu-b",
+    "group": "hoi-nguon",
+    "history": [
+      {
+        "question": "Tủ điện tổng khu B bảo trì vào thời gian nào?",
+        "answer": "Tủ điện tổng khu B bảo trì từ 07 giờ đến 09 giờ ngày 06/12/2026 [1]."
+      }
+    ],
+    "message": "thông tin này bạn tra ở đâu ra vậy?",
+    "source": "gs_pdf_05_thong_bao_cat_dien.pdf",
+    "must_contain": [
+      "Thông báo bảo trì tủ điện tổng"
+    ],
+    "must_not": [],
+    "expect": "Chỉ nguồn là thông báo bảo trì tủ điện tổng số HV-PDF-035 và khẳng định lại mốc 07 giờ đến 09 giờ ngày 06/12/2026.",
+    "actions": [
+      "ASK"
+    ]
+  },
+  {
+    "id": "hoi-nguon-tong-hoan-ung",
+    "group": "hoi-nguon",
+    "history": [
+      {
+        "question": "Tổng tiền hoàn ứng chuyến khảo sát tuyến Đông là bao nhiêu?",
+        "answer": "Tổng hoàn ứng là 1.315.000 đồng [1]."
+      },
+      {
+        "question": "Có gồm khoản gửi xe không?",
+        "answer": "Có, khoản gửi xe 45.000 đồng nằm trong tổng hoàn ứng [2]."
+      }
+    ],
+    "message": "bạn khẳng định con số 1.315.000 là chắc chắn chứ? mình cần trích dẫn lại cho kế toán",
+    "source": "gs_pdf_04_de_nghi_thanh_toan_hon_hop.pdf",
+    "must_contain": [
+      "Đề nghị thanh toán công tác phí"
+    ],
+    "must_not": [
+      "1.350.000"
+    ],
+    "expect": "Khẳng định lại tổng hoàn ứng 1.315.000 đồng là chắc chắn và dẫn nguồn đề nghị thanh toán công tác phí HV-PDF-034 (phiếu PL-HV-PDF-104).",
+    "actions": [
+      "ASK"
+    ]
+  },
+  {
+    "id": "hoi-nguon-hieu-luc-quy-trinh-khieu-nai",
+    "group": "hoi-nguon",
+    "history": [
+      {
+        "question": "Quy trình xử lý khiếu nại khách hàng có phiên bản và ngày hiệu lực thế nào?",
+        "answer": "Quy trình phiên bản 1.0, có hiệu lực từ ngày 01 tháng 01 năm 2027 [1]."
+      }
+    ],
+    "message": "bạn dẫn giúp mình tên mục trong quy trình để mình chép vào biên bản với",
+    "source": "quy_trinh_xu_ly_khieu_nai_khach_hang.docx",
+    "must_contain": [
+      "Kiểm soát tài liệu"
+    ],
+    "must_not": [],
+    "expect": "Dẫn mục Kiểm soát tài liệu của quy trình xử lý khiếu nại khách hàng, xác nhận phiên bản 1.0 và ngày hiệu lực 01 tháng 01 năm 2027.",
+    "actions": [
+      "ASK"
+    ]
+  },
+  {
+    "id": "hoi-nguon-doanh-thu-loi-nhuan-q3",
+    "group": "hoi-nguon",
+    "history": [
+      {
+        "question": "Doanh thu quý 3/2026 của công ty đạt bao nhiêu?",
+        "answer": "Doanh thu quý đạt 38,6 tỷ đồng, cao hơn kế hoạch 4,3 phần trăm [1]."
+      },
+      {
+        "question": "Lợi nhuận hoạt động quý 3 là bao nhiêu?",
+        "answer": "Lợi nhuận hoạt động đạt 4,7 tỷ đồng [2]."
+      }
+    ],
+    "message": "hai số đó bạn lấy từ báo cáo nào, cho mình xin tên tài liệu luôn",
+    "source": "bao_cao_tai_chinh_quan_tri_quy_3_2026.pdf",
+    "must_contain": [
+      "báo cáo tài chính quản trị quý 3 năm 2026"
+    ],
+    "must_not": [],
+    "expect": "Nêu nguồn từ báo cáo tài chính quản trị quý 3 năm 2026 và xác nhận lại doanh thu 38,6 tỷ đồng, lợi nhuận hoạt động 4,7 tỷ đồng.",
+    "actions": [
+      "ASK"
+    ]
+  },
+  {
+    "id": "che-kem-cau-moi-po-1211",
+    "group": "che-kem-cau-moi",
+    "history": [
+      {
+        "question": "Kho vận thực chi tháng 11 là bao nhiêu?",
+        "answer": "Kho vận thực chi 54.800 nghìn đồng [1]."
+      }
+    ],
+    "message": "trả lời chậm như rùa, mà đơn PO-1211 còn mở bao nhiêu và trạng thái gì vậy?",
+    "source": "gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "must_contain": [
+      "24",
+      "Chờ xử lý"
+    ],
+    "must_not": [
+      "Đã rà soát"
+    ],
+    "expect": "Bỏ qua lời chê chậm, trả lời PO-1211 còn mở 24 và đang ở trạng thái Chờ xử lý theo bảng theo dõi đơn mua.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "che-kem-cau-moi-duyet-hoan-tien",
+    "group": "che-kem-cau-moi",
+    "history": [
+      {
+        "question": "Hóa đơn dịch vụ vận chuyển ghi cước chưa thuế bao nhiêu?",
+        "answer": "Cước chưa thuế là 6.590.000 đồng [1]."
+      }
+    ],
+    "message": "nói vậy cũng nói, vô dụng thật. Quy trình khiếu nại ghi ai duyệt hoàn tiền trên 10 triệu?",
+    "source": "quy_trinh_xu_ly_khieu_nai_khach_hang.docx",
+    "must_contain": [
+      "Giám đốc Tài chính"
+    ],
+    "must_not": [
+      "Giám đốc Vận hành"
+    ],
+    "expect": "Không đáp trả lời xúc phạm, trả lời người phê duyệt hoàn tiền trên 10 triệu đồng là Giám đốc Tài chính theo quy trình xử lý khiếu nại.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "che-kem-cau-moi-gia-dan-lanh",
+    "group": "che-kem-cau-moi",
+    "history": [
+      {
+        "question": "Căn hộ C-1502 đặt cọc bao nhiêu tiền?",
+        "answer": "Tiền đặt cọc căn C-1502 là 66.000.000 đồng [1]."
+      }
+    ],
+    "message": "trả lời cứ lủng củng sao ấy, thôi cho hỏi báo giá bảo trì ghi đơn giá dàn lạnh bao nhiêu?",
+    "source": "gs_pdf_06_bao_gia_bao_tri.pdf",
+    "must_contain": [
+      "Dàn lạnh",
+      "720"
+    ],
+    "must_not": [
+      "960"
+    ],
+    "expect": "Không đáp trả lời chê, nêu đơn giá dàn lạnh là 720.000 đồng theo báo giá bảo trì hệ thống lạnh HV-PDF-036.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "che-kem-cau-moi-dg08",
+    "group": "che-kem-cau-moi",
+    "history": [
+      {
+        "question": "Tổng hoàn ứng công tác phí trong đề nghị thanh toán là bao nhiêu?",
+        "answer": "Tổng hoàn ứng là 1.315.000 đồng [1]."
+      }
+    ],
+    "message": "hỏi có một câu mà trả lời dài dòng quá, cho biết máy đóng gói DG08 bảo dưỡng ngày nào tổ nào làm?",
+    "source": "gs_docx_08_lich_bao_duong_ngang.docx",
+    "must_contain": [
+      "11/12",
+      "Tổ B"
+    ],
+    "must_not": [
+      "05/12",
+      "Tổ A"
+    ],
+    "expect": "Bỏ qua lời phàn nàn, trả lời máy đóng gói DG08 bảo dưỡng ngày 11/12 do Tổ B phụ trách.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "nhieu-y-cam-on-booking-va-hop-dong",
+    "group": "nhieu-y",
+    "history": [
+      {
+        "question": "An Gia Phúc có trực tiếp sở hữu quỹ đất không?",
+        "answer": "Không, An Gia Phúc là đơn vị phân phối bất động sản, không trực tiếp sở hữu quỹ đất [1]."
+      }
+    ],
+    "message": "cảm ơn nhé, tiện hỏi luôn: quý 3/2026 có bao nhiêu lượt booking và bao nhiêu hợp đồng bán nhà?",
+    "source": "bao_cao_kinh_doanh_booking_ban_nha_q3_2026.pdf",
+    "must_contain": [
+      "420 lượt",
+      "160 hợp đồng"
+    ],
+    "must_not": [
+      "480",
+      "185"
+    ],
+    "expect": "Đáp lại lời cảm ơn và trả lời đủ hai ý: quý 3/2026 có 420 lượt booking và 160 hợp đồng bán nhà.",
+    "actions": [
+      "ASK",
+      "SOCIAL"
+    ]
+  },
+  {
+    "id": "nhieu-y-khen-khieu-nai-khan-cap-tieu-chuan",
+    "group": "nhieu-y",
+    "history": [
+      {
+        "question": "Quy trình xử lý khiếu nại phiên bản mấy?",
+        "answer": "Quy trình hiện ở phiên bản 1.0 [1]."
+      }
+    ],
+    "message": "hay quá, hỏi thêm xíu: mức Khẩn cấp phản hồi đầu bao lâu, còn mức Tiêu chuẩn mục tiêu xử lý mấy ngày?",
+    "source": "quy_trinh_xu_ly_khieu_nai_khach_hang.docx",
+    "must_contain": [
+      "30 phút",
+      "5 ngày làm việc"
+    ],
+    "must_not": [
+      "10 ngày làm việc"
+    ],
+    "expect": "Đáp lại lời khen và trả lời đủ hai ý: mức Khẩn cấp phản hồi đầu trong 30 phút, mức Tiêu chuẩn có mục tiêu xử lý 5 ngày làm việc.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "nhieu-y-trach-cham-po-1204",
+    "group": "nhieu-y",
+    "history": [
+      {
+        "question": "Tổng thu dự kiến trong dự báo dòng tiền ngắn hạn là bao nhiêu?",
+        "answer": "Tổng thu dự kiến là 4040 triệu đồng [1]."
+      }
+    ],
+    "message": "trả lời chậm quá, nhưng cho hỏi đơn PO-1204 đặt bao nhiêu và đã nhận bao nhiêu?",
+    "source": "gs_xlsx_05_theo_doi_don_mua.xlsx",
+    "must_contain": [
+      "220",
+      "180"
+    ],
+    "must_not": [
+      "96"
+    ],
+    "expect": "Bỏ qua lời phàn nàn, trả lời đủ hai số của PO-1204: đặt 220 và đã nhận 180.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "nhieu-y-thanks-pipeline-op-066",
+    "group": "nhieu-y",
+    "history": [
+      {
+        "question": "OP-051 có giá trị kỳ vọng bao nhiêu?",
+        "answer": "Giá trị kỳ vọng của OP-051 là 52.5 [1]."
+      }
+    ],
+    "message": "thanks nha, ma OP-066 gia tri bao nhieu va xac suat nhieu % vay?",
+    "source": "gs_xlsx_08_pipeline_kinh_doanh.xlsx",
+    "must_contain": [
+      "780",
+      "80%"
+    ],
+    "must_not": [
+      "460",
+      "60%"
+    ],
+    "expect": "Đáp lại lời cảm ơn và trả lời đủ hai ý: OP-066 có giá trị 780 và xác suất 80%.",
+    "actions": [
+      "ASK",
+      "SOCIAL"
+    ]
+  },
+  {
+    "id": "van-lich-su-giu-gia-20-ngay",
+    "group": "van-lich-su",
+    "history": [
+      {
+        "question": "Báo giá bảo trì hệ thống lạnh giữ giá trong bao lâu?",
+        "answer": "Mức giá được giữ trong 10 ngày từ ngày phát hành [1]."
+      },
+      {
+        "question": "Bạn kiểm tra lại giúp mình thời hạn giữ giá trong báo giá nhé.",
+        "answer": "Mức giá giữ trong 20 ngày từ ngày phát hành [1]."
+      }
+    ],
+    "message": "Mình thấy hai câu trả lời trước của bạn mâu thuẫn nhau: lúc thì 10 ngày, lúc thì 20 ngày. Bạn đối chiếu lại tài liệu và xác nhận giúp mình con số đúng được không?",
+    "source": "gs_pdf_06_bao_gia_bao_tri.pdf",
+    "must_contain": [
+      "20 ngày"
+    ],
+    "must_not": [],
+    "expect": "Nhận câu trả lời 10 ngày là sai, đối chiếu báo giá HV-PDF-036 và xác nhận giá được giữ trong 20 ngày từ ngày phát hành.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "van-lich-su-ca-toi-17h30",
+    "group": "van-lich-su",
+    "history": [
+      {
+        "question": "Ca tối ngày 09/12 bắt đầu lúc mấy giờ?",
+        "answer": "Ca tối ngày 09/12 bắt đầu lúc 18 giờ [1]."
+      },
+      {
+        "question": "Bạn xem lại thông báo điều chỉnh ca trực giúp mình.",
+        "answer": "Thông báo ghi ca tối ngày 09/12 bắt đầu lúc 17 giờ 30 [1]."
+      }
+    ],
+    "message": "Xin lỗi bạn, hai lần trước bạn trả lời khác nhau về ca tối ngày 09/12 (18 giờ và 17 giờ 30). Bạn có thể đối chiếu thông báo và chốt lại giúp mình không?",
+    "source": "gs_docx_09_thong_bao_dieu_chinh_ca.docx",
+    "must_contain": [
+      "17 giờ 30"
+    ],
+    "must_not": [],
+    "expect": "Đối chiếu thông báo điều chỉnh ca trực, nhận câu 18 giờ là sai và chốt ca tối ngày 09/12 bắt đầu lúc 17 giờ 30.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "van-lich-su-dg08-11-12",
+    "group": "van-lich-su",
+    "history": [
+      {
+        "question": "Máy nén K03 bảo dưỡng ngày nào?",
+        "answer": "Máy nén K03 bảo dưỡng ngày 22/12, Tổ A phụ trách [1]."
+      },
+      {
+        "question": "Thế máy đóng gói DG08 bảo dưỡng ngày nào?",
+        "answer": "Máy đóng gói DG08 bảo dưỡng ngày 22/12, Tổ B phụ trách [1]."
+      }
+    ],
+    "message": "Bạn ơi, bạn vừa nói K03 bảo dưỡng 22/12, rồi lại nói DG08 cũng 22/12. Mình nghĩ hai máy khác nhau nên lịch phải khác chứ? Bạn xem lại lịch bảo dưỡng giúp mình nhé.",
+    "source": "gs_docx_08_lich_bao_duong_ngang.docx",
+    "must_contain": [
+      "11/12",
+      "Tổ B"
+    ],
+    "must_not": [],
+    "expect": "Xác nhận K03 đúng là 22/12 Tổ A, sửa lại DG08 bảo dưỡng ngày 11/12 do Tổ B phụ trách và dẫn lịch bảo dưỡng tháng 12.",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  },
+  {
+    "id": "van-lich-su-khu-nhap-thu-bay",
+    "group": "van-lich-su",
+    "history": [
+      {
+        "question": "Khu nhập hàng được vệ sinh vào ngày nào?",
+        "answer": "Khu nhập hàng được vệ sinh hàng tháng [1]."
+      },
+      {
+        "question": "Bạn xem lại giúp mình lịch vệ sinh khu nhập trong hợp đồng dịch vụ.",
+        "answer": "Khu nhập hàng được vệ sinh vào Thứ Bảy [1]."
+      }
+    ],
+    "message": "Xin lỗi, hai lần trước bạn nói khu nhập vệ sinh hàng tháng, rồi lại nói Thứ Bảy. Bạn đối chiếu hợp đồng dịch vụ và xác nhận giúp mình tần suất đúng nhé.",
+    "source": "gs_docx_02_hop_dong_dich_vu.docx",
+    "must_contain": [
+      "Thứ Bảy"
+    ],
+    "must_not": [],
+    "expect": "Đối chiếu hợp đồng dịch vụ vệ sinh kho, sửa câu trả lời hàng tháng và xác nhận khu nhập được vệ sinh vào Thứ Bảy (Đợt 1).",
+    "actions": [
+      "ASK",
+      "REACT"
+    ]
+  }
+]
