@@ -203,7 +203,7 @@ Hai trang "Trợ lý", "Tài liệu" gọi thẳng pipeline (không qua API): m�
 | `ui/services/conversation_service.py` | `ConversationClient`: adapter giữa `ConversationService` và kiểu UI |
 | `ui/services/exchange_flow.py` | Ask/summarize, history, QA log và lưu exchange best-effort |
 | `ui/state/session.py` | Tài khoản/hội thoại đang chọn, câu hỏi chờ, exchange tạm, `AnsweredExchange` (`from_library`)/`answered_box`/`settle_answered`, `waiting_questions`/`WaitingHandle`/`begin_waiting`/`end_waiting`, `upload_dialog_open`/`mark_upload_dialog_open`; SQLite là kho chính |
-| `ui/state/selection.py` | Tài liệu đang chọn ở thư viện (`selected_sources`, `toggle_source`, `clear_selection`) |
+| `ui/state/selection.py` | Tài liệu đang chọn ở thư viện, chỉ giữ đúng một tài liệu (`selected_sources`, `toggle_source`, `clear_selection`) |
 | `ui/components/start_screen.py` | Màn hình bắt đầu: ô hỏi đầu trang, 2 thẻ hành động (mẫu / chọn tài liệu), câu hỏi mẫu; màn hình khi kho rỗng |
 | `ui/components/account.py` | Menu tài khoản ở đáy sidebar cả hai trang: tài khoản demo, dialog hướng dẫn |
 | `ui/components/sidebar.py` | Tên app, chấm cảnh báo trên menu, `render_page_sidebar` (Tài liệu) và `render_sidebar` (Trợ lý) |
@@ -213,7 +213,7 @@ Hai trang "Trợ lý", "Tài liệu" gọi thẳng pipeline (không qua API): m�
 | `ui/components/reply_context.py` | `ReplyContext` gom api/user/exchange/saved_charts/chart_key cho chuỗi vẽ biểu đồ và `persist_charts` |
 | `ui/components/answer.py` | Câu trả lời, card nguồn, biểu đồ đi kèm (chỉ bảng được trích, hoặc mọi bảng của nguồn khi hỏi "biểu đồ"), gợi ý khi không tìm thấy |
 | `ui/components/sources.py` | Card nguồn (nhãn, đoạn trích; bảng lấy vài dòng đầu), dialog đoạn gốc, tải file gốc bằng deferred callable (`load_file_data` raise khi file biến mất) |
-| `ui/views/library.py` | `render_library`: thư viện tài liệu (bảng, tìm theo tên, lọc loại, chọn nhiều), thanh tổng kết, nút Tóm tắt tài liệu này; settle `answered_box` + `open_chat()` chỉ khi item `from_library` còn đúng `generation`; nhánh không có users capture `current_history()` trước khi tóm tắt; gắn watcher dùng chung |
+| `ui/views/library.py` | `render_library`: thư viện tài liệu (bảng, tìm theo tên, lọc loại, chọn một tài liệu); `apply_pick` cập nhật lựa chọn trong `on_change`, `render_row` gán `st.session_state[pick-<source>] = row.source in selected` trước khi tạo checkbox (bỏ `value=`) để dòng bị lọc ẩn không giữ tick cũ; thanh tổng kết chỉ có 0 hoặc 1 tài liệu, nút Tóm tắt tài liệu này bật khi có đúng 1 tài liệu; settle `answered_box` + `open_chat()` chỉ khi item `from_library` còn đúng `generation`; nhánh không có users capture `current_history()` trước khi tóm tắt; gắn watcher dùng chung |
 | `ui/components/upload.py` | Dialog "Thêm tài liệu" (`on_dismiss=close_upload_dialog` → rerun): chọn file, chọn loại, nạp và báo kết quả; đánh dấu `upload_dialog_open` để watcher không đóng dialog khi câu trả lời về |
 | `ui/components/suggested_question.py` | Nút hỏi nhanh |
 | `ui/components/scroll.py` | Cuộn tới câu hỏi mới một lần |

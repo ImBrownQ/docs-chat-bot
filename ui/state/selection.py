@@ -10,9 +10,9 @@ def selected_sources():
 
 def toggle_source(source, chosen):
     sources = selected_sources()
-    if chosen and source not in sources:
-        sources.append(source)
-    elif not chosen and source in sources:
+    if chosen:
+        sources[:] = [source]
+    elif source in sources:
         sources.remove(source)
 
 
