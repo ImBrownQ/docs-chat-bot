@@ -47,11 +47,13 @@ def select_history(turns, max_turns=MAX_HISTORY_TURNS, max_chars=MAX_HISTORY_CHA
 
 
 def turns_from_exchanges(exchanges):
-    """Turns for exchanges with an answer; errors and notices have no answer and are dropped."""
+    """Turns for exchanges with an answer; errors, notices and small-talk answers are dropped."""
     turns = []
     for exchange in exchanges:
         answer = getattr(exchange, "answer", None)
         if answer is None:
+            continue
+        if getattr(answer, "is_small_talk", False):
             continue
         text = answer if isinstance(answer, str) else getattr(answer, "text", "")
         if not isinstance(text, str):

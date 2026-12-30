@@ -6,8 +6,11 @@ from generation.answer import answer_question
 from generation.history import HistoryTurn
 from generation.prompt import SYSTEM_PROMPT, build_messages
 from generation.rewrite import RewriteError
+from generation.routing import ATTITUDE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
+from tests.chat_fakes import route_reply
 from tests.store_fakes import stored_table
 from tests.test_answer import FixedChat
+from tests.test_generation_rewrite import RecordingChat as ScriptedChat
 from tests.test_retriever import retriever_for
 
 
@@ -19,6 +22,9 @@ class RecordingChat:
         self.sent = []
 
     def invoke(self, messages):
+        routed = route_reply(messages)
+        if routed is not None:
+            return routed
         self.sent.append(messages)
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
@@ -73,7 +79,7 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.table = stored_table()
         self.retriever = retriever_for(self.table)
 
-    def test_without_history_retriever_and_answer_use_the_original_question_and_one_chat_call(self):
+    def test_without_history_uses_the_original_question_and_one_answer_call_besides_classifier(self):
         chat = RecordingChat(["Trả lời [1]."])
 
         answer = answer_question("Hỏi gì?", self.retriever, chat)
@@ -128,6 +134,29 @@ class AnswerWithMemoryTest(unittest.TestCase):
 
         self.assertEqual(retriever.queries, [])
         self.assertEqual(len(chat.sent), 1)
+
+    def test_small_talk_with_history_does_not_rewrite_or_retrieve_and_shows_previous_turn_to_all(self):
+        chat = ScriptedChat(["SOCIAL", "SOCIAL", "POSITIVE", "Chào bạn!"])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+        answer = answer_question("hi", retriever, chat, history=HISTORY)
+
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 4)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT,
+                          SMALL_TALK_SYSTEM_PROMPT])
+        self.assertEqual(chat.sent[1][1], {"role": "user", "content": "Tin nhắn mới nhất: hi"})
+        for index in (0, 2, 3):
+            user_message = chat.sent[index][1]
+            self.assertIn("Lượt trước", user_message["content"])
+            self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: hi"))
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(answer.text, "Chào bạn!")
+        self.assertEqual(answer.chunks, ())
+        self.assertTrue(answer.cited)
+        self.assertFalse(answer.not_found)
 
     def test_history_without_answers_behaves_like_no_history(self):
         chat = FixedChat("Trả lời [1].")

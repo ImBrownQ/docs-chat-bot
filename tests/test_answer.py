@@ -3,22 +3,39 @@ import unittest
 from langchain_core.messages import AIMessage
 
 from generation.answer import answer_question, says_not_found
+from generation.history import HistoryTurn
 from generation.prompt import NOT_FOUND
+from generation.routing import (
+    ATTITUDE_SYSTEM_PROMPT,
+    HELP_REPLY,
+    HELP_SYSTEM_PROMPT,
+    NEGATIVE_REPLY,
+    ROUTE_SYSTEM_PROMPT,
+    SMALL_TALK_SYSTEM_PROMPT,
+    UNCLEAR_REACTION_REPLY,
+)
 from ingestion.ollama import OllamaError
 from retrieval.retriever import EmptyIndexError
+from tests.chat_fakes import route_reply
 from tests.store_fakes import memory_table, stored_table
+from tests.test_generation_rewrite import RecordingChat as ScriptedChat
 from tests.test_retriever import retriever_for
 
 
 class FixedChat:
-    """Answers every question with the same text and keeps the messages it was sent."""
+    """Answers every non-classifier call with the same text and keeps those messages."""
     model = "fake-chat"
 
     def __init__(self, text):
         self.text = text
         self.sent = []
+        self.route_calls = 0
 
     def invoke(self, messages):
+        reply = route_reply(messages)
+        if reply is not None:
+            self.route_calls += 1
+            return reply
         self.sent.append(messages)
         return AIMessage(content=self.text)
 
@@ -26,6 +43,16 @@ class FixedChat:
 def refuse_connection(messages):
     """What the ollama library raises when the server is down."""
     raise ConnectionError("Failed to connect to Ollama.")
+
+
+class RecordingRetriever:
+    def __init__(self, table=None):
+        self.base = retriever_for(table or stored_table())
+        self.queries = []
+
+    def invoke(self, query):
+        self.queries.append(query)
+        return self.base.invoke(query)
 
 
 def ask(text):
@@ -95,7 +122,7 @@ class AnswerQuestionTest(unittest.TestCase):
     def test_not_found_keeps_found_chunks(self):
         self.assertEqual(len(ask(NOT_FOUND).chunks), 5)
 
-    def test_empty_index_propagates_without_calling_chat(self):
+    def test_empty_index_propagates_without_sending_an_answer_prompt_after_one_classifier_call(self):
         chat = FixedChat("ok")
         table = memory_table()
 
@@ -103,6 +130,7 @@ class AnswerQuestionTest(unittest.TestCase):
             answer_question("Hỏi gì?", retriever_for(table), chat)
 
         self.assertEqual(chat.sent, [])
+        self.assertEqual(chat.route_calls, 1)
 
     def test_ollama_down_while_answering_raises_ollama_error(self):
         chat = FixedChat("ok")
@@ -112,6 +140,180 @@ class AnswerQuestionTest(unittest.TestCase):
             answer_question("Hỏi gì?", retriever_for(stored_table()), chat)
 
         self.assertEqual(caught.exception.hint, "ollama serve")
+
+
+class SmallTalkTest(unittest.TestCase):
+    def test_small_talk_answers_without_searching(self):
+        chat = ScriptedChat(["SOCIAL", "NEUTRAL", "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu."])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("hi", retriever, chat)
+
+        self.assertEqual(answer.text, "Chào bạn! Tôi có thể trả lời câu hỏi từ tài liệu.")
+        self.assertEqual(answer.citations, ())
+        self.assertIs(answer.cited, True)
+        self.assertIs(answer.not_found, False)
+        self.assertEqual(answer.chunks, ())
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+
+    def test_negative_gives_the_fixed_reply_with_exactly_two_calls_and_no_search(self):
+        chat = ScriptedChat(["REACT", "NEGATIVE"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("sai bét", retriever, chat)
+
+        self.assertEqual(answer.text, NEGATIVE_REPLY)
+        self.assertEqual(answer.citations, ())
+        self.assertIs(answer.cited, True)
+        self.assertIs(answer.not_found, False)
+        self.assertEqual(answer.chunks, ())
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 2)
+        self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+        self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+        self.assertEqual(chat.sent[1][1]["content"], "Tin nhắn mới nhất: sai bét")
+
+    def test_unclear_pure_reaction_returns_fixed_reply_with_three_calls_and_no_search(self):
+        for attitude in ("NEUTRAL", "QUESTION", "", "UNKNOWN"):
+            with self.subTest(attitude=attitude):
+                chat = ScriptedChat(["REACT", attitude, "NO"])
+                retriever = RecordingRetriever()
+
+                answer = answer_question("bot như cc", retriever, chat)
+
+                self.assertEqual(answer.text, UNCLEAR_REACTION_REPLY)
+                self.assertNotIn("?", answer.text)
+                self.assertTrue(answer.is_small_talk)
+                self.assertEqual(answer.citations, ())
+                self.assertEqual(answer.rewritten_question, "")
+                self.assertEqual(retriever.queries, [])
+                self.assertEqual(len(chat.sent), 3)
+                self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[1][0]["content"], ATTITUDE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[2][0]["content"], HELP_SYSTEM_PROMPT)
+
+    def test_unclear_reaction_bare_help_request_returns_help_reply_with_three_calls(self):
+        history = (HistoryTurn("Câu trước?", "Không tìm thấy thông tin này trong tài liệu."),)
+        chat = ScriptedChat(["REACT", "NEUTRAL", "YES"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("giúp tôi với", retriever, chat, history=history)
+
+        self.assertEqual(answer.text, HELP_REPLY)
+        self.assertTrue(answer.is_small_talk)
+        self.assertEqual(answer.citations, ())
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT])
+        for _system_message, user_message in chat.sent:
+            self.assertIn("Không tìm thấy thông tin này trong tài liệu.", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: giúp tôi với"))
+
+    def test_question_attitude_after_history_is_rechecked_and_returns_negative_reply(self):
+        history = (HistoryTurn(
+            "giúp tôi với",
+            'Tôi xin lỗi, nhưng không tìm thấy thông tin liên quan đến câu hỏi "giúp tôi với".',
+        ),)
+        chat = ScriptedChat(["REACT", "QUESTION", "NEGATIVE"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("bot như cc", retriever, chat, history=history)
+
+        self.assertEqual(answer.text, NEGATIVE_REPLY)
+        self.assertTrue(answer.is_small_talk)
+        self.assertEqual(answer.citations, ())
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT])
+        self.assertIn("Lượt trước", chat.sent[1][1]["content"])
+        self.assertIn("giúp tôi với", chat.sent[1][1]["content"])
+        self.assertEqual(chat.sent[2][1], {"role": "user", "content": "Tin nhắn mới nhất: bot như cc"})
+
+    def test_pure_reaction_positive_gets_the_model_reply_with_three_calls(self):
+        chat = ScriptedChat(["REACT", "POSITIVE", "Hay quá!"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("hay phết", retriever, chat)
+
+        self.assertEqual(answer.text, "Hay quá!")
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(chat.sent[2][0]["content"], SMALL_TALK_SYSTEM_PROMPT)
+
+    def test_social_job_title_after_unrelated_turn_is_reclassified_and_searched(self):
+        history = (HistoryTurn("Nghỉ phép năm được bao nhiêu ngày?",
+                               "Nhân viên có 12 ngày phép năm [1]."),)
+        question = "trợ lý tổng giám đốc tên gì?"
+        for second_route in ("ASK", "REACT, ASK", "", "UNKNOWN"):
+            with self.subTest(second_route=second_route):
+                chat = ScriptedChat(["SOCIAL", second_route, question, "Tên là Nguyễn Văn A [1]."])
+                retriever = RecordingRetriever()
+
+                answer = answer_question(question, retriever, chat, history=history)
+
+                self.assertEqual(answer.text, "Tên là Nguyễn Văn A [1].")
+                self.assertFalse(answer.is_small_talk)
+                self.assertEqual(answer.rewritten_question, question)
+                self.assertEqual(retriever.queries, [question])
+                self.assertEqual(len(chat.sent), 4)
+                self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertIn("Lượt trước", chat.sent[0][1]["content"])
+                self.assertIn("Nghỉ phép năm được bao nhiêu ngày?", chat.sent[0][1]["content"])
+                self.assertEqual(chat.sent[1][0]["content"], ROUTE_SYSTEM_PROMPT)
+                self.assertEqual(chat.sent[1][1]["content"], f"Tin nhắn mới nhất: {question}")
+
+    def test_small_talk_is_not_rewritten_even_with_history(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205?", "Hợp đồng có thời hạn 24 tháng [1]."),)
+        chat = ScriptedChat(["REACT", "POSITIVE", "Chào bạn!"])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("hi", retriever, chat, history=history)
+
+        self.assertEqual(retriever.queries, [])
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual([messages[0]["content"] for messages in chat.sent],
+                         [ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT])
+        for _system_message, user_message in chat.sent:
+            self.assertIn("Lượt trước", user_message["content"])
+            self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user_message["content"])
+            self.assertTrue(user_message["content"].endswith("Tin nhắn mới nhất: hi"))
+
+    def test_search_passes_the_original_question_to_the_retriever(self):
+        chat = ScriptedChat(["ASK", "Hai ngày mỗi tuần [1]."])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(retriever.queries, ["Hỏi gì?"])
+        self.assertEqual(answer.rewritten_question, "")
+        self.assertEqual(answer.text, "Hai ngày mỗi tuần [1].")
+        self.assertEqual(len(chat.sent), 2)
+
+    def test_search_with_history_passes_the_rewritten_question_to_the_retriever(self):
+        history = (HistoryTurn("Hợp đồng thuê A-1205 có thời hạn bao lâu?", "Hai mươi bốn tháng [1]."),)
+        chat = ScriptedChat(["ASK", "Thời hạn hợp đồng A-1205 là bao lâu?", "Hai mươi bốn tháng [1]."])
+        retriever = RecordingRetriever()
+
+        answer = answer_question("Bao lâu?", retriever, chat, history=history)
+
+        self.assertEqual(retriever.queries, ["Thời hạn hợp đồng A-1205 là bao lâu?"])
+        self.assertEqual(answer.rewritten_question, "Thời hạn hợp đồng A-1205 là bao lâu?")
+
+    def test_ollama_down_while_classifying_raises_ollama_error_without_searching(self):
+        chat = FixedChat("ok")
+        chat.invoke = refuse_connection
+        retriever = RecordingRetriever()
+
+        with self.assertRaises(OllamaError) as caught:
+            answer_question("Hỏi gì?", retriever, chat)
+
+        self.assertEqual(caught.exception.hint, "ollama serve")
+        self.assertEqual(retriever.queries, [])
 
 
 class SaysNotFoundTest(unittest.TestCase):

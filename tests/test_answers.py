@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessage
 from eval.answers import EXIT_FAILED, EXIT_OK, answer_all, report_path_at, run
 from eval.question import Question, save_questions
 from ingestion.ollama import OllamaError
+from tests.chat_fakes import route_reply
 from tests.store_fakes import memory_table, stored_table
 from tests.test_answer import FixedChat
 from tests.test_ask import FailingChat
@@ -30,6 +31,9 @@ class FailOnSecond:
         self.calls = 0
 
     def invoke(self, messages):
+        routed = route_reply(messages)
+        if routed is not None:
+            return routed
         self.calls += 1
         if self.calls == 2:
             raise TimeoutError("read timed out")

@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage
 from conversations.service import ConversationService
 from conversations.settings import DemoUser
 from conversations.store import ConversationStore
+from tests.chat_fakes import route_reply
 from tests.store_fakes import make_chunk, memory_files_table, vector_at_rank
 from tests.test_ask import temporary_log_path
 from tests.test_retriever import retriever_for
@@ -32,6 +33,9 @@ class RecordingChat:
         self.sent = []
 
     def invoke(self, messages):
+        routed = route_reply(messages)
+        if routed is not None:
+            return routed
         self.sent.append(messages)
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
