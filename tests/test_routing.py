@@ -95,6 +95,11 @@ class IsSmallTalkTest(unittest.TestCase):
         self.assertEqual(user_message, {"role": "user", "content": "Tin nhắn mới nhất: bạn là ai?"})
         self.assertEqual(SMALL_TALK_LABEL, "CHAT")
 
+    def test_prompt_says_pure_reactions_are_react_only_and_document_inventory_is_ask(self):
+        self.assertIn("chỉ đánh giá câu trả lời, đồng ý, ngạc nhiên hay bỏ cuộc", ROUTE_SYSTEM_PROMPT)
+        self.assertIn("không nêu nội dung nào thì chỉ có REACT, không thêm ASK", ROUTE_SYSTEM_PROMPT)
+        self.assertIn("kho tài liệu hay danh sách tài liệu đã nạp", ROUTE_SYSTEM_PROMPT)
+
     def test_prompts_do_not_name_the_chatbot_tro_ly(self):
         for prompt in (ROUTE_SYSTEM_PROMPT, ATTITUDE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT):
             with self.subTest(prompt=prompt[:40]):
