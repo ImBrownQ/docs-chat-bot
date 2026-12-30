@@ -1,88 +1,102 @@
-# Handoff: Đổi model chat sang `gemma4:12b-mlx`, thử gọi tool (29/12/2026)
+# Handoff: Model chat `gemma4:12b-mlx` và cách đưa tài liệu mới (30/12/2026)
 
-Đổi model trả lời mặc định từ `qwen3.5:9b-mlx` sang `gemma4:12b-mlx`, giữ nguyên flow. Đã thử thêm flow để model tự phân loại và gọi tool tìm tài liệu; không qua ngưỡng nên không merge.
+Đổi model trả lời mặc định từ `qwen3.5:9b-mlx` sang `gemma4:12b-mlx`, đưa các đoạn tìm được cho model dưới dạng kết quả tool dựng sẵn, bỏ các đoạn yếu sau re-rank và chỉnh bộ phân loại câu chào của `main` (PR #13) cho gemma.
 
 ## Trạng thái
 
-- Đổi model: xong, đạt đủ 6 ngưỡng.
-- Flow gọi tool: xong phần thử, trượt ngưỡng `note`, code chỉ nằm ở nhánh `feat/gemma-tool-calling`.
+- Đổi model và flow mới: xong, điểm eval cao hơn mốc qwen ở mọi nhóm, trừ các nhóm mốc đã tối đa hoặc nội dung không có trong kho (chỉ bằng).
+- Đã rebase lên `main` sau khi PR #13 merge. Câu chào chỉ còn một cách xử lý: `generation/routing.py` của PR #13; cơ chế dấu `[0]` từng làm ở nhánh này đã gỡ hẳn.
+- Flow model tự gọi tool: đã thử, trượt ngưỡng, không merge; code ở nhánh `feat/gemma-tool-calling`.
 
 ## Git
 
-- `feat/gemma-chat-model`, tách từ `main` (`e3ac52b`): đổi model + tài liệu, mở PR vào `main`.
-- `feat/gemma-tool-calling` (`4aa4aca`), tách từ cùng chỗ: code gọi tool, đã push, **không merge**.
-- PR #13 (`feat/question-routing`) đang mở, phân loại câu chào bằng một lượt gọi model riêng; không đụng tới ở đây.
+- `feat/gemma-chat-model`: PR #15 vào `main`, chưa merge, đã rebase ngày 30/12/2026.
+- `feat/gemma-tool-calling` (`4aa4aca`): thử nghiệm, đã push, **không merge**.
 
 ## Cách chạy
 
-Ollama từ bản 0.31.0, `ollama pull gemma4:12b-mlx` (7,7 GB), còn lại như `README.md`. Quay về model cũ: `CHAT_MODEL=qwen3.5:9b-mlx`.
-
-Đo lại (kho đã nạp, thêm bộ hợp đồng):
+Ollama từ bản 0.31.0, `ollama pull gemma4:12b-mlx` (7,7 GB), còn lại như `README.md`. Không cần nạp lại kho.
 
 ```bash
 python -m eval.answers --questions eval/golden_questions.json --questions eval/sample_questions.json --questions eval/out_of_scope_questions.json --questions eval/contract_questions.json
 python -m eval.rescore eval/reports/answers-<thời điểm>.jsonl --judge <cùng các --questions như trên>
+python -m eval.routing
+RUN_E2E=1 RUN_QDRANT=1 python -m unittest tests.test_qdrant_live tests.test_start_screen_layout tests.test_e2e tests.test_e2e_upload tests.test_e2e_conversations
 ```
 
 ## Kiến trúc và file chính
 
+Phân loại tin nhắn (một lượt gọi ngắn, khoảng 0,4 s) → câu xã giao thì đáp luôn, không tìm. Còn lại: có lịch sử thì viết lại câu hỏi → tìm 10 đoạn → re-rank, bỏ đoạn yếu, còn tối đa 5 → **một** lượt gọi model để trả lời.
+
 | File | Việc |
 |---|---|
-| `ingestion/settings.py` | `CHAT_MODEL` mặc định `gemma4:12b-mlx`, đổi được bằng biến môi trường |
+| `ingestion/settings.py` | `CHAT_MODEL` mặc định `gemma4:12b-mlx` |
+| `generation/prompt.py` | Tin nhắn: system → câu hỏi → lời gọi `search_documents` do code dựng → kết quả (các đoạn đánh số, luật trả lời, câu hỏi). Không khai báo tool nào cho model |
+| `generation/evidence.py` | Xếp các phần của một bảng theo thứ tự đọc, rút gọn hàng gạch và ô tiêu đề gộp; chỉ đổi prompt, không đổi kho |
+| `generation/routing.py` | Phân loại của PR #13; thêm cho gemma: câu chỉ khen/chê/đồng ý/bỏ cuộc là `REACT`, nhận lời đề nghị của chatbot và hỏi về kho tài liệu là `ASK` |
+| `retrieval/rerank.py` | Chấm từng đoạn một; bỏ đoạn vừa kém xa đoạn tốt nhất vừa có điểm thấp |
 
-Flow hỏi đáp không đổi: có lịch sử thì viết lại câu hỏi → tìm → trả lời. Tóm tắt tài liệu cũng dùng model mới.
-
-Trên nhánh `feat/gemma-tool-calling`: một prompt có khai báo tool `search_documents`; câu chào được trả lời luôn (1 lượt sinh), câu cần tài liệu thì model tự viết câu tìm, đọc kết quả rồi trả lời (2 lượt sinh), không còn bước viết lại riêng. File chính: `generation/document_search.py`, `generation/answer.py`, `generation/prompt.py`.
+Hợp đồng: số `[n]` theo thứ tự của `Answer.chunks` (các đoạn còn lại sau re-rank).
 
 ## Kết quả test / đo
 
-Cùng một kho (287 chunk), 248 câu: 237 trong tài liệu, 11 ngoài tài liệu. LLM chấm: `qwen3.8:27b-mlx`. Tốc độ: 30 câu cố định, chạy lần lượt trên cùng máy, bỏ câu đầu (nạp model).
+Đo trên code đã rebase, cùng một kho (287 chunk), 248 câu. LLM chấm: `qwen3.8:27b-mlx`.
 
-| Số đo | A: qwen + flow cũ (mốc) | **B: gemma + flow cũ** | C0: gemma + tool | C1: + sửa câu tìm | C2: + luật giữ câu chữ |
-|---|---|---|---|---|---|
-| Đủ bằng chứng (so chuỗi) | 183 | **188** | 182 | 180 | 202 |
-| – trong đó `note` + `summary` (77) | 38 | **48** | 36 | 34 | 54 |
-| – trong đó các loại hỏi giá trị chính xác (160) | 145 | **140** | 146 | 146 | 148 |
-| LLM chấm `note` (40) | 27 | **31** | 29 | 26 | 24 |
-| LLM chấm `summary` (37) | 32 | **35** | 34 | 34 | 34 |
-| Ngoài tài liệu (11) | 10 | **11** | 11 | 11 | 11 |
-| Lỗi | 0 | **0** | 0 | 0 | 0 |
-| Hỏi tiếp (12 ca hai lượt) | 12 | **12** | 12 | 12 | 12 |
-| Câu chào trả lời hợp lý (5) | 4 | **2** | 5 | 5 | 5 |
-| Trung vị / trung bình giây | 7,7 / 7,8 | **7,8 / 10,0** | chưa đo | 11,8 / 13,1 | 11,4 / 12,6 |
+| Số đo | qwen + flow cũ (mốc) | gemma + flow cũ | gemma + flow mới, trước rebase | **Bản này** |
+|---|---|---|---|---|
+| Đủ bằng chứng (so chuỗi) | 183/237 | 188 | 217 | **214** |
+| – loại hỏi giá trị chính xác | 145/160 | 140 | 150 | **150** |
+| – `ledger` | 3/6 | 0 | 6 | **6** |
+| – `appendix_code` | 1/7 | 0 | 1 | **1** |
+| LLM chấm `note` | 27/40 | 31 | 34 | **31** |
+| LLM chấm `summary` | 32/37 | 35 | 36 | **36** |
+| Ngoài tài liệu | 10/11 | 11 | 11 | **11** |
+| Câu chào trả lời hợp lý | 4/5 | 2 | 5 | **5** |
+| Hỏi tiếp (12 ca hai lượt) | 12 | 12 | 12 | **12** |
+| Lỗi | 0 | 0 | 0 | **0** |
 
-Ngưỡng (chốt trước khi có số của gemma): mọi dòng từ "đủ bằng chứng" đến "hỏi tiếp" không kém mốc, và câu trong tài liệu nào cũng phải được tìm. B đạt đủ; C0 trượt so chuỗi, C1 trượt so chuỗi và `note`, C2 trượt `note`. Câu chào không nằm trong ngưỡng.
+Bộ phân loại câu chào (`eval.routing`, 444 câu, ngưỡng câu xã giao 93% đặt ở PR #13):
 
-- **202 của C2 không phải chất lượng tăng:** luật giữ câu chữ làm câu trả lời khớp bộ so chuỗi hơn, nhưng LLM chấm `note` giảm vì trả lời thiếu ý thật (đã đọc 6 câu mất). Tính so chuỗi cho loại câu khác và LLM chấm cho `note`/`summary` (cách gộp nghĩ ra sau khi có số) thì các ô gần ngang nhau: A 204, B 206, C0 209, C1 206, C2 206.
-- **B đạt ngưỡng tổng nhưng lợi hại tuỳ loại câu:** tốt hơn ở `note`/`summary` (so chuỗi 48 so với 38, LLM chấm 66 so với 59), kém hơn ở câu hỏi giá trị chính xác (140 so với 145: mất 6 câu, được 1; 2 câu mất là do mốc ăn điểm may ở `gs_pdf_05`).
-- **B từ chối nhầm nhiều hơn ở câu hỏi giá trị chính xác:** 12 câu "không tìm thấy" so với 5 của mốc (`ledger` 6 so với 1, `appendix_code` 3 so với 1, `table_row` 3 so với 3). `note` thì ngược lại: 0 so với 4.
-- Ngưỡng trong plan viết cho flow gọi tool so với mốc, dùng lại nguyên cho B. Điều kiện "câu nào cũng được tìm" với flow cũ luôn đúng.
-- Mức chênh vài câu nằm trong dao động từng đo ở các phase trước, nên không kết luận được model nào hơn hẳn.
-- Mỗi cấu hình chạy một lần. Eval không có câu tóm tắt cả tài liệu (nút Tóm tắt), nên chất lượng phần đó với gemma chưa đo.
+| | qwen (số của PR #13) | gemma, prompt cũ | **gemma, bản này** |
+|---|---|---|---|
+| Câu cần tra | 342/342 | 341/342 | **342/342** |
+| Câu xã giao | 87/92 | 76/92, trượt | **87/92** |
 
-Test trên nhánh `feat/gemma-chat-model`: 834 test unit/UI, `ruff`, `ty` xanh. E2E + Qdrant thật với gemma: 21 test xanh (`RUN_E2E=1 RUN_QDRANT=1`, `test_e2e`, `test_e2e_upload`, `test_e2e_conversations`, `test_start_screen_layout`, `test_qdrant_live`).
+- So với mốc: mất 1 câu đủ bằng chứng (`gs_pdf_10_phieu_giao_nhan_ban_copy-note`); LLM chấm được thêm 9 câu, mất 1 (`gs_xlsx_09_phan_bo_du_an-note`).
+- **`note` giảm 34 xuống 31 sau rebase:** cả 3 câu đều vì trả lời ngắn hơn nên thiếu ý. Prompt trả lời chỉ khác ở chỗ bỏ câu dặn về câu chào. Không chỉnh thêm để tránh vừa khít bộ đo.
+- **Tốc độ** (29 câu, đo liền nhau): trung vị 9,0 s so với 7,6 s của mốc, trung bình 9,8 so với 7,8; chênh từng cặp trung vị 2,4 s, chậm hơn ở 18/29 câu. Mốc là flow cũ, **chưa có** lượt phân loại mà `main` hiện tại cũng có.
+- Câu chào nhanh hơn hẳn vì không tìm tài liệu: 1,5–5,1 s, trước rebase 5,7–31 s.
+- 100 tin nhắn viết riêng để thử bộ phân loại, không dùng khi chỉnh prompt: 50/50 câu cần tra, 47/50 câu xã giao.
+- 48 câu hỏi viết riêng (đo trước rebase): cả ba bản đều đúng 47/48. Bộ này dễ nên không cho thấy bản mới trả lời tốt hơn, và điểm re-rank của nó đã được dùng để chọn ngưỡng `GOOD_SCORE`.
+- Câu chào xen trong hội thoại: 4/4, câu hỏi tiếp trong cùng hội thoại: 3/3.
+- Prompt và ngưỡng được chọn trên một phần câu của chính các bộ đo này, nên mức tăng thực tế có thể thấp hơn. Số so chuỗi còn tăng vì luật "giữ nguyên câu chữ" khớp bộ chấm hơn.
+- Eval 248 câu chạy trước lần sửa cuối của prompt phân loại; đã kiểm lại cả 248 câu vẫn được phân loại là cần tra, nên đường trả lời không đổi.
+- Unit/UI: 956 test (22 cần dịch vụ thật nên chạy riêng), `ruff`, `ty` xanh. E2E + Qdrant thật: 21/21 xanh.
 
 ## Quyết định đã chốt
 
-- Chọn B: đạt mọi ngưỡng tổng đặt trước, chỉ đổi cấu hình. Đánh đổi: kém hơn ở câu tra mã, chậm hơn một chút.
-- Dừng flow gọi tool sau 2 vòng chỉnh, theo giới hạn đặt trước, để không chỉnh prompt cho vừa bộ test. Nó chậm hơn khoảng 4 giây mỗi câu tra tài liệu và LLM chấm `note` thấp hơn mốc. Điểm được: không mất câu `ledger` (4/6) và trả lời tốt câu chào.
-- "Gọi model một lần" không làm được đúng nghĩa với tool calling: model phải đọc kết quả tìm rồi mới trả lời, nên câu tra tài liệu cần 2 lượt sinh. Flow cũ chỉ cần 1 lượt khi chưa có lịch sử.
-- Bài học khi thử tool: gemma thường bỏ dấu ngoặc quanh tên tài liệu khi viết câu tìm. Nối tên vào cuối (`keep_quoted_phrases`) làm đổi thứ tự đoạn ở 32/35 câu và đổi tập đoạn ở 20/35 câu; nhánh thử nghiệm đặt lại ngoặc đúng chỗ. `main` vẫn nối vào cuối, chỉ ảnh hưởng câu hỏi tiếp có tên trong ngoặc.
+- **Dựng sẵn lời gọi tool thay vì để model tự gọi:** gemma đọc đoạn dạng kết quả tool tốt hơn hẳn (7 câu từng từ chối nhầm: 0/7 lên 7/7) mà chỉ cần một lượt sinh. Flow model tự gọi tool cần hai lượt, chậm hơn khoảng 4 giây, `note` 24/40.
+- **Câu chào dùng cách của PR #13:** đã merge, xử lý được khen/chê và có bộ đo riêng. Đánh đổi là mỗi tin nhắn thêm một lượt gọi ngắn.
+- **Bỏ đoạn yếu:** đọc prompt chiếm phần lớn thời gian. Ngưỡng hiện tại giữ bằng chứng ở 216/216 câu eval và 47/47 câu viết riêng tìm được, bớt khoảng một phần ba chữ. Ngưỡng cũ (kém đoạn đầu quá 6 điểm là bỏ) làm mất 1 câu viết riêng nên đã thay.
+- **Chấm từng đoạn một:** 10 đoạn mất 0,75 s thay vì 1,15 s, vì cả lô bị kéo dài theo đoạn dài nhất.
+- Không đổi file câu hỏi eval và code chấm điểm.
 
 ## Giới hạn đã biết
 
-- `ledger` 0/6 (mốc 3/6) và `appendix_code` 0/7 (mốc 1/7): tìm ra đoạn đúng ở cả 6 câu `ledger` nhưng gemma trả "không tìm thấy". Chỉ xảy ra với flow cũ; cùng model với flow gọi tool được 4/6 và 1/7.
-- 3/5 câu chào (cảm ơn, "bạn là ai", chúc) bị trả "không tìm thấy" (qwen: 1/5).
-- Chậm hơn mốc ở 24/29 câu đo tốc độ, chênh từng cặp trung vị 2,0 giây, dù trung vị chung gần bằng nhau. Câu chào bị từ chối có lúc mất 22–33 giây.
+- 10 câu giá trị chính xác còn trượt đều do không tìm được bằng chứng: mã phụ lục nằm trong ảnh của file Office, bản scan xoay, biểu đồ. `appendix_code` vì vậy chỉ bằng mốc (1/7).
+- Phân loại câu xã giao chỉ cao hơn ngưỡng 1 câu và gemma dao động nhẹ giữa các lần chạy, nên đo lại có thể xuống sát hoặc dưới ngưỡng. Các câu sai đều là câu xã giao bị đem đi tìm.
+- Ngưỡng re-rank khớp thang điểm của `RERANK_MODEL` mặc định; đổi model phải đo lại.
+- Bỏ đoạn yếu cũng làm ít đi tài liệu gợi ý khi không tìm thấy và bảng nguồn cho biểu đồ.
+- Nút Tóm tắt tài liệu cũng dùng gemma nhưng eval không đo.
 
 ## Việc tiếp theo
 
-- Câu chào: xem PR #13. Khi merge cần đo lại với gemma, vì PR đó đo trên qwen.
-- Xem vì sao gemma từ chối câu `ledger` trong prompt flow cũ; prompt của flow gọi tool không bị, nên so hai prompt là chỗ bắt đầu.
+- `note`: thử bỏ yêu cầu "ngắn gọn" trong prompt trả lời, đo lại đủ bộ.
+- Đọc chữ trong ảnh của file Office khi nạp tài liệu, để cứu nhóm `appendix_code`.
 
 ## File chỉ có trên máy
 
-- `docs/plans/2026-12-29-gemma-tool-calling.md`: plan, ngưỡng, các vòng chỉnh.
-- `eval/reports/answers-2026-12-29-{171439,175316,182722,195129,205348}.jsonl` (lần lượt A, B, C0, C1, C2) và bản `-rescored`.
-- `eval/reports/latency-2026-12-29/` (30 câu, bỏ câu đầu; `lat_C2` là C1, `lat_C3` là C2) và `eval/reports/follow-up-2026-12-29/` (kết quả hỏi tiếp, câu chào).
-- `docs/plans/2026-12-29-follow-up-probe.py`: script 12 ca hỏi tiếp + 5 câu chào (dựa trên 3 hợp đồng mẫu và hóa đơn `gs_pdf_01`).
+- `docs/plans/2026-12-29-gemma-tool-calling.md`, `docs/plans/2026-12-30-gemma-evidence-format.md`: plan và ngưỡng.
+- `eval/reports/`: `answers-2026-12-29-171439` (mốc), `answers-2026-12-29-175316` (gemma + flow cũ), `answers-2026-12-30-024231` (flow mới trước rebase), `answers-2026-12-30-104132` (bản này) và bản `-rescored`; `latency-2026-12-30/`, `follow-up-2026-12-30/`, `unseen-2026-12-30/` (48 câu viết riêng).
+- `docs/plans/2026-12-29-follow-up-probe.py`: script 12 ca hỏi tiếp + 5 câu chào.
+- `docs/plans/2026-12-30-small-talk-in-conversation-probe.py`: script câu chào và câu hỏi tiếp trong cùng một hội thoại.
