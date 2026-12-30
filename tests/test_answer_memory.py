@@ -1,10 +1,11 @@
+import json
 import unittest
 
 from langchain_core.messages import AIMessage
 
 from generation.answer import answer_question
 from generation.history import HistoryTurn
-from generation.prompt import SYSTEM_PROMPT, build_messages
+from generation.prompt import CURRENT_EVIDENCE_RULE, SYSTEM_PROMPT, build_messages
 from generation.rewrite import RewriteError
 from generation.routing import ATTITUDE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
 from tests.chat_fakes import route_reply
@@ -57,8 +58,8 @@ class PromptHistoryTest(unittest.TestCase):
         messages = build_messages("Hỏi gì?", self.chunks)
 
         self.assertEqual(messages[0]["content"], SYSTEM_PROMPT)
-        self.assertNotIn("Ngữ cảnh hội thoại", messages[1]["content"])
-        self.assertTrue(messages[1]["content"].endswith("Câu hỏi: Hỏi gì?"))
+        self.assertEqual(messages[1]["content"], "Câu hỏi: Hỏi gì?")
+        self.assertNotIn(CURRENT_EVIDENCE_RULE, messages[3]["content"])
 
     def test_history_is_marked_as_context_and_current_chunks_are_the_only_evidence(self):
         messages = build_messages("Còn phạt thì sao?", self.chunks, HISTORY)
@@ -67,11 +68,14 @@ class PromptHistoryTest(unittest.TestCase):
         user = messages[1]["content"]
         self.assertIn("Ngữ cảnh hội thoại", user)
         self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", user)
-        self.assertIn("Chỉ các đoạn tài liệu", user)
-        self.assertIn("không dùng lại", user.casefold())
-        self.assertIn("[1] (a.pdf · trang 2 · A > B)\nđoạn hiện tại một", user)
-        self.assertIn("[2] (a.pdf · trang 3–4 · A > B)\nđoạn hiện tại hai", user)
         self.assertTrue(user.endswith("Câu hỏi: Còn phạt thì sao?"))
+        found = messages[3]["content"]
+        self.assertNotIn("Hợp đồng có thời hạn 24 tháng [1].", found)
+        self.assertIn("Chỉ các đoạn tài liệu", found)
+        self.assertIn("không dùng lại", found.casefold())
+        self.assertIn("[1] (a.pdf · trang 2 · A > B)\nđoạn hiện tại một", found)
+        self.assertIn("[2] (a.pdf · trang 3–4 · A > B)\nđoạn hiện tại hai", found)
+        self.assertTrue(found.endswith("Câu hỏi: Còn phạt thì sao?"))
 
 
 class AnswerWithMemoryTest(unittest.TestCase):
@@ -98,6 +102,8 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(retriever.queries, ["Điều khoản phạt trong hợp đồng A-1205 là gì?"])
         self.assertEqual(len(chat.sent), 2)
         self.assertEqual(answer.rewritten_question, "Điều khoản phạt trong hợp đồng A-1205 là gì?")
+        search_call = chat.sent[1][2]["tool_calls"][0]
+        self.assertEqual(json.loads(search_call["function"]["arguments"]), {"query": retriever.queries[0]})
         final_user = chat.sent[1][1]["content"]
         self.assertIn("Ngữ cảnh hội thoại", final_user)
         self.assertIn("Hợp đồng có thời hạn 24 tháng [1].", final_user)
@@ -113,7 +119,7 @@ class AnswerWithMemoryTest(unittest.TestCase):
         number, chunk = answer.citations[0]
         self.assertEqual(number, 2)
         self.assertEqual(chunk, answer.chunks[1])
-        self.assertIn("[2] (a.pdf · trang 1 · Chương 1)", chat.sent[1][1]["content"])
+        self.assertIn("[2] (a.pdf · trang 1 · Chương 1)", chat.sent[1][3]["content"])
 
     def test_rewrite_failure_does_not_retrieve_or_call_the_answer_model(self):
         chat = RecordingChat(["   "])

@@ -38,7 +38,7 @@ MVP chạy được hoàn toàn trên máy: nạp tài liệu (PDF, DOCX, PPTX, 
 
 ## Chạy
 
-Cần [Ollama](https://ollama.com) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull qwen3.5:9b-mlx`.
+Cần [Ollama](https://ollama.com) từ bản 0.31.0 (`gemma4:12b-mlx` yêu cầu) đang chạy (`ollama serve`) và đã tải model: `ollama pull bge-m3`, `ollama pull gemma4:12b-mlx`.
 
 Cần Qdrant (kho vector) chạy bằng Docker: `docker compose up -d qdrant` (file `docker-compose.yml`; chỉ mở cổng `127.0.0.1:6333` cho máy này, dữ liệu ở `.qdrant/`, tắt gửi thống kê). Lần nạp đầu tải model BM25 `Qdrant/bm25` (vài MB) về `.venvs/fastembed/`, sau đó chạy không cần mạng. Biến môi trường: `QDRANT_URL` (mặc định `http://localhost:6333`), `COLLECTION_PREFIX` (mặc định rỗng: collection `chunks` và `files`).
 

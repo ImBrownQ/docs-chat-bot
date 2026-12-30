@@ -1,5 +1,10 @@
-"""Build the chat messages: fixed rules first (Ollama reuses that cached prefix), numbered chunks, the question last."""
+"""Build the chat messages: fixed rules first (Ollama reuses that cached prefix), then the question, then the
+numbered chunks as the result of a search the code already ran. Gemma refuses questions it has the answer to when
+the same chunks sit in the user message."""
+import json
+
 from generation.citations import source_label
+from generation.evidence import compact_tables
 from generation.history import select_history
 
 NOT_FOUND = "Không tìm thấy thông tin này trong tài liệu."
@@ -18,9 +23,16 @@ CURRENT_EVIDENCE_RULE = (
     "không dùng lại số [n] trong câu trả lời cũ làm nguồn."
 )
 
+ANSWER_RULE = (
+    "Nêu đủ mọi thông tin trong các đoạn trả lời cho câu hỏi, "
+    "giữ nguyên câu chữ, con số và đơn vị như trong đoạn."
+)
+SEARCH_CALL_ID = "search"
+SEARCH_TOOL_NAME = "search_documents"
+
 
 def numbered_chunk(number, chunk):
-    return f"[{number}] ({source_label(chunk)})\n{chunk.text}"
+    return f"[{number}] ({source_label(chunk)})\n{compact_tables(chunk.text)}"
 
 
 def history_text(history):
@@ -30,17 +42,38 @@ def history_text(history):
     return HISTORY_HEADER + "\n" + CHUNK_SEPARATOR.join(turns)
 
 
-def build_messages(question, chunks, history=()):
-    selected_history = select_history(history)
+def search_call(query):
+    """The tool call the model would have made; the code runs the search, so answering takes one call."""
+    arguments = json.dumps({"query": query}, ensure_ascii=False)
+    return {
+        "id": SEARCH_CALL_ID,
+        "type": "function",
+        "function": {"name": SEARCH_TOOL_NAME, "arguments": arguments},
+    }
+
+
+def search_result(question, chunks, has_history):
     blocks = []
-    if selected_history:
-        blocks.append(history_text(selected_history))
+    if has_history:
         blocks.append(CURRENT_EVIDENCE_RULE)
     for number, chunk in enumerate(chunks, 1):
         blocks.append(numbered_chunk(number, chunk))
+    blocks.append(ANSWER_RULE)
     blocks.append(f"Câu hỏi: {question}")
-    user_content = CHUNK_SEPARATOR.join(blocks)
+    return CHUNK_SEPARATOR.join(blocks)
+
+
+def build_messages(question, chunks, history=(), search_query=""):
+    """search_query is what the retriever was asked, when it is not the question itself."""
+    selected_history = select_history(history)
+    user_blocks = []
+    if selected_history:
+        user_blocks.append(history_text(selected_history))
+    user_blocks.append(f"Câu hỏi: {question}")
+    result = search_result(question, chunks, has_history=bool(selected_history))
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_content},
+        {"role": "user", "content": CHUNK_SEPARATOR.join(user_blocks)},
+        {"role": "assistant", "content": "", "tool_calls": [search_call(search_query or question)]},
+        {"role": "tool", "tool_call_id": SEARCH_CALL_ID, "content": result},
     ]

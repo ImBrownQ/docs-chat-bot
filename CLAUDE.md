@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Index documents: `python -m ingestion.index [--force] [--kind <Hợp đồng|Pháp lý|Bảng giá|Khác>] [file|folder ...]` (default `data/`)
 - Ask one question: `python -m generation.ask "câu hỏi"`
 - UI: `streamlit run ui/app.py` (open http://localhost:8501; run from the project folder to read `.streamlit/config.toml`)
-- Needs Ollama (`ollama serve`, models `bge-m3` and `qwen3.5:9b-mlx`) and Qdrant (`docker compose up -d qdrant`); setup details in `README.md`.
+- Needs Ollama (`ollama serve`, models `bge-m3` and `gemma4:12b-mlx`) and Qdrant (`docker compose up -d qdrant`); setup details in `README.md`.
 
 ### Tests
 
