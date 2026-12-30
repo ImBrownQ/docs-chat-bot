@@ -30,6 +30,7 @@ from ui.components.conversations import NEW_CHAT_KEY
 from ui.components.sources import FULL_TEXT_BUTTON
 from ui.config import SERVICE_ERROR
 from ui.services.api_client import ApiClient
+from ui.state.session import PENDING_KEY, WAITING_KEY
 
 QUESTION = "Làm tại nhà mấy ngày?"
 
@@ -481,6 +482,206 @@ def page_with_raising_second_ask():
 
     with patch.object(ApiClient, "ask", flaky_ask):
         render_chat(api, lambda: None)
+
+
+def page_stopped_before_ask(api):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.views.chat as chat_module
+    from generation.answer import Answer
+    from generation.prompt import NOT_FOUND
+    from tests.store_fakes import make_chunk
+    from ui.services.api_types import Exchange
+    from ui.state.session import HISTORY_KEY, PENDING_KEY
+
+    if "history" not in st.session_state:
+        chunk = make_chunk(0, "Nội dung.")
+        answer = Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=(chunk,))
+        st.session_state[HISTORY_KEY] = [
+            Exchange(question="Câu cũ", record_id="rec-old", answer=answer)
+        ]
+        st.session_state[PENDING_KEY] = "Câu mới"
+    if not st.session_state.get("stopped_before_ask"):
+        st.session_state["stopped_before_ask"] = True
+
+        def stop_run(*args, **kwargs):
+            st.stop()
+
+        with patch.object(chat_module, "render_new_exchange", side_effect=stop_run):
+            chat_module.render_chat(api, lambda: None)
+        return
+    chat_module.render_chat(api, lambda: None)
+
+
+def page_stopped_at_consumption(api):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.components.exchange as exchange_module
+    from ui.state.session import HISTORY_KEY, PENDING_KEY
+
+    if "history" not in st.session_state:
+        st.session_state[HISTORY_KEY] = []
+        st.session_state[PENDING_KEY] = "Câu mới"
+    if not st.session_state.get("stopped_at_consumption"):
+        st.session_state["stopped_at_consumption"] = True
+
+        def stop_run():
+            st.stop()
+
+        with patch.object(exchange_module, "take_question", side_effect=stop_run):
+            from ui.views.chat import render_chat
+            render_chat(api, lambda: None)
+        return
+    from ui.views.chat import render_chat
+    render_chat(api, lambda: None)
+
+
+def page_with_seeded_pending(api):
+    import streamlit as st
+
+    from ui.state.session import PENDING_KEY
+    from ui.views.chat import render_chat
+
+    if not st.session_state.get("pending_seeded"):
+        st.session_state["pending_seeded"] = True
+        st.session_state[PENDING_KEY] = "Câu chờ"
+    render_chat(api, lambda: None)
+
+
+def page_recording_pending_during_ask(api):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    from ui.services.api_client import ApiClient
+    from ui.state.session import PENDING_KEY
+    from ui.views.chat import render_chat
+
+    st.session_state[PENDING_KEY] = "Câu chờ"
+    original_ask = ApiClient.ask
+
+    def recording_ask(self, *args, **kwargs):
+        st.session_state["pending_during_ask"] = st.session_state.get(PENDING_KEY)
+        return original_ask(self, *args, **kwargs)
+
+    with patch.object(ApiClient, "ask", recording_ask):
+        render_chat(api, lambda: None)
+
+
+def page_with_raising_pending_ask(api):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    from ui.services.api_client import ApiClient
+    from ui.state.session import PENDING_KEY
+    from ui.views.chat import render_chat
+
+    if not st.session_state.get("pending_seeded"):
+        st.session_state["pending_seeded"] = True
+        st.session_state[PENDING_KEY] = "Câu chờ"
+
+    def raising_ask(self, *args, **kwargs):
+        st.session_state["ask_calls"] = st.session_state.get("ask_calls", 0) + 1
+        raise RuntimeError("boom")
+
+    with patch.object(ApiClient, "ask", raising_ask):
+        render_chat(api, lambda: None)
+
+
+def library_api():
+    return ApiClient(table=stored_table(), files_table=memory_files_table(),
+                     retriever=retriever_for(stored_table()), chat=FixedChat(NOT_FOUND),
+                     log_path=temporary_log_path())
+
+
+def user_questions(app):
+    return [message.markdown[0].value for message in app.chat_message if message.name == "user"]
+
+
+class PendingQuestionRaceTest(unittest.TestCase):
+    def test_run_stopped_after_history_leaves_question_for_the_next_run(self):
+        app = AppTest.from_function(page_stopped_before_ask, args=(library_api(),)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state.get(PENDING_KEY), "Câu mới")
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 1)
+        self.assertTrue(buttons[0].disabled)
+
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(user_questions(app), ["Câu cũ", "Câu mới"])
+
+    def test_run_stopped_at_consumption_releases_wait_and_keeps_question(self):
+        app = AppTest.from_function(page_stopped_at_consumption, args=(library_api(),)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state.get(PENDING_KEY), "Câu mới")
+        self.assertEqual(app.session_state.get(WAITING_KEY, []), [])
+
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(user_questions(app), ["Câu mới"])
+
+    def test_typed_question_does_not_use_or_remove_pending_question(self):
+        app = open_page(FixedChat("Hai ngày [1]."))
+        ask(app, "Câu đầu")
+        app.session_state[PENDING_KEY] = "Câu chờ"
+
+        app = ask(app, "Câu gõ")
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(user_questions(app), ["Câu đầu", "Câu gõ"])
+        self.assertEqual(app.session_state.get(PENDING_KEY), "Câu chờ")
+
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(user_questions(app), ["Câu đầu", "Câu gõ", "Câu chờ"])
+
+    def test_pending_question_is_removed_before_ask_starts(self):
+        chat = FixedChat("Hai ngày [1].")
+        api = ApiClient(table=stored_table(), files_table=memory_files_table(),
+                        retriever=retriever_for(stored_table()), chat=chat,
+                        log_path=temporary_log_path())
+        app = AppTest.from_function(page_recording_pending_during_ask, args=(api,)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state["pending_during_ask"])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(user_questions(app), ["Câu chờ"])
+        self.assertEqual(len(chat.sent), 1)
+
+    def test_raising_ask_does_not_ask_pending_question_again(self):
+        api = library_api()
+        app = AppTest.from_function(page_with_raising_pending_ask, args=(api,)).run()
+
+        self.assertTrue(app.exception)
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(app.session_state.get(WAITING_KEY, []), [])
+        self.assertEqual(app.session_state["ask_calls"], 1)
+
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["ask_calls"], 1)
+
+    def test_empty_store_discards_pending_question(self):
+        api = ApiClient(table=empty_table(), files_table=memory_files_table(), chat=FixedChat(""),
+                        log_path=temporary_log_path())
+        app = AppTest.from_function(page_with_seeded_pending, args=(api,)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
 
 
 class NotFoundSuggestionTest(unittest.TestCase):

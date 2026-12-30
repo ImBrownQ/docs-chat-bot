@@ -17,6 +17,7 @@ from tests.conversation_ui_helpers import (
     app_navigation_harness,
     ask,
     build_env,
+    chat_page,
     chat_page_with_answered_item,
     chat_page_with_detached_box,
     chat_page_with_waiting,
@@ -134,6 +135,40 @@ class InterruptedRunAnswerTest(unittest.TestCase):
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["remaining_box_records"], ["rec-new"])
         self.assertEqual(app.session_state["remaining_transient_records"], ["rec-old"])
+
+
+class PendingQuestionDiscardTest(unittest.TestCase):
+    def test_store_error_discards_pending_question(self):
+        import dataclasses
+
+        from tests.store_fakes import unreachable_store
+        from ui.state.session import PENDING_KEY
+
+        env = build_env()
+        api = dataclasses.replace(env.api, table=unreachable_store()[0])
+        app = AppTest.from_function(chat_page, args=(api,))
+        app.session_state[PENDING_KEY] = "Câu chờ"
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(env.chat.sent, [])
+
+    def test_empty_store_discards_pending_question(self):
+        import dataclasses
+
+        from tests.store_fakes import memory_table
+        from ui.state.session import PENDING_KEY
+
+        env = build_env()
+        api = dataclasses.replace(env.api, table=memory_table())
+        app = AppTest.from_function(chat_page, args=(api,))
+        app.session_state[PENDING_KEY] = "Câu chờ"
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(env.chat.sent, [])
 
 
 class WaitingHandleTest(unittest.TestCase):

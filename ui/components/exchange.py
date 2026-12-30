@@ -21,6 +21,7 @@ from ui.state.session import (
     load_generation,
     replace_history_exchange,
     settle_answered,
+    take_question,
     transient_for,
 )
 
@@ -162,7 +163,8 @@ def render_exchange(exchange, titles, api, open_library, user_id="", suggestions
                      suggestions_disabled=suggestions_disabled)
 
 
-def render_new_exchange(question, history, titles, api, scroll_slot, open_library, user_id="", conversation_id=""):
+def render_new_exchange(question, history, titles, api, scroll_slot, open_library, user_id="", conversation_id="",
+                        from_queue=False):
     """Asks the question and appends the exchange to session history before any other widget call."""
     number = len(history)
     render_question(question)
@@ -175,6 +177,8 @@ def render_new_exchange(question, history, titles, api, scroll_slot, open_librar
             starts_conversation = bool(user_id) and not conversation_id
             waiting = begin_waiting(question if starts_conversation else "")
             try:
+                if from_queue:
+                    take_question()
                 if user_id:
                     exchange = api.ask(question, user_id=user_id, conversation_id=conversation_id,
                                        unsaved=unsaved)
