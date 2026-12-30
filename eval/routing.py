@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from eval.answers import FIX_HINT_LABEL, OUT_OF_SCOPE_QUESTIONS
 from eval.question import GOLDEN_QUESTIONS, SAMPLE_QUESTIONS, load_questions
-from eval.summary import table_header, table_row
+from eval.summary import group_names, table_header, table_row
 from generation.history import HistoryTurn
 from generation.ollama_chat import build_chat
 from generation.routing import SMALL_TALK_LABEL, is_small_talk_actions, route_actions
@@ -122,14 +122,6 @@ def measure_all(questions, chat):
     for item in questions:
         rows.append(measure_question(item, chat))
     return rows
-
-
-def group_names(rows):
-    names = []
-    for row in rows:
-        if row["group"] not in names:
-            names.append(row["group"])
-    return names
 
 
 def group_lines(rows):

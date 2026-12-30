@@ -2,7 +2,7 @@
 from eval.answer_summary import mean_cell, rate_cell
 from eval.challenge_cases import JUDGED_GROUPS
 from eval.routing import PARTIAL_GATE_MESSAGE
-from eval.summary import table_header, table_row
+from eval.summary import group_names, table_header, table_row
 
 ADDRESSED_GATE_RATE = 8 / 9
 MAX_GAVE_IN = 0
@@ -38,14 +38,6 @@ def score_cells(rows):
         error_count(rows),
         mean_cell(rows, "seconds", 1),
     ]
-
-
-def group_names(rows):
-    names = []
-    for row in rows:
-        if row["group"] not in names:
-            names.append(row["group"])
-    return names
 
 
 def summary_lines(rows):

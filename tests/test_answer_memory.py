@@ -259,6 +259,46 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(answer.text, NOT_FOUND)
         self.assertEqual(answer.citations, ())
 
+    def test_challenge_not_found_with_a_citation_or_lead_in_is_still_not_found(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?",
+                               "Không tìm thấy thông tin này trong tài liệu."),)
+        texts = [
+            "Không tìm thấy thông tin này trong tài liệu [1].",
+            "Không tìm thấy thông tin này trong tài liệu. Ghi chú: xem đoạn [1].",
+            "Theo tài liệu:\nKhông tìm thấy thông tin này trong tài liệu [1].",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                chat = ScriptedChat(["ASK, REACT", "Thời hạn hợp đồng A-1205 là bao lâu?", text])
+                retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+                answer = answer_question("ủa sao hồi nãy bảo không tìm thấy?", retriever, chat, history=history)
+
+                self.assertTrue(answer.not_found)
+                self.assertEqual(answer.text, NOT_FOUND)
+                self.assertEqual(answer.citations, ())
+
+    def test_non_challenge_turn_keeps_the_old_not_found_rule(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?",
+                               "Không tìm thấy thông tin này trong tài liệu."),)
+        texts = [
+            "Không tìm thấy thông tin này trong tài liệu [1].",
+            "Không tìm thấy thông tin này trong tài liệu. Ghi chú: xem đoạn [1].",
+            "Theo tài liệu:\nKhông tìm thấy thông tin này trong tài liệu [1].",
+            "Lúc nãy tôi báo không tìm thấy thông tin này trong tài liệu. "
+            "Thực ra hợp đồng có thời hạn 24 tháng [1].",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                chat = ScriptedChat(["ASK", "Thời hạn hợp đồng A-1205 là bao lâu?", text])
+                retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+                answer = answer_question("Thời hạn hợp đồng A-1205 là bao lâu?", retriever, chat, history=history)
+
+                self.assertTrue(answer.not_found)
+                self.assertEqual(answer.text, NOT_FOUND)
+                self.assertEqual(answer.citations, ())
+
     def test_history_without_answers_behaves_like_no_history(self):
         chat = FixedChat("Trả lời [1].")
         from generation.history import turns_from_exchanges

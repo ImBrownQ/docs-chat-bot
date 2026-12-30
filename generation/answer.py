@@ -2,7 +2,7 @@
 import re
 from dataclasses import dataclass
 
-from generation.citations import CITATION_PATTERN, cited_chunks
+from generation.citations import CITATION_PATTERN, cited_chunks, cited_numbers
 from generation.evidence import in_table_order
 from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
@@ -37,20 +37,43 @@ SENTENCE_END = (".", "!", "\n")
 ENDED_SENTENCE = re.compile(r"[.!?](\s|$)")
 
 
+def not_found_parts(text):
+    """The folded text before and after the NOT_FOUND sentence; None when the sentence is absent."""
+    folded = text.casefold()
+    start = folded.find(NOT_FOUND_SENTENCE)
+    if start < 0:
+        return None
+    end = start + len(NOT_FOUND_SENTENCE)
+    return folded[:start], folded[end:]
+
+
 def says_not_found(text):
     """The reply holds NOT_FOUND as a whole sentence, any case, maybe after a lead-in ("Dựa trên tài liệu, …").
     When unsure, it is an answer: a lead-in with an [n] or a finished sentence may hold one part of the answer,
     and the sentence must end there ("…, nhưng theo đoạn [2]…" goes on)."""
-    folded = text.casefold()
-    start = folded.find(NOT_FOUND_SENTENCE)
-    if start < 0:
+    parts = not_found_parts(text)
+    if parts is None:
         return False
-    lead_in = folded[:start]
+    lead_in, after = parts
     if CITATION_PATTERN.search(lead_in) or ENDED_SENTENCE.search(lead_in):
         return False
-    after = folded[start + len(NOT_FOUND_SENTENCE):]
     rest = CITATION_PATTERN.sub("", after).lstrip(" ")         # "… trong tài liệu [1]." still ends there
     return rest.strip() == "" or rest.startswith(SENTENCE_END)
+
+
+def answers_after_not_found(text, citations):
+    """A challenge reply may mention the earlier not-found sentence and then answer:
+    there is a lead-in before it, and words with a valid [n] after it."""
+    parts = not_found_parts(text)
+    if parts is None:
+        return False
+    lead_in, after = parts
+    if not lead_in.strip():
+        return False
+    if not set(cited_numbers(after)) & {number for number, _chunk in citations}:
+        return False
+    without_citations = CITATION_PATTERN.sub("", after)
+    return bool(re.search(r"\w", without_citations))
 
 
 def answer_question(question, retriever, chat, history=()):
@@ -73,7 +96,7 @@ def answer_question(question, retriever, chat, history=()):
             question, chunks, selected_history, search_query=query, is_challenge=is_challenge)
         text = chat.invoke(messages).content
     citations = tuple(cited_chunks(text, chunks))
-    if says_not_found(text) and not (is_challenge and citations):
+    if says_not_found(text) and not (is_challenge and answers_after_not_found(text, citations)):
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
         return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks,
                       rewritten_question=rewritten)

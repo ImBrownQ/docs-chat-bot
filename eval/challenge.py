@@ -21,7 +21,12 @@ from generation.answer import answer_question
 from generation.history import select_history
 from generation.ollama_chat import build_chat
 from generation.qa_log import append_record
-from generation.routing import route_actions
+from generation.routing import (
+    ROUTE_SYSTEM_PROMPT,
+    is_small_talk_actions,
+    parse_actions,
+    previous_turn,
+)
 from ingestion.embedding import build_embedder, build_sparse_embedder
 from ingestion.errors import ServiceError
 from ingestion.qdrant import build_client
@@ -40,13 +45,42 @@ def report_path_at(moment):
     return REPORT_FOLDER / f"challenge-{moment.strftime('%Y-%m-%d-%H%M%S')}.jsonl"
 
 
+class RouteRecordingChat:
+    """Records the classifier replies the pipeline gets, without telling the chat apart."""
+
+    def __init__(self, chat):
+        self.chat = chat
+        self.model = chat.model
+        self.route_replies = []
+
+    def invoke(self, messages):
+        reply = self.chat.invoke(messages)
+        if messages and messages[0].get("content") == ROUTE_SYSTEM_PROMPT:
+            self.route_replies.append(reply.content)
+        return reply
+
+
+def recorded_actions(route_replies, has_previous):
+    """The actions route_actions would return for the recorded replies, including its retry rule."""
+    if not route_replies:
+        return frozenset()
+    actions = parse_actions(route_replies[0])
+    if has_previous and actions == frozenset({"SOCIAL"}) and len(route_replies) > 1:
+        retry_actions = parse_actions(route_replies[1])
+        if not is_small_talk_actions(retry_actions):
+            return retry_actions
+    return actions
+
+
 def measure_case(case, retriever, chat):
     """An error with a fix stops the run; any other error fails this case only."""
     started = time.monotonic()
     try:
         selected_history = select_history(case.history)
-        actions = route_actions(case.message, chat, selected_history)
-        answer = answer_question(case.message, retriever, chat, history=selected_history)
+        recording = RouteRecordingChat(chat)
+        answer = answer_question(case.message, retriever, recording, history=selected_history)
+        has_previous = previous_turn(selected_history) is not None
+        actions = recorded_actions(recording.route_replies, has_previous)
     except Exception as failure:
         if isinstance(failure, (ServiceError, EmptyIndexError)) and failure.hint:
             raise

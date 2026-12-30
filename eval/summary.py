@@ -34,6 +34,14 @@ def table_row(cells):
     return "| " + " | ".join(str(cell) for cell in cells) + " |"
 
 
+def group_names(rows):
+    names = []
+    for row in rows:
+        if row["group"] not in names:
+            names.append(row["group"])
+    return names
+
+
 def score_cell(questions, diagnoses):
     measured = [question for question in questions if question.id in diagnoses]
     if not measured:
