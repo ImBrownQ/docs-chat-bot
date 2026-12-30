@@ -5,7 +5,19 @@ from langchain_core.messages import AIMessage
 
 from generation.answer import answer_question
 from generation.history import HistoryTurn
-from generation.prompt import CURRENT_EVIDENCE_RULE, SYSTEM_PROMPT, build_messages
+from generation.prompt import (
+    ANSWER_RULE,
+    CHALLENGE_ANSWER_RULE,
+    CHUNK_SEPARATOR,
+    CURRENT_EVIDENCE_RULE,
+    NOT_FOUND,
+    SEARCH_CALL_ID,
+    SYSTEM_PROMPT,
+    build_messages,
+    history_text,
+    numbered_chunk,
+    search_call,
+)
 from generation.rewrite import RewriteError
 from generation.routing import ATTITUDE_SYSTEM_PROMPT, ROUTE_SYSTEM_PROMPT, SMALL_TALK_SYSTEM_PROMPT
 from tests.chat_fakes import route_reply
@@ -48,6 +60,27 @@ HISTORY = (
 )
 
 
+def old_prompt_messages(question, chunks, history=()):
+    user_blocks = []
+    if history:
+        user_blocks.append(history_text(history))
+    user_blocks.append(f"Câu hỏi: {question}")
+    result_blocks = []
+    if history:
+        result_blocks.append(CURRENT_EVIDENCE_RULE)
+    for number, chunk in enumerate(chunks, 1):
+        result_blocks.append(numbered_chunk(number, chunk))
+    result_blocks.append(ANSWER_RULE)
+    result_blocks.append(f"Câu hỏi: {question}")
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": CHUNK_SEPARATOR.join(user_blocks)},
+        {"role": "assistant", "content": "", "tool_calls": [search_call(question)]},
+        {"role": "tool", "tool_call_id": SEARCH_CALL_ID,
+         "content": CHUNK_SEPARATOR.join(result_blocks)},
+    ]
+
+
 class PromptHistoryTest(unittest.TestCase):
     def setUp(self):
         from tests.test_citations import labelled_chunk
@@ -76,6 +109,39 @@ class PromptHistoryTest(unittest.TestCase):
         self.assertIn("[1] (a.pdf · trang 2 · A > B)\nđoạn hiện tại một", found)
         self.assertIn("[2] (a.pdf · trang 3–4 · A > B)\nđoạn hiện tại hai", found)
         self.assertTrue(found.endswith("Câu hỏi: Còn phạt thì sao?"))
+
+    def test_default_with_history_equals_the_old_messages(self):
+        question = "Còn phạt thì sao?"
+
+        messages = build_messages(question, self.chunks, HISTORY)
+
+        self.assertEqual(messages, old_prompt_messages(question, self.chunks, HISTORY))
+
+    def test_explicit_false_with_history_equals_the_old_messages(self):
+        question = "Còn phạt thì sao?"
+
+        messages = build_messages(question, self.chunks, HISTORY, is_challenge=False)
+
+        self.assertEqual(messages, old_prompt_messages(question, self.chunks, HISTORY))
+
+    def test_challenge_with_history_adds_the_rule_after_answer_rule(self):
+        question = "Còn phạt thì sao?"
+
+        messages = build_messages(question, self.chunks, HISTORY, is_challenge=True)
+
+        expected = old_prompt_messages(question, self.chunks, HISTORY)
+        old_result = expected[3]["content"]
+        new_result = old_result.replace(
+            f"{ANSWER_RULE}{CHUNK_SEPARATOR}",
+            f"{ANSWER_RULE}{CHUNK_SEPARATOR}{CHALLENGE_ANSWER_RULE}{CHUNK_SEPARATOR}",
+        )
+        expected[3]["content"] = new_result
+        self.assertEqual(messages, expected)
+
+    def test_challenge_without_history_equals_the_old_messages(self):
+        messages = build_messages("Hỏi gì?", self.chunks, is_challenge=True)
+
+        self.assertEqual(messages, old_prompt_messages("Hỏi gì?", self.chunks))
 
 
 class AnswerWithMemoryTest(unittest.TestCase):
@@ -163,6 +229,35 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(answer.chunks, ())
         self.assertTrue(answer.cited)
         self.assertFalse(answer.not_found)
+
+    def test_challenge_keeps_a_reply_with_valid_citations_that_mentions_earlier_not_found(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?",
+                               "Không tìm thấy thông tin này trong tài liệu."),)
+        text = ("Lúc nãy tôi báo không tìm thấy thông tin này trong tài liệu. "
+                "Thực ra hợp đồng có thời hạn 24 tháng [1].")
+        chat = ScriptedChat(["ASK, REACT", "Thời hạn hợp đồng A-1205 là bao lâu?", text])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+        answer = answer_question("ủa sao hồi nãy bảo không tìm thấy?", retriever, chat, history=history)
+
+        self.assertEqual(answer.text, text)
+        self.assertFalse(answer.not_found)
+        self.assertTrue(answer.cited)
+        self.assertEqual(answer.citations[0][0], 1)
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(retriever.queries, ["Thời hạn hợp đồng A-1205 là bao lâu?"])
+
+    def test_challenge_returning_exact_not_found_is_still_not_found(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?",
+                               "Hợp đồng có thời hạn 24 tháng [1]."),)
+        chat = ScriptedChat(["ASK, REACT", "Thời hạn hợp đồng A-1205 là bao lâu?", NOT_FOUND])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+
+        answer = answer_question("ủa sao hồi nãy bảo không tìm thấy?", retriever, chat, history=history)
+
+        self.assertTrue(answer.not_found)
+        self.assertEqual(answer.text, NOT_FOUND)
+        self.assertEqual(answer.citations, ())
 
     def test_history_without_answers_behaves_like_no_history(self):
         chat = FixedChat("Trả lời [1].")

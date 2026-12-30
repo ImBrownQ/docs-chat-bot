@@ -3,7 +3,15 @@ import unittest
 from langchain_core.messages import AIMessage
 
 from generation.history import HistoryTurn
-from generation.rewrite import RewriteError, keep_quoted_phrases, rewrite_question
+from generation.rewrite import (
+    CHALLENGE_REWRITE_RULE,
+    HISTORY_HEADER,
+    REWRITE_SYSTEM_PROMPT,
+    TURN_SEPARATOR,
+    RewriteError,
+    keep_quoted_phrases,
+    rewrite_question,
+)
 from retrieval.document_filter import quoted_phrases, quoted_source
 
 
@@ -25,6 +33,16 @@ class RecordingChat:
 HISTORY = (
     HistoryTurn("Hợp đồng thuê căn A-1205 có thời hạn bao lâu?", "Thời hạn là 24 tháng [1]."),
 )
+
+
+def old_rewrite_messages(question, history):
+    turns = TURN_SEPARATOR.join(
+        f"Câu hỏi: {turn.question}\nTrả lời: {turn.answer}" for turn in history)
+    user_content = f"{HISTORY_HEADER}\n{turns}{TURN_SEPARATOR}Câu hỏi tiếp theo: {question}"
+    return [
+        {"role": "system", "content": REWRITE_SYSTEM_PROMPT},
+        {"role": "user", "content": user_content},
+    ]
 
 
 class RewriteQuestionTest(unittest.TestCase):
@@ -58,6 +76,41 @@ class RewriteQuestionTest(unittest.TestCase):
 
         self.assertEqual(rewritten, "Hỏi gì?")
         self.assertEqual(chat.sent, [])
+
+    def test_challenge_appends_the_rule_to_the_system_prompt(self):
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question("ủa sao lúc nãy bảo không có?", HISTORY, chat, is_challenge=True)
+
+        self.assertEqual(chat.sent[0][0]["content"], f"{REWRITE_SYSTEM_PROMPT} {CHALLENGE_REWRITE_RULE}")
+        self.assertIn("bỏ phần thái độ", CHALLENGE_REWRITE_RULE)
+        self.assertIn("các số nguồn dạng [n]", CHALLENGE_REWRITE_RULE)
+
+    def test_default_messages_equal_the_old_messages(self):
+        question = "Hỏi tiếp?"
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question(question, HISTORY, chat)
+
+        self.assertEqual(chat.sent[0], old_rewrite_messages(question, HISTORY))
+
+    def test_explicit_false_equals_the_old_messages(self):
+        question = "Hỏi tiếp?"
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question(question, HISTORY, chat, is_challenge=False)
+
+        self.assertEqual(chat.sent[0], old_rewrite_messages(question, HISTORY))
+
+    def test_challenge_keeps_quoted_phrases(self):
+        question = 'Điều khoản phạt trong "Hợp đồng thuê A-1205" là gì?'
+        chat = RecordingChat(["Điều khoản phạt của hợp đồng thuê A-1205 là gì?"])
+
+        rewritten = rewrite_question(question, HISTORY, chat, is_challenge=True)
+
+        self.assertEqual(
+            quoted_source(rewritten, {"data/a.pdf": "Hợp đồng thuê A-1205"}), "data/a.pdf")
+        self.assertEqual(chat.sent[0][0]["content"], f"{REWRITE_SYSTEM_PROMPT} {CHALLENGE_REWRITE_RULE}")
 
     def test_empty_model_reply_raises_rewrite_error(self):
         chat = RecordingChat(["   "])

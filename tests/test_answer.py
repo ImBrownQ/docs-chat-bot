@@ -6,7 +6,8 @@ from langchain_core.runnables import RunnableLambda
 
 from generation.answer import answer_question, says_not_found
 from generation.history import HistoryTurn
-from generation.prompt import NOT_FOUND
+from generation.prompt import ANSWER_RULE, CHALLENGE_ANSWER_RULE, CHUNK_SEPARATOR, NOT_FOUND
+from generation.rewrite import CHALLENGE_REWRITE_RULE, REWRITE_SYSTEM_PROMPT
 from generation.routing import (
     ATTITUDE_SYSTEM_PROMPT,
     HELP_REPLY,
@@ -329,6 +330,29 @@ class SmallTalkTest(unittest.TestCase):
 
         self.assertEqual(caught.exception.hint, "ollama serve")
         self.assertEqual(retriever.queries, [])
+
+
+class ChallengeFlowTest(unittest.TestCase):
+    def test_ask_and_react_with_history_applies_both_rules_with_three_model_calls(self):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205?", "Hợp đồng có thời hạn 24 tháng [1]."),)
+        question = "ủa sao lúc nãy bảo không có?"
+        rewritten = "Thời hạn hợp đồng A-1205 là bao lâu?"
+        chat = ScriptedChat(["ASK, REACT", rewritten, "Hai mươi bốn tháng [1]."])
+        retriever = RecordingRetriever()
+
+        answer = answer_question(question, retriever, chat, history=history)
+
+        self.assertEqual(len(chat.sent), 3)
+        self.assertEqual(chat.sent[0][0]["content"], ROUTE_SYSTEM_PROMPT)
+        self.assertEqual(chat.sent[1][0]["content"], f"{REWRITE_SYSTEM_PROMPT} {CHALLENGE_REWRITE_RULE}")
+        result = chat.sent[2][3]["content"]
+        self.assertIn(
+            f"{ANSWER_RULE}{CHUNK_SEPARATOR}{CHALLENGE_ANSWER_RULE}{CHUNK_SEPARATOR}Câu hỏi: {question}",
+            result,
+        )
+        self.assertEqual(retriever.queries, [rewritten])
+        self.assertEqual(answer.rewritten_question, rewritten)
+        self.assertEqual(answer.text, "Hai mươi bốn tháng [1].")
 
 
 class SaysNotFoundTest(unittest.TestCase):

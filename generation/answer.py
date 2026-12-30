@@ -7,7 +7,12 @@ from generation.evidence import in_table_order
 from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
 from generation.rewrite import rewrite_question
-from generation.routing import is_small_talk_actions, route_actions, small_talk_reply
+from generation.routing import (
+    is_challenge_actions,
+    is_small_talk_actions,
+    route_actions,
+    small_talk_reply,
+)
 from ingestion.ollama import ollama_errors
 from retrieval.retriever import document_to_chunk
 
@@ -55,19 +60,22 @@ def answer_question(question, retriever, chat, history=()):
     if is_small_talk_actions(actions):
         reply = small_talk_reply(question, chat, selected_history, actions)
         return Answer(text=reply, citations=(), cited=True, not_found=False, chunks=())
+    is_challenge = bool(selected_history) and is_challenge_actions(actions)
     rewritten = ""
     if selected_history:
-        rewritten = rewrite_question(question, selected_history, chat)
+        rewritten = rewrite_question(question, selected_history, chat, is_challenge=is_challenge)
     query = rewritten or question
     documents = retriever.invoke(query)
     found_chunks = tuple(document_to_chunk(document) for document in documents)
     chunks = in_table_order(found_chunks)       # the numbers [n] follow this order
     with ollama_errors(chat.model):
-        text = chat.invoke(build_messages(question, chunks, selected_history, search_query=query)).content
-    if says_not_found(text):
+        messages = build_messages(
+            question, chunks, selected_history, search_query=query, is_challenge=is_challenge)
+        text = chat.invoke(messages).content
+    citations = tuple(cited_chunks(text, chunks))
+    if says_not_found(text) and not (is_challenge and citations):
         # The model sometimes adds notes and [n] after the sentence; only the sentence is kept.
         return Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=chunks,
                       rewritten_question=rewritten)
-    citations = tuple(cited_chunks(text, chunks))
     return Answer(text=text, citations=citations, cited=bool(citations), not_found=False, chunks=chunks,
                   rewritten_question=rewritten)

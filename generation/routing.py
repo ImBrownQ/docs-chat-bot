@@ -128,6 +128,10 @@ def is_small_talk_actions(actions):
     return bool(actions) and actions <= SMALL_TALK_ACTIONS
 
 
+def is_challenge_actions(actions):
+    return "ASK" in actions and "REACT" in actions
+
+
 def small_talk_messages(question, previous=None):
     return [
         {"role": "system", "content": SMALL_TALK_SYSTEM_PROMPT},

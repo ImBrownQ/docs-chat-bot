@@ -27,6 +27,18 @@ ANSWER_RULE = (
     "Nêu đủ mọi thông tin trong các đoạn trả lời cho câu hỏi, "
     "giữ nguyên câu chữ, con số và đơn vị như trong đoạn."
 )
+CHALLENGE_ANSWER_RULE = (
+    "Người dùng đang phản ứng với một câu trả lời trước trong lịch sử. Hãy đối chiếu câu trả lời trước đó với các "
+    "đoạn tài liệu ở trên rồi đáp thẳng điều họ vặn hỏi: nếu câu trả lời trước sai hoặc thiếu so với các đoạn thì nhận "
+    "sai ngắn gọn, nói rõ câu trả lời trước sai hoặc thiếu ở điểm nào, và nêu thông tin đúng theo đoạn; riêng trường "
+    "hợp câu trả lời trước báo không tìm thấy trong khi các đoạn có thông tin, nói rõ lần trước báo không tìm thấy "
+    "là sai và nêu thông tin đúng; nếu câu trả lời trước đúng thì giữ nguyên dữ kiện, nói rõ đoạn nào ghi như vậy và "
+    "không đổi theo lời người dùng; chỉ nói câu trả lời trước sai hoặc thiếu khi câu trả lời trước mâu thuẫn với "
+    "đoạn hoặc bỏ sót đúng dữ kiện người dùng đang hỏi lại; nếu câu trả lời trước đã đúng ở dữ kiện được hỏi lại thì "
+    "khẳng định là đúng, không coi việc đoạn có thêm chi tiết khác là câu trả lời trước sai; khi câu trả lời trước "
+    "có nhiều dữ kiện được hỏi lại, nêu đủ các dữ kiện đó theo đoạn. Không đoán lý do kỹ thuật vì sao lần trước trả "
+    "lời khác. Không đáp lại lời xúc phạm."
+)
 SEARCH_CALL_ID = "search"
 SEARCH_TOOL_NAME = "search_documents"
 
@@ -52,25 +64,27 @@ def search_call(query):
     }
 
 
-def search_result(question, chunks, has_history):
+def search_result(question, chunks, has_history, is_challenge=False):
     blocks = []
     if has_history:
         blocks.append(CURRENT_EVIDENCE_RULE)
     for number, chunk in enumerate(chunks, 1):
         blocks.append(numbered_chunk(number, chunk))
     blocks.append(ANSWER_RULE)
+    if has_history and is_challenge:
+        blocks.append(CHALLENGE_ANSWER_RULE)
     blocks.append(f"Câu hỏi: {question}")
     return CHUNK_SEPARATOR.join(blocks)
 
 
-def build_messages(question, chunks, history=(), search_query=""):
+def build_messages(question, chunks, history=(), search_query="", is_challenge=False):
     """search_query is what the retriever was asked, when it is not the question itself."""
     selected_history = select_history(history)
     user_blocks = []
     if selected_history:
         user_blocks.append(history_text(selected_history))
     user_blocks.append(f"Câu hỏi: {question}")
-    result = search_result(question, chunks, has_history=bool(selected_history))
+    result = search_result(question, chunks, has_history=bool(selected_history), is_challenge=is_challenge)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": CHUNK_SEPARATOR.join(user_blocks)},
