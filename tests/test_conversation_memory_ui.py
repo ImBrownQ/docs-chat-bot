@@ -31,6 +31,7 @@ from tests.conversation_ui_helpers import (
     open_chat_app,
     page_no_users_summary_order,
     page_waiting_handle_cleanup,
+    page_watcher_with_state,
     page_watcher_with_upload_dialog,
     page_with_growing_answered_box,
     page_with_raising_ask,
@@ -284,6 +285,27 @@ class UploadDialogWatcherTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["watcher_reruns"], 1)
+
+    def test_watcher_reruns_when_wait_ended_without_an_answer(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, [], False)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 1)
+
+    def test_watcher_does_not_rerun_while_still_waiting(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, ["wait-1"], False)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 0)
+
+    def test_watcher_does_not_rerun_after_interruption_while_upload_dialog_is_open(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, [], True)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 0)
 
     def test_full_library_run_clears_stale_upload_dialog_flag(self):
         env = build_env()

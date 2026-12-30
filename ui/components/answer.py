@@ -5,7 +5,7 @@ from ui.components.charts.maker import render_chart_maker
 from ui.components.document_names import display_name
 from ui.components.reply_context import ReplyContext
 from ui.components.sources import render_sources
-from ui.components.suggested_question import main_points_question, render_question_button
+from ui.components.suggested_question import main_points_question, queue_suggestion, render_question_button
 from ui.services.chart_sources import TABLE_KIND, asks_for_chart
 
 NO_CITATION_WARNING = "Câu trả lời này chưa có nguồn. Hãy kiểm tra lại với tài liệu gốc trước khi dùng."
@@ -62,7 +62,7 @@ def render_charts(question, answer, record_id, names, table_chunks, context):
     render_chart_maker(tables, context.chart_key or record_id, question, context)
 
 
-def render_not_found(answer, record_id, names):
+def render_not_found(answer, record_id, names, context):
     st.info(answer.text)
     sources = list(dict.fromkeys(chunk.source for chunk in answer.chunks))[:MAX_SUGGESTIONS]
     if not sources:
@@ -73,12 +73,14 @@ def render_not_found(answer, record_id, names):
         name = display_name(source, names)
         # the search knows a file by its title or file name, not by the name made readable
         quoted = name if name == titles[source] else source.rsplit("/", 1)[-1]
-        render_question_button(name, main_points_question(quoted), key=f"near-{record_id}-{index}")
+        render_question_button(
+            name, main_points_question(quoted), key=f"near-{record_id}-{index}",
+            disabled=context.suggestions_disabled, on_click=queue_suggestion)
 
 
 def render_answer(question, answer, record_id, names, table_chunks, context: ReplyContext):
     if answer.not_found:
-        render_not_found(answer, record_id, names)
+        render_not_found(answer, record_id, names, context)
     else:
         st.markdown(answer.text)
         load_file = getattr(context.api, "source_file", None) if context.api is not None else None

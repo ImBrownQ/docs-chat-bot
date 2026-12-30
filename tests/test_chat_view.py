@@ -393,6 +393,165 @@ class OneChunkRetriever:
         return [chunk_to_document(self.chunk)]
 
 
+def suggestion_buttons(app):
+    return [button for button in app.button if (button.key or "").startswith("near-")]
+
+
+def page_with_pending_question_stopped(api):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.views.chat as chat_module
+    from generation.answer import Answer
+    from generation.prompt import NOT_FOUND
+    from tests.store_fakes import make_chunk
+    from ui.services.api_types import Exchange
+    from ui.state.session import HISTORY_KEY, PENDING_KEY
+
+    chunk = make_chunk(0, "Nội dung.")
+    answer = Answer(text=NOT_FOUND, citations=(), cited=True, not_found=True, chunks=(chunk,))
+    exchange = Exchange(question="Câu cũ", record_id="rec-old", answer=answer)
+    st.session_state[HISTORY_KEY] = [exchange]
+    st.session_state[PENDING_KEY] = "Câu mới"
+
+    def stop_run(*args, **kwargs):
+        st.stop()
+
+    with patch.object(chat_module, "render_new_exchange", side_effect=stop_run):
+        chat_module.render_chat(api, lambda: None)
+
+
+def page_suggestion_callbacks():
+    import streamlit as st
+
+    from ui.components.suggested_question import queue_suggestion
+    from ui.state.session import PENDING_KEY, WAITING_KEY, queue_question
+
+    st.session_state[WAITING_KEY] = ["wait-1"]
+    queue_suggestion("Câu gợi ý")
+    st.session_state["pending_while_waiting"] = st.session_state.get(PENDING_KEY)
+    queue_question("Câu bình thường")
+    st.session_state["queued_while_waiting"] = st.session_state.get(PENDING_KEY)
+    st.session_state[PENDING_KEY] = None
+    st.session_state[WAITING_KEY] = []
+    queue_suggestion("Câu gợi ý")
+    st.session_state["pending_when_idle"] = st.session_state.get(PENDING_KEY)
+
+
+class NotFoundThenFail:
+    model = "fake-chat"
+
+    def __init__(self):
+        self.calls = 0
+
+    def invoke(self, messages):
+        routed = route_reply(messages)
+        if routed is not None:
+            return routed
+        self.calls += 1
+        if self.calls > 1:
+            raise OllamaError("Không kết nối được Ollama.")
+        return AIMessage(content=NOT_FOUND)
+
+
+def page_with_raising_second_ask():
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    from generation.prompt import NOT_FOUND
+    from tests.store_fakes import memory_files_table, stored_table
+    from tests.test_answer import FixedChat
+    from tests.test_ask import temporary_log_path
+    from tests.test_retriever import retriever_for
+    from ui.services.api_client import ApiClient
+    from ui.views.chat import render_chat
+
+    api = ApiClient(table=stored_table(), files_table=memory_files_table(),
+                    retriever=retriever_for(stored_table()), chat=FixedChat(NOT_FOUND),
+                    log_path=temporary_log_path())
+    original_ask = ApiClient.ask
+
+    def flaky_ask(self, *args, **kwargs):
+        if st.session_state.get("asked_once"):
+            raise RuntimeError("boom")
+        st.session_state["asked_once"] = True
+        return original_ask(self, *args, **kwargs)
+
+    with patch.object(ApiClient, "ask", flaky_ask):
+        render_chat(api, lambda: None)
+
+
+class NotFoundSuggestionTest(unittest.TestCase):
+    def test_pending_question_disables_history_suggestion_buttons_before_waiting_starts(self):
+        api = ApiClient(table=stored_table(), files_table=memory_files_table(),
+                        retriever=retriever_for(stored_table()), chat=FixedChat(NOT_FOUND),
+                        log_path=temporary_log_path())
+        app = AppTest.from_function(page_with_pending_question_stopped, args=(api,)).run()
+
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 1)
+        self.assertTrue(buttons[0].disabled)
+
+    def test_waiting_questions_disable_history_suggestion_buttons(self):
+        app = ask(open_page(FixedChat(NOT_FOUND)))
+        self.assertFalse(suggestion_buttons(app)[0].disabled)
+
+        app.session_state["waiting_questions"] = ["wait-1"]
+        app.run()
+
+        self.assertEqual(app.exception, [])
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 1)
+        self.assertTrue(buttons[0].disabled)
+
+    def test_suggestion_callback_ignores_clicks_while_waiting_but_queue_question_still_works(self):
+        app = AppTest.from_function(page_suggestion_callbacks).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state["pending_while_waiting"])
+        self.assertEqual(app.session_state["queued_while_waiting"], "Câu bình thường")
+        self.assertEqual(app.session_state["pending_when_idle"], "Câu gợi ý")
+
+    def test_history_suggestion_buttons_are_enabled_again_after_an_answer(self):
+        app = ask(open_page(FixedChat(NOT_FOUND)))
+        suggestion_buttons(app)[0].click().run()
+
+        self.assertEqual(app.exception, [])
+        questions = [message.markdown[0].value for message in app.chat_message if message.name == "user"]
+        self.assertEqual(questions, [QUESTION, "Nội dung chính của “Tiêu đề” là gì?"])
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 2)
+        self.assertTrue(all(not button.disabled for button in buttons))
+
+    def test_history_suggestion_buttons_are_enabled_again_after_an_error(self):
+        app = ask(open_page(NotFoundThenFail()))
+        suggestion_buttons(app)[0].click().run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(len(app.error), 1)
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 1)
+        self.assertFalse(buttons[0].disabled)
+
+    def test_raising_ask_recovers_and_enables_history_suggestion_buttons(self):
+        app = ask(AppTest.from_function(page_with_raising_second_ask).run())
+        with self.assertLogs("ui.views.chat", level="ERROR"):
+            app = suggestion_buttons(app)[0].click().run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual([error.value for error in app.error], [SERVICE_ERROR])
+        buttons = suggestion_buttons(app)
+        self.assertEqual(len(buttons), 1)
+        self.assertFalse(buttons[0].disabled)
+
+        app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual([error.value for error in app.error], [])
+
+
 class NextStepTest(unittest.TestCase):
     def test_not_found_offers_the_nearest_document(self):
         app = ask(open_page(FixedChat(NOT_FOUND)))

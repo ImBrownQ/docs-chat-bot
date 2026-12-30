@@ -249,6 +249,27 @@ def page_watcher_with_upload_dialog(item, dialog_open):
     st.session_state["watcher_reruns"] = len(reruns)
 
 
+def page_watcher_with_state(item, waiting, dialog_open):
+    from unittest.mock import patch
+
+    import streamlit as st
+
+    import ui.components.answer_watcher as watcher_module
+    from ui.state.session import ANSWERED_KEY, UPLOAD_DIALOG_OPEN_KEY, WAITING_KEY
+
+    st.session_state[ANSWERED_KEY] = [] if item is None else [item]
+    st.session_state[WAITING_KEY] = list(waiting)
+    st.session_state[UPLOAD_DIALOG_OPEN_KEY] = dialog_open
+    reruns = []
+
+    def fake_rerun(*args, **kwargs):
+        reruns.append(True)
+
+    with patch.object(watcher_module.st, "rerun", side_effect=fake_rerun):
+        watcher_module.watch_for_answer()
+    st.session_state["watcher_reruns"] = len(reruns)
+
+
 def page_no_users_summary_order():
     from unittest.mock import patch
 

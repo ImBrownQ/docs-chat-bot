@@ -8,9 +8,10 @@ STILL_ANSWERING = "Đang trả lời…"
 
 @st.fragment(run_every=1)
 def watch_for_answer():
-    if answered_box() and not upload_dialog_open():
+    waiting = waiting_questions()
+    if not upload_dialog_open() and (answered_box() or not waiting):
         st.rerun()
-    if waiting_questions():
+    if waiting:
         st.caption(STILL_ANSWERING)
 
 
