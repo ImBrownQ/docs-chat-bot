@@ -18,7 +18,7 @@ class Answer:
     citations: tuple    # (n, Chunk) pairs, n as the model wrote it
     cited: bool         # has a valid citation, or says not found; False means warn the user
     not_found: bool
-    chunks: tuple       # every chunk the search found, cited or not, best first (parts of one table in table order)
+    chunks: tuple       # every chunk kept after re-ranking, cited or not (parts of one table in table order)
     rewritten_question: str = ""
 
     @property

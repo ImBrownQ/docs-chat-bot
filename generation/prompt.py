@@ -43,7 +43,7 @@ def history_text(history):
 
 
 def search_call(query):
-    """The tool call the model would have made; the code always searches, so the model is called once."""
+    """The tool call the model would have made; the code runs the search, so answering takes one call."""
     arguments = json.dumps({"query": query}, ensure_ascii=False)
     return {
         "id": SEARCH_CALL_ID,
