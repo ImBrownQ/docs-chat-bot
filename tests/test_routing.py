@@ -98,6 +98,8 @@ class IsSmallTalkTest(unittest.TestCase):
     def test_prompt_says_pure_reactions_are_react_only_and_document_inventory_is_ask(self):
         self.assertIn("chỉ đánh giá câu trả lời, đồng ý, ngạc nhiên hay bỏ cuộc", ROUTE_SYSTEM_PROMPT)
         self.assertIn("không nêu nội dung nào thì chỉ có REACT, không thêm ASK", ROUTE_SYSTEM_PROMPT)
+        self.assertIn("Đồng ý ở đây là đồng ý với câu trả lời", ROUTE_SYSTEM_PROMPT)
+        self.assertIn("nhận lời một việc chatbot vừa đề nghị làm thì là ASK", ROUTE_SYSTEM_PROMPT)
         self.assertIn("kho tài liệu hay danh sách tài liệu đã nạp", ROUTE_SYSTEM_PROMPT)
 
     def test_prompts_do_not_name_the_chatbot_tro_ly(self):

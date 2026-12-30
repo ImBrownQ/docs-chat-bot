@@ -23,7 +23,8 @@ ROUTE_SYSTEM_PROMPT = (
     "Hỏi về chính bạn không phải là ASK.\n"
     "Tin nhắn vừa bày tỏ thái độ vừa nêu nội dung cần tra thì có cả REACT và ASK. "
     "Tin nhắn chỉ đánh giá câu trả lời, đồng ý, ngạc nhiên hay bỏ cuộc mà không nêu nội dung nào thì chỉ có "
-    "REACT, không thêm ASK. "
+    "REACT, không thêm ASK. Đồng ý ở đây là đồng ý với câu trả lời; còn nhận lời một việc chatbot vừa đề nghị "
+    "làm thì là ASK. "
     "Mọi tin nhắn phải có ít nhất một nhãn; nếu không rõ là REACT hay SOCIAL thì liệt kê ASK.\n"
     "Chỉ trả về các nhãn có trong tin nhắn, cách nhau bằng dấu phẩy, không giải thích."
 )
