@@ -13,6 +13,7 @@ from generation.routing import (
     SMALL_TALK_LABEL,
     SMALL_TALK_SYSTEM_PROMPT,
     UNCLEAR_REACTION_REPLY,
+    is_challenge_actions,
     is_small_talk_actions,
     is_unclear_reaction,
     normalize_label,
@@ -215,6 +216,23 @@ class IsSmallTalkTest(unittest.TestCase):
             route_actions("hi", chat)
 
         self.assertEqual(caught.exception.hint, "ollama serve")
+
+
+class ChallengeActionsTest(unittest.TestCase):
+    def test_ask_and_react_is_a_challenge_with_or_without_social(self):
+        self.assertTrue(is_challenge_actions(frozenset({"ASK", "REACT"})))
+        self.assertTrue(is_challenge_actions(frozenset({"ASK", "REACT", "SOCIAL"})))
+
+    def test_other_action_sets_are_not_a_challenge(self):
+        cases = (
+            frozenset({"ASK"}),
+            frozenset({"REACT"}),
+            frozenset({"ASK", "SOCIAL"}),
+            frozenset(),
+        )
+        for actions in cases:
+            with self.subTest(actions=actions):
+                self.assertFalse(is_challenge_actions(actions))
 
 
 class SmallTalkReplyTest(unittest.TestCase):
