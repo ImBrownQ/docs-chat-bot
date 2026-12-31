@@ -55,6 +55,11 @@ def queue_question(question):
     st.session_state[PENDING_KEY] = question
 
 
+def queued_question():
+    """The queued question, read without removing it."""
+    return st.session_state.get(PENDING_KEY)
+
+
 def take_question():
     return st.session_state.pop(PENDING_KEY, None)
 

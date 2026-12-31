@@ -10,6 +10,7 @@ class ReplyContext:
     exchange_id: str = ""
     saved_charts: tuple = ()
     chart_key: str = ""
+    suggestions_disabled: bool = False
 
     @property
     def persist_charts(self):

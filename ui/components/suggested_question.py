@@ -1,7 +1,7 @@
 """A question the user asks by clicking instead of typing."""
 import streamlit as st
 
-from ui.state.session import queue_question
+from ui.state.session import queue_question, waiting_questions
 
 
 def main_points_question(document):
@@ -9,5 +9,12 @@ def main_points_question(document):
     return f"Nội dung chính của “{document}” là gì?"
 
 
-def render_question_button(label, question, key):
-    st.button(label, key=key, on_click=queue_question, args=(question,))
+def queue_suggestion(question):
+    """Suggestion click: ignore a click that arrives before the disabled state is drawn."""
+    if waiting_questions():
+        return
+    queue_question(question)
+
+
+def render_question_button(label, question, key, disabled=False, on_click=queue_question):
+    st.button(label, key=key, on_click=on_click, args=(question,), disabled=disabled)
