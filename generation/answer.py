@@ -6,7 +6,7 @@ from generation.citations import CITATION_PATTERN, cited_chunks, cited_numbers
 from generation.evidence import in_table_order
 from generation.history import select_history
 from generation.prompt import NOT_FOUND, build_messages
-from generation.rewrite import rewrite_question
+from generation.rewrite import repeats_old_question, rewrite_question
 from generation.routing import (
     is_challenge_actions,
     is_small_talk_actions,
@@ -91,12 +91,14 @@ def answer_question(question, retriever, chat, history=()):
     if selected_history:
         rewritten = rewrite_question(question, selected_history, chat, is_challenge=is_challenge)
     query = rewritten or question
+    repeated_question = rewritten if repeats_old_question(rewritten, selected_history) else ""
     documents = retriever.invoke(query)
     found_chunks = tuple(document_to_chunk(document) for document in documents)
     chunks = in_table_order(found_chunks)       # the numbers [n] follow this order
     with ollama_errors(chat.model):
         messages = build_messages(
-            question, chunks, selected_history, search_query=query, is_challenge=is_challenge)
+            question, chunks, selected_history, search_query=query, is_challenge=is_challenge,
+            repeated_question=repeated_question)
         text = chat.invoke(messages).content
     citations = tuple(cited_chunks(text, chunks))
     if says_not_found(text) and not (is_challenge and answers_after_not_found(text, citations)):

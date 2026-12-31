@@ -36,8 +36,9 @@ CHALLENGE_ANSWER_RULE = (
     "không đổi theo lời người dùng; chỉ nói câu trả lời trước sai hoặc thiếu khi câu trả lời trước mâu thuẫn với "
     "đoạn hoặc bỏ sót đúng dữ kiện người dùng đang hỏi lại; nếu câu trả lời trước đã đúng ở dữ kiện được hỏi lại thì "
     "khẳng định là đúng, không coi việc đoạn có thêm chi tiết khác là câu trả lời trước sai; khi câu trả lời trước "
-    "có nhiều dữ kiện được hỏi lại, nêu đủ các dữ kiện đó theo đoạn. Nếu lịch sử có nhiều câu trả lời trước, nói rõ "
-    "câu nào đúng, câu nào sai theo nội dung. Khi người dùng hỏi nguồn hoặc cần trích dẫn, nêu tên tài liệu và mục, "
+    "có nhiều dữ kiện được hỏi lại, nêu đủ các dữ kiện đó theo đoạn. Khi nói một câu trả lời trước sai, nêu lại chính "
+    "giá trị sai của câu đó; nếu các câu trả lời trước khác nhau, đối chiếu từng câu với đoạn rồi nêu giá trị nào "
+    "đúng, giá trị nào sai. Khi người dùng hỏi nguồn hoặc cần trích dẫn, nêu tên tài liệu và mục, "
     "không chỉ [n]. Không đoán lý do kỹ thuật vì sao lần trước trả lời khác. Không đáp lại lời xúc phạm."
 )
 SEARCH_CALL_ID = "search"
@@ -78,14 +79,18 @@ def search_result(question, chunks, has_history, is_challenge=False):
     return CHUNK_SEPARATOR.join(blocks)
 
 
-def build_messages(question, chunks, history=(), search_query="", is_challenge=False):
-    """search_query is what the retriever was asked, when it is not the question itself."""
+def build_messages(question, chunks, history=(), search_query="", is_challenge=False, repeated_question=""):
+    """search_query is what the retriever was asked, when it is not the question itself.
+    repeated_question is the old question the user asks again, when the message only points at it."""
     selected_history = select_history(history)
+    question_to_answer = repeated_question or question
+    asked = question if is_challenge else question_to_answer    # a challenge also needs a reply to its complaint
     user_blocks = []
     if selected_history:
         user_blocks.append(history_text(selected_history))
-    user_blocks.append(f"Câu hỏi: {question}")
-    result = search_result(question, chunks, has_history=bool(selected_history), is_challenge=is_challenge)
+    user_blocks.append(f"Câu hỏi: {asked}")
+    result = search_result(
+        question_to_answer, chunks, has_history=bool(selected_history), is_challenge=is_challenge)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": CHUNK_SEPARATOR.join(user_blocks)},
