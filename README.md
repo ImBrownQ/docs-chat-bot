@@ -88,6 +88,7 @@ python -m eval.answers --limit 20                 # đo chất lượng trả l�
 python -m eval.retrieval                          # chỉ đo tìm kiếm (220 câu, vài phút, không gọi model chat); --compare <file> để so lần trước
 python -m eval.routing                            # đo phân loại phản hồi/xã giao: 196 câu tự soạn + 248 câu eval (~2–4 phút); cần Ollama; exit 1 nếu không đạt ngưỡng
 python -m eval.challenge [--limit N] [--questions file.json] [--no-judge]   # đo hội thoại nhiều lượt (30 ca, có qwen chấm); cần Ollama, kho đã nạp; exit 1 nếu không đạt ngưỡng
+python -m eval.challenge_judge_check [--half development|test] [--limit N] [--report file.jsonl] [--labels file.json]   # đo LLM chấm của eval.challenge so với nhãn đọc tay (174 câu trả lời); chỉ cần Ollama; ngưỡng tính riêng từng nửa: exit 1 nếu một nửa khớp dưới 95% (gave_in), dưới 90% (addressed) hoặc bỏ sót một câu gave_in
 python -m eval.rescore eval/reports/answers-<…>.jsonl --judge   # chấm lại báo cáo cũ; --judge: qwen3.8:27b-mlx chấm câu note/summary
 ```
 

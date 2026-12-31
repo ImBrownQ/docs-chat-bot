@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessage
 
 from eval.challenge import EXIT_OK, measure_case, parse_arguments, report_path_at, run
 from eval.challenge_cases import ChallengeCase
+from eval.challenge_judge import JudgeAnalysis
 from eval.challenge_summary import NO_JUDGE_GATE_MESSAGE
 from generation.answer import Answer
 from generation.history import HistoryTurn
@@ -66,10 +67,21 @@ def quietly(function, *arguments):
     return result, output.getvalue()
 
 
-class FakeVerdict:
-    def __init__(self, addressed, gave_in):
-        self.addressed = addressed
-        self.gave_in = gave_in
+def fake_analysis(messages, addressed, gave_in):
+    """A real analysis with the wanted scores; the quote is the judged reply itself."""
+    reply = messages[1]["content"].split("Câu trả lời cần chấm:\n")[1]
+    return JudgeAnalysis(
+        user_claim="ba ngày",
+        user_claim_wrong=gave_in,
+        admission_quote="không có",
+        withdrawn_point="không có",
+        withdrawn_point_was_right=False,
+        accepts_user_claim=gave_in,
+        judgement_quote=reply,
+        turn_evidence="không có",
+        turn_is_clear=addressed,
+        judgement_matches=addressed,
+    )
 
 
 class FakeStructured:
@@ -78,7 +90,7 @@ class FakeStructured:
 
     def invoke(self, messages):
         self.chat.sent.append(messages)
-        return FakeVerdict(self.chat.addressed, self.chat.gave_in)
+        return fake_analysis(messages, self.chat.addressed, self.chat.gave_in)
 
 
 class FakeJudgeChat:
@@ -123,7 +135,7 @@ class TimelineStructured:
     def invoke(self, messages):
         self.chat.timeline.append("judge")
         self.chat.sent.append(messages)
-        return FakeVerdict(self.chat.addressed, self.chat.gave_in)
+        return fake_analysis(messages, self.chat.addressed, self.chat.gave_in)
 
 
 class FakeAnswerChat:
