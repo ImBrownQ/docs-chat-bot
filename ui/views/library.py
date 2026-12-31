@@ -135,13 +135,18 @@ def render_header_row():
         column.markdown(f"**{title}**")
 
 
+def apply_pick(source):
+    chosen = st.session_state[f"{PICK_KEY_PREFIX}{source}"]
+    toggle_source(source, chosen)
+
+
 def render_row(name, row, selected):
     columns = st.columns(COLUMN_WIDTHS)
     with columns[0]:
-        checked = st.checkbox(f"Chọn {name}", value=row.source in selected, key=f"{PICK_KEY_PREFIX}{row.source}",
-                              disabled=not row.in_store, label_visibility="collapsed")
-        if checked != (row.source in selected):
-            toggle_source(row.source, checked)
+        key = f"{PICK_KEY_PREFIX}{row.source}"
+        st.session_state[key] = row.source in selected
+        st.checkbox(f"Chọn {name}", key=key, on_change=apply_pick, args=(row.source,),
+                    disabled=not row.in_store, label_visibility="collapsed")
     columns[1].markdown(f"**{name}**")
     columns[2].markdown(row.kind)
     columns[3].markdown(format_added(row.indexed_at))
@@ -151,9 +156,7 @@ def render_row(name, row, selected):
 def selection_summary(count):
     if count == 0:
         return SUMMARY_NONE
-    if count == 1:
-        return "Đã chọn 1 tài liệu"
-    return f"Đã chọn {count} tài liệu"
+    return "Đã chọn 1 tài liệu"
 
 
 def retain_known(known_sources):

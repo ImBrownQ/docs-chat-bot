@@ -17,6 +17,7 @@ from tests.conversation_ui_helpers import (
     app_navigation_harness,
     ask,
     build_env,
+    chat_page,
     chat_page_with_answered_item,
     chat_page_with_detached_box,
     chat_page_with_waiting,
@@ -31,6 +32,7 @@ from tests.conversation_ui_helpers import (
     open_chat_app,
     page_no_users_summary_order,
     page_waiting_handle_cleanup,
+    page_watcher_with_state,
     page_watcher_with_upload_dialog,
     page_with_growing_answered_box,
     page_with_raising_ask,
@@ -133,6 +135,40 @@ class InterruptedRunAnswerTest(unittest.TestCase):
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["remaining_box_records"], ["rec-new"])
         self.assertEqual(app.session_state["remaining_transient_records"], ["rec-old"])
+
+
+class PendingQuestionDiscardTest(unittest.TestCase):
+    def test_store_error_discards_pending_question(self):
+        import dataclasses
+
+        from tests.store_fakes import unreachable_store
+        from ui.state.session import PENDING_KEY
+
+        env = build_env()
+        api = dataclasses.replace(env.api, table=unreachable_store()[0])
+        app = AppTest.from_function(chat_page, args=(api,))
+        app.session_state[PENDING_KEY] = "Câu chờ"
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(env.chat.sent, [])
+
+    def test_empty_store_discards_pending_question(self):
+        import dataclasses
+
+        from tests.store_fakes import memory_table
+        from ui.state.session import PENDING_KEY
+
+        env = build_env()
+        api = dataclasses.replace(env.api, table=memory_table())
+        app = AppTest.from_function(chat_page, args=(api,))
+        app.session_state[PENDING_KEY] = "Câu chờ"
+        app = app.run()
+
+        self.assertEqual(app.exception, [])
+        self.assertIsNone(app.session_state.get(PENDING_KEY))
+        self.assertEqual(env.chat.sent, [])
 
 
 class WaitingHandleTest(unittest.TestCase):
@@ -284,6 +320,27 @@ class UploadDialogWatcherTest(unittest.TestCase):
 
         self.assertEqual(app.exception, [])
         self.assertEqual(app.session_state["watcher_reruns"], 1)
+
+    def test_watcher_reruns_when_wait_ended_without_an_answer(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, [], False)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 1)
+
+    def test_watcher_does_not_rerun_while_still_waiting(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, ["wait-1"], False)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 0)
+
+    def test_watcher_does_not_rerun_after_interruption_while_upload_dialog_is_open(self):
+        app = AppTest.from_function(
+            page_watcher_with_state, args=(None, [], True)).run()
+
+        self.assertEqual(app.exception, [])
+        self.assertEqual(app.session_state["watcher_reruns"], 0)
 
     def test_full_library_run_clears_stale_upload_dialog_flag(self):
         env = build_env()
