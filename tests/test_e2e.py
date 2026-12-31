@@ -227,7 +227,9 @@ class ChatEndToEndTest(unittest.TestCase):
         checkboxes.nth(0).click()
         expect(self.page.get_by_text("Đã chọn 1 tài liệu")).to_be_visible()
         checkboxes.nth(1).click()
-        expect(self.page.get_by_text("Đã chọn 2 tài liệu")).to_be_visible()
+        boxes = self.page.locator("[class*=st-key-pick-] input[type=checkbox]")
+        expect(boxes.nth(0)).not_to_be_checked()
+        expect(boxes.nth(1)).to_be_checked()
         expect(self.page.get_by_role("button", name="Lập báo cáo so sánh")).to_have_count(0)
 
     def test_thumbs_up_is_logged(self):

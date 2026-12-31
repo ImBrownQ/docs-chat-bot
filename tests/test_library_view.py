@@ -195,13 +195,43 @@ class LibrarySelectionTest(unittest.TestCase):
         self.assertEqual(exchange.answer.text, "Nội dung chính [1].")
         self.assertEqual(exchange.question, "Tóm tắt tài liệu “Hợp đồng thuê căn A-1205”")
 
-    def test_two_selected_documents_cannot_be_summarized(self):
+    def test_selecting_another_document_replaces_the_first(self):
         app = open_library()
 
         app.checkbox(key=f"pick-{CONTRACT_SOURCE}").check().run()
         app.checkbox(key=f"pick-{LEGAL_SOURCE}").check().run()
 
-        self.assertIn("Đã chọn 2 tài liệu", texts(app))
+        self.assertFalse(app.checkbox(key=f"pick-{CONTRACT_SOURCE}").value)
+        self.assertTrue(app.checkbox(key=f"pick-{LEGAL_SOURCE}").value)
+        self.assertIn("Đã chọn 1 tài liệu", texts(app))
+        summary = app.button(key=SUMMARY_KEY)
+        self.assertFalse(summary.disabled)
+        summary.click().run()
+
+        [exchange] = app.session_state["history"]
+        self.assertEqual(exchange.question, "Tóm tắt tài liệu “Quy định phí quản lý tòa nhà”")
+
+    def test_selecting_a_visible_document_replaces_a_filtered_out_one(self):
+        app = open_library()
+        app.checkbox(key=f"pick-{CONTRACT_SOURCE}").check().run()
+        app.selectbox(key=KIND_KEY).set_value("Pháp lý").run()
+
+        app.checkbox(key=f"pick-{LEGAL_SOURCE}").check().run()
+        app.selectbox(key=KIND_KEY).set_value("Tất cả loại").run()
+
+        self.assertFalse(app.checkbox(key=f"pick-{CONTRACT_SOURCE}").value)
+        self.assertTrue(app.checkbox(key=f"pick-{LEGAL_SOURCE}").value)
+        self.assertIn("Đã chọn 1 tài liệu", texts(app))
+        self.assertFalse(app.button(key=SUMMARY_KEY).disabled)
+
+    def test_unticking_the_selected_document_leaves_nothing_selected(self):
+        app = open_library()
+
+        app.checkbox(key=f"pick-{CONTRACT_SOURCE}").check().run()
+        app.checkbox(key=f"pick-{CONTRACT_SOURCE}").uncheck().run()
+
+        self.assertFalse(app.checkbox(key=f"pick-{CONTRACT_SOURCE}").value)
+        self.assertIn(SUMMARY_NONE, texts(app))
         self.assertTrue(app.button(key=SUMMARY_KEY).disabled)
 
     def test_selection_survives_filtering(self):
