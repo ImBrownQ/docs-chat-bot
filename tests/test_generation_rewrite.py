@@ -1,12 +1,18 @@
+import unicodedata
 import unittest
 
 from langchain_core.messages import AIMessage
 
 from generation.history import HistoryTurn
+from generation.prompt import NOT_FOUND
 from generation.rewrite import (
     CHALLENGE_REWRITE_RULE,
     HISTORY_HEADER,
+    LATEST_QUESTION_HEADER,
+    NOT_FOUND_HEADER,
     REWRITE_SYSTEM_PROMPT,
+    REWRITTEN_LABEL,
+    TURN_CHOICE_RULE,
     TURN_SEPARATOR,
     RewriteError,
     keep_quoted_phrases,
@@ -33,6 +39,16 @@ class RecordingChat:
 HISTORY = (
     HistoryTurn("Hợp đồng thuê căn A-1205 có thời hạn bao lâu?", "Thời hạn là 24 tháng [1]."),
 )
+CHOICE_HISTORY = (
+    HistoryTurn("Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?", NOT_FOUND),
+    HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."),
+)
+WORKING_LINES = (
+    "Họ chê câu trả lời cũ: báo không tìm thấy\n"
+    "Câu hỏi mới: không có\n"
+    "Câu hỏi cũ bị chê: Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?\n"
+)
+REWRITTEN = "Tài liệu ghi tỷ lệ lỗi của lô LOT-2210 là bao nhiêu?"
 
 
 def old_rewrite_messages(question, history):
@@ -101,6 +117,122 @@ class RewriteQuestionTest(unittest.TestCase):
         rewrite_question(question, HISTORY, chat, is_challenge=False)
 
         self.assertEqual(chat.sent[0], old_rewrite_messages(question, HISTORY))
+
+    def test_challenge_lists_the_latest_question_and_every_question_not_found(self):
+        history = (
+            HistoryTurn("Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?", NOT_FOUND),
+            HistoryTurn("Máy DG08 bảo dưỡng ngày nào?", NOT_FOUND),
+            HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."),
+        )
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question("trả lời lại câu lúc nãy", history, chat, is_challenge=True)
+
+        self.assertTrue(chat.sent[0][0]["content"].endswith(f"{CHALLENGE_REWRITE_RULE} {TURN_CHOICE_RULE}"))
+        content = chat.sent[0][1]["content"]
+        latest_block = f"{LATEST_QUESTION_HEADER}\n- Lô LOT-2222 kiểm bao nhiêu?"
+        self.assertIn(f"{latest_block}{TURN_SEPARATOR}{NOT_FOUND_HEADER}", content)
+        listed = content.split(NOT_FOUND_HEADER)[1].split(TURN_SEPARATOR)[0]
+        self.assertEqual(
+            listed, "\n- Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?\n- Máy DG08 bảo dưỡng ngày nào?")
+
+    def test_challenge_without_a_choice_of_turns_only_gets_the_challenge_rule(self):
+        question = "sai rồi, xem lại đi"
+        only_not_found = (HistoryTurn("Máy DG08 bảo dưỡng ngày nào?", NOT_FOUND),)
+        all_answered = (*HISTORY, HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."))
+        for history in (only_not_found, all_answered):
+            with self.subTest(history=history):
+                chat = RecordingChat(["Câu hỏi độc lập?"])
+
+                rewrite_question(question, history, chat, is_challenge=True)
+
+                expected = old_rewrite_messages(question, history)
+                expected[0]["content"] += f" {CHALLENGE_REWRITE_RULE}"
+                self.assertEqual(chat.sent[0], expected)
+
+    def test_default_messages_do_not_list_not_found_questions(self):
+        history = (HistoryTurn("Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?", NOT_FOUND),)
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question("Hỏi tiếp?", history, chat)
+
+        self.assertEqual(chat.sent[0], old_rewrite_messages("Hỏi tiếp?", history))
+
+    def rewritten_choice(self, reply):
+        chat = RecordingChat([reply])
+        return rewrite_question("trả lời lại coi", CHOICE_HISTORY, chat, is_challenge=True)
+
+    def test_challenge_returns_only_the_question_after_the_label(self):
+        final_lines = [
+            f"{REWRITTEN_LABEL} {REWRITTEN}",
+            f"**{REWRITTEN_LABEL}** {REWRITTEN}",
+            f"**Câu hỏi viết lại**: {REWRITTEN}",
+            f"\"{REWRITTEN_LABEL}\" {REWRITTEN}",
+            f"- {REWRITTEN_LABEL} **{REWRITTEN}**",
+            f"4. {REWRITTEN_LABEL} \"{REWRITTEN}\"",
+            f"câu hỏi viết lại : {REWRITTEN}",
+            f"{REWRITTEN_LABEL}\n\n{REWRITTEN}",
+            f"{REWRITTEN_LABEL} {REWRITTEN}\n\nGhi chú: tôi chọn lượt cũ.",
+            f"{REWRITTEN_LABEL} {REWRITTEN}\n{REWRITTEN_LABEL}",
+            REWRITTEN,
+        ]
+        for final_line in final_lines:
+            with self.subTest(final_line=final_line):
+                self.assertEqual(self.rewritten_choice(WORKING_LINES + final_line), REWRITTEN)
+
+    def test_challenge_label_in_decomposed_unicode_is_matched(self):
+        reply = unicodedata.normalize("NFD", f"{WORKING_LINES}{REWRITTEN_LABEL} {REWRITTEN}")
+
+        self.assertEqual(self.rewritten_choice(reply), REWRITTEN)
+
+    def test_challenge_question_keeps_its_own_quotes_and_label_text(self):
+        questions = [
+            'Điều khoản phạt trong "Hợp đồng A-1205"?',
+            '"Hợp đồng A-1205" có khác "Hợp đồng B-0803"',
+            'Mục "Câu hỏi viết lại: mẫu" ghi gì?',
+        ]
+        for question in questions:
+            with self.subTest(question=question):
+                reply = f"{WORKING_LINES}{REWRITTEN_LABEL} {question}"
+                self.assertEqual(self.rewritten_choice(reply), question)
+
+    def test_challenge_without_a_final_question_raises_rewrite_error(self):
+        replies = [
+            WORKING_LINES,
+            WORKING_LINES.splitlines()[0],
+            f"{WORKING_LINES}{REWRITTEN_LABEL} ",
+            f"{WORKING_LINES}{REWRITTEN_LABEL} không có",
+            f"{REWRITTEN_LABEL}\n{WORKING_LINES}",
+            f"{WORKING_LINES}Ghi chú: tôi chọn lượt cũ.",
+        ]
+        for reply in replies:
+            with self.subTest(reply=reply):
+                with self.assertRaises(RewriteError):
+                    self.rewritten_choice(reply)
+
+    def test_challenge_one_line_reply_without_a_label_is_kept(self):
+        self.assertEqual(self.rewritten_choice("Lịch họp 09:00 của lô LOT-2210"), "Lịch họp 09:00 của lô LOT-2210")
+
+    def test_reply_is_not_parsed_when_the_labelled_lines_were_not_asked_for(self):
+        reply = f"{WORKING_LINES}{REWRITTEN_LABEL} {REWRITTEN}"
+        for history, is_challenge in ((CHOICE_HISTORY, False), (HISTORY, True)):
+            with self.subTest(is_challenge=is_challenge):
+                chat = RecordingChat([reply])
+
+                rewritten = rewrite_question("Hỏi tiếp?", history, chat, is_challenge=is_challenge)
+
+                self.assertEqual(rewritten, reply)
+
+    def test_challenge_does_not_list_an_answer_that_only_contains_the_not_found_sentence(self):
+        history = (
+            HistoryTurn("Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?", f"Lúc nãy tôi báo: {NOT_FOUND} Thực ra là 2.92% [1]."),
+            HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."),
+        )
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question("sai rồi, xem lại đi", history, chat, is_challenge=True)
+
+        self.assertNotIn(NOT_FOUND_HEADER, chat.sent[0][1]["content"])
 
     def test_challenge_keeps_quoted_phrases(self):
         question = 'Điều khoản phạt trong "Hợp đồng thuê A-1205" là gì?'
