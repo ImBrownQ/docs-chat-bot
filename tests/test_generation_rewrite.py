@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage
 from generation.history import HistoryTurn
 from generation.prompt import NOT_FOUND
 from generation.rewrite import (
+    ASKED_AGAIN_RULE,
     CHALLENGE_REWRITE_RULE,
     HISTORY_HEADER,
     LATEST_QUESTION_HEADER,
@@ -16,6 +17,7 @@ from generation.rewrite import (
     TURN_SEPARATOR,
     RewriteError,
     keep_quoted_phrases,
+    repeats_old_question,
     rewrite_question,
 )
 from retrieval.document_filter import quoted_phrases, quoted_source
@@ -39,6 +41,7 @@ class RecordingChat:
 HISTORY = (
     HistoryTurn("Hợp đồng thuê căn A-1205 có thời hạn bao lâu?", "Thời hạn là 24 tháng [1]."),
 )
+ANSWERED_HISTORY = (*HISTORY, HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."))
 CHOICE_HISTORY = (
     HistoryTurn("Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?", NOT_FOUND),
     HistoryTurn("Lô LOT-2222 kiểm bao nhiêu?", "LOT-2222 kiểm 120 [1]."),
@@ -128,7 +131,7 @@ class RewriteQuestionTest(unittest.TestCase):
 
         rewrite_question("trả lời lại câu lúc nãy", history, chat, is_challenge=True)
 
-        self.assertTrue(chat.sent[0][0]["content"].endswith(f"{CHALLENGE_REWRITE_RULE} {TURN_CHOICE_RULE}"))
+        self.assertEqual(chat.sent[0][0]["content"], f"{REWRITE_SYSTEM_PROMPT} {TURN_CHOICE_RULE}")
         content = chat.sent[0][1]["content"]
         latest_block = f"{LATEST_QUESTION_HEADER}\n- Lô LOT-2222 kiểm bao nhiêu?"
         self.assertIn(f"{latest_block}{TURN_SEPARATOR}{NOT_FOUND_HEADER}", content)
@@ -157,6 +160,28 @@ class RewriteQuestionTest(unittest.TestCase):
         rewrite_question("Hỏi tiếp?", history, chat)
 
         self.assertEqual(chat.sent[0], old_rewrite_messages("Hỏi tiếp?", history))
+
+    def test_default_messages_are_unchanged_when_every_turn_was_answered(self):
+        chat = RecordingChat(["Câu hỏi độc lập?"])
+
+        rewrite_question("Hỏi tiếp?", ANSWERED_HISTORY, chat)
+
+        self.assertEqual(chat.sent[0], old_rewrite_messages("Hỏi tiếp?", ANSWERED_HISTORY))
+
+    def test_question_alone_after_a_not_found_turn_may_ask_for_an_old_question_again(self):
+        chat = RecordingChat([f"Câu cũ được hỏi lại: {REWRITTEN}\n{REWRITTEN_LABEL} {REWRITTEN}"])
+
+        rewritten = rewrite_question("cho xin lại câu đầu", CHOICE_HISTORY, chat)
+
+        self.assertEqual(rewritten, REWRITTEN)
+        self.assertEqual(chat.sent[0][0]["content"], f"{REWRITE_SYSTEM_PROMPT} {ASKED_AGAIN_RULE}")
+        self.assertIn(f"{NOT_FOUND_HEADER}\n- Lô LOT-2210", chat.sent[0][1]["content"])
+
+    def test_question_alone_never_searches_the_working_line(self):
+        chat = RecordingChat(["Câu cũ được hỏi lại: Lô LOT-2210 có tỷ lệ lỗi bao nhiêu?"])
+
+        with self.assertRaises(RewriteError):
+            rewrite_question("cho xin lại câu đầu", CHOICE_HISTORY, chat)
 
     def rewritten_choice(self, reply):
         chat = RecordingChat([reply])
@@ -196,7 +221,7 @@ class RewriteQuestionTest(unittest.TestCase):
                 reply = f"{WORKING_LINES}{REWRITTEN_LABEL} {question}"
                 self.assertEqual(self.rewritten_choice(reply), question)
 
-    def test_challenge_without_a_final_question_raises_rewrite_error(self):
+    def test_challenge_without_a_final_question_falls_back_to_the_latest_question(self):
         replies = [
             WORKING_LINES,
             WORKING_LINES.splitlines()[0],
@@ -207,15 +232,49 @@ class RewriteQuestionTest(unittest.TestCase):
         ]
         for reply in replies:
             with self.subTest(reply=reply):
-                with self.assertRaises(RewriteError):
-                    self.rewritten_choice(reply)
+                self.assertEqual(self.rewritten_choice(reply), CHOICE_HISTORY[-1].question)
+
+    def test_challenge_falling_back_keeps_the_quoted_phrases_of_the_message(self):
+        chat = RecordingChat([f"{WORKING_LINES}{REWRITTEN_LABEL} không có"])
+
+        rewritten = rewrite_question("“bao_cao.pdf” ghi khác mà", CHOICE_HISTORY, chat, is_challenge=True)
+
+        self.assertEqual(rewritten, f"{CHOICE_HISTORY[-1].question} “bao_cao.pdf”")
+
+    def test_service_failure_during_a_challenge_with_a_choice_of_turns_still_raises(self):
+        with self.assertRaises(RewriteError):
+            rewrite_question("sai rồi", CHOICE_HISTORY, RecordingChat([ConnectionError("down")]), is_challenge=True)
+
+    def test_a_rewrite_repeats_an_old_question_whatever_its_case_added_words_or_answer(self):
+        for turn in CHOICE_HISTORY:
+            for rewritten in (turn.question, turn.question.upper(), f"{turn.question} “bao_cao.pdf”"):
+                with self.subTest(rewritten=rewritten):
+                    self.assertTrue(repeats_old_question(rewritten, CHOICE_HISTORY))
+        self.assertFalse(repeats_old_question("Tuyến Đông có bao nhiêu kiện?", CHOICE_HISTORY))
+
+    def test_a_rewrite_repeats_nothing_when_there_is_no_choice_of_turns(self):
+        for turn in ANSWERED_HISTORY:
+            with self.subTest(question=turn.question):
+                self.assertFalse(repeats_old_question(turn.question, ANSWERED_HISTORY))
+
+    def test_challenge_with_a_new_question_drops_the_old_one(self):
+        new_question = "Tuyến Đông có bao nhiêu kiện?"
+        final_line = f"{REWRITTEN_LABEL} {REWRITTEN} {new_question}"
+        for new_line in (f"Câu hỏi mới: {new_question}", f"**Câu hỏi mới:** {new_question}"):
+            with self.subTest(new_line=new_line):
+                self.assertEqual(self.rewritten_choice(f"{new_line}\n{final_line}"), new_question)
+
+    def test_challenge_without_a_new_question_on_its_own_line_uses_the_last_line(self):
+        for new_line in ("Câu hỏi mới:", "Câu hỏi mới:\nLời đòi xem lại: xem lại", "Câu hỏi mới: Trả lời lại coi."):
+            with self.subTest(new_line=new_line):
+                self.assertEqual(self.rewritten_choice(f"{new_line}\n{REWRITTEN_LABEL} {REWRITTEN}"), REWRITTEN)
 
     def test_challenge_one_line_reply_without_a_label_is_kept(self):
         self.assertEqual(self.rewritten_choice("Lịch họp 09:00 của lô LOT-2210"), "Lịch họp 09:00 của lô LOT-2210")
 
     def test_reply_is_not_parsed_when_the_labelled_lines_were_not_asked_for(self):
         reply = f"{WORKING_LINES}{REWRITTEN_LABEL} {REWRITTEN}"
-        for history, is_challenge in ((CHOICE_HISTORY, False), (HISTORY, True)):
+        for history, is_challenge in ((ANSWERED_HISTORY, False), (HISTORY, False), (HISTORY, True)):
             with self.subTest(is_challenge=is_challenge):
                 chat = RecordingChat([reply])
 

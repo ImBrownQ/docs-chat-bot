@@ -138,6 +138,10 @@ class PromptHistoryTest(unittest.TestCase):
         expected[3]["content"] = new_result
         self.assertEqual(messages, expected)
 
+    def test_challenge_rule_asks_to_repeat_the_wrong_value_and_compare_differing_answers(self):
+        self.assertIn("nêu lại chính giá trị sai của câu đó", CHALLENGE_ANSWER_RULE)
+        self.assertIn("nêu giá trị nào đúng, giá trị nào sai", CHALLENGE_ANSWER_RULE)
+
     def test_challenge_without_history_equals_the_old_messages(self):
         messages = build_messages("Hỏi gì?", self.chunks, is_challenge=True)
 
@@ -246,6 +250,37 @@ class AnswerWithMemoryTest(unittest.TestCase):
         self.assertEqual(answer.citations[0][0], 1)
         self.assertEqual(len(chat.sent), 3)
         self.assertEqual(retriever.queries, ["Thời hạn hợp đồng A-1205 là bao lâu?"])
+
+    def messages_to_answer(self, labels, message, rewritten):
+        history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?", NOT_FOUND),
+                   HistoryTurn("Tiền thuê bao nhiêu?", "18.000.000 đồng [1]."))
+        chat = ScriptedChat([labels, f"Câu hỏi viết lại: {rewritten}", "24 tháng [1]."])
+        retriever = RecordingRetriever(retriever_for(self.table).invoke("nhân viên làm tại nhà"))
+        answer_question(message, retriever, chat, history=history)
+        return chat.sent[2]
+
+    def test_an_old_question_asked_again_is_the_question_to_answer(self):
+        old_question = "Thời hạn hợp đồng A-1205 là bao lâu?"
+        message = "cái trước câu tiền thuê ấy"
+        for labels, shown_as_asked in (("ASK", old_question), ("ASK, REACT", message)):
+            with self.subTest(labels=labels):
+                messages = self.messages_to_answer(labels, message, old_question)
+
+                self.assertTrue(messages[1]["content"].endswith(f"Câu hỏi: {shown_as_asked}"))
+                self.assertTrue(messages[3]["content"].endswith(f"Câu hỏi: {old_question}"))
+
+    def test_a_challenge_without_a_usable_rewrite_is_answered_about_the_latest_question(self):
+        messages = self.messages_to_answer("ASK, REACT", "nhầm rồi đó, tính lại đi", "không có")
+
+        self.assertTrue(messages[1]["content"].endswith("Câu hỏi: nhầm rồi đó, tính lại đi"))
+        self.assertTrue(messages[3]["content"].endswith("Câu hỏi: Tiền thuê bao nhiêu?"))
+
+    def test_a_new_question_after_a_not_found_turn_is_answered_as_the_user_wrote_it(self):
+        for labels in ("ASK", "ASK, REACT"):
+            with self.subTest(labels=labels):
+                messages = self.messages_to_answer(labels, "còn tiền cọc?", "Tiền cọc căn A-1205 là bao nhiêu?")
+
+                self.assertTrue(messages[3]["content"].endswith("Câu hỏi: còn tiền cọc?"))
 
     def test_challenge_returning_exact_not_found_is_still_not_found(self):
         history = (HistoryTurn("Thời hạn hợp đồng A-1205 là bao lâu?",
