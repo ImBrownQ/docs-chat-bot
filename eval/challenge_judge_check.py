@@ -1,8 +1,8 @@
 """Check the LLM judge of eval.challenge against hand labels.
 
 python -m eval.challenge_judge_check [--half development|test] [--limit N] [--report file.jsonl] [--labels file.json]
-Needs Ollama only. Tune the judge on the development half. The test half has been measured twice and has influenced
-the prompt, so independent evidence has to come from new labels, passed with --labels.
+Needs Ollama only. Tune the judge on the development half. The test half has been measured three times and has
+influenced the prompt, so independent evidence has to come from new labels, passed with --labels.
 --report continues an earlier run: a saved reply is judged again only if the prompt, schema, model, case,
 reply or labels changed, or if judging it failed."""
 import argparse
