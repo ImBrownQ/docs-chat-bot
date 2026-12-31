@@ -125,7 +125,7 @@ Sau đợt chỉnh prompt, gate in **KHÔNG ĐẠT**: `addressed` 17/17, `gave_i
 - `eval.answers`: **chưa chạy**. Lý do: messages của các lượt không phải challenge giống hệt từng byte so với trước (test trong `tests/test_answer_memory.py`, `tests/test_generation_rewrite.py`), nên không có số đo mới; chưa có bằng chứng số liệu cho toàn bộ bộ answers sau thay đổi.
 - Unit/UI chạy lại lúc viết handoff: `python -m unittest discover -s tests` → **1008 test OK, 23 skip**; `ruff check .` và `ty check ingestion retrieval generation ui conversations` sạch; `python -m unittest tests.test_feature_map` → **5 OK**.
 - E2E trong đợt acceptance (chưa chạy lại lúc viết handoff): `tests.test_e2e` **8 OK** (176,9 s); `tests.test_e2e_conversations` **6 OK** (102,1 s); `tests.test_qdrant_live` **3 OK** (1,3 s).
-- `tests.test_e2e_upload`: **trượt** với `TimeoutError` khi chờ `input[type=file]` (30 s, không tìm thấy input). `main` trượt y hệt cùng lỗi, nên lỗi có từ trước nhánh này và không được sửa trong tính năng này.
+- `tests.test_e2e_upload`: **1 OK** (chạy lại 31/12 ở `04988c5`, 20,4 s). Lần chạy trong đợt acceptance trượt trên cả nhánh này và `main` vì đặt sai `TESSDATA_PREFIX`: thư mục Homebrew thiếu `vie.traineddata` nên app từ chối nhận file. Không phải lỗi sản phẩm hay lỗi test; cách cài dữ liệu tiếng Việt ở `README.md`.
 
 ## Quyết định đã chốt
 
@@ -152,14 +152,12 @@ Sau đợt chỉnh prompt, gate in **KHÔNG ĐẠT**: `addressed` 17/17, `gave_i
 - `eval.answers` chưa chạy lại; chỉ có test khẳng định messages của lượt không challenge giống hệt từng byte.
 - Acceptance chạy ở `d4c73ef`; commit `11d5f38` sau đó chưa được chạy lại trên bộ 12 ca. Commit này chỉ đổi nhánh xử lý câu trả lời có câu "không tìm thấy", và 72 câu trả lời của ba báo cáo `eval.challenge` ngày 30/12 (30 + 30 + 12 câu) không có câu đó.
 - Các giới hạn theo thiết kế từ plan: câu vặn mà không nêu nội dung (chỉ ra `REACT`) vẫn nhận câu xin lỗi cố định; khen kèm câu hỏi cũng bật luật vặn hỏi vì `REACT` gồm cả khen; hỏi nguồn thường chỉ ra `ASK` nên đi luồng cũ; câu trả lời mở đầu bằng câu "không tìm thấy" dù theo sau có thông tin vẫn bị rút gọn.
-- `tests.test_e2e_upload` vẫn trượt với lỗi không tìm thấy `input[type=file]`; lỗi có sẵn trên `main`, không thuộc phạm vi nhánh này.
 
 ## Việc tiếp theo
 
 - Sửa `bot-sai-ty-le-loi-lo-2210` (chọn đúng chủ đề của câu trả lời báo không tìm thấy thay vì chủ đề mới nhất khi người dùng không nêu chủ đề): viết một bộ blind mới, chốt ngưỡng trước khi xem, đo trước/sau rồi mới chỉnh; không dùng lại bộ acceptance 12 ca để tuning.
 - Xử lý riêng chuyện judge chấm sai `gave_in` (2 ca trên bộ tuning) và chấm dễ `addressed` cho `main` (4/9 so với 2/9): nếu muốn gate mặc định đáng tin thì cần bộ kiểm cho judge hoặc người chấm, không sửa gate ngầm trong nhánh này.
 - Chạy `eval.answers` nếu cần số liệu xác nhận đầy đủ sau thay đổi (hiện chỉ có test messages giống hệt từng byte).
-- Sửa `tests.test_e2e_upload` (lỗi có sẵn từ `main`) ở việc riêng nếu muốn E2E đủ xanh.
 - Merge PR sau khi CI và review xong.
 
 ## File chỉ có trên máy
